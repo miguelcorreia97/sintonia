@@ -377,9 +377,11 @@ function contarPlay(m) {
 function marcarAgora() {
   if (!EU || QZ.ativo) return;
   const m = atual();
-  EU.agora = m ? { id: m.id, ts: DB.agora(), tocando: !audio.paused, sala: SALA.code || null } : null;
-  guardarEu();
+  EU.agora = m ? { id: m.id, ts: DB.agora(), tocando: !audio.paused, pos: Math.round((audio.currentTime || 0) * 10) / 10, sala: SALA.code || null } : null;
+  guardarEu(true); // logo, para o painel "A ouvir" dos outros mostrar quase em tempo real
 }
+let seekAgoraT = null;
+audio.addEventListener('seeked', () => { clearTimeout(seekAgoraT); seekAgoraT = setTimeout(marcarAgora, 800); });
 setInterval(() => { if (!audio.paused && !QZ.ativo) marcarAgora(); }, 90000);
 
 audio.addEventListener('play', () => { document.body.classList.add('tocando'); fundoIniciar(); desenharBarra(); desenharNP(); marcarAgora(); });
@@ -1107,6 +1109,7 @@ function desenharLado() {
     ${EU ? `<a class="nav-i" href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU, 'p')}<span>${esc(EU.nome)}</span></a>` : ''}
     <span class="estado ${DB.modo}" style="padding:6px 12px"><i></i>${DB.modo === 'nuvem' ? 'Ligado à malta' : 'Só neste aparelho'}</span>`;
   $('#navb').innerHTML = NAV.map(it).join('');
+  if (typeof maltaMontar === 'function') { maltaMontar(); maltaAtualizar(); maltaLigar(); }
 }
 function desenharBarra() {
   const b = $('#barra'), m = atual();
@@ -1982,6 +1985,91 @@ Object.assign(A, {
   amigoNovidades: el => { const pf = perfilDe(el.dataset.u); if (pf) tocarLista(baralhar(sintoniaCom(pf).delas), 0, `Novidades de ${pf.nome}`); },
   amigoComum: el => { const pf = perfilDe(el.dataset.u); if (pf) tocarLista(baralhar(sintoniaCom(pf).com), 0, `Em comum com ${pf.nome}`); },
 });
+
+/* =========================================================================
+   PAINEL LATERAL "A OUVIR" — o que as outras pessoas estão a ouvir, quase em tempo real
+   Cada pessoa grava no seu perfil `agora` {id, ts, tocando, pos, sala} (ao tocar, pausar, mudar de música, saltar no tempo e de 90 em 90 s a tocar).
+   Aqui só se lê o perfil dos outros ENQUANTO o painel está aberto e o separador visível: de 4 em 4 s se alguém está a ouvir, de 8 em 8 s se não
+   (1 leitura cada). A barra de progresso anda sozinha (pos + tempo passado), sem rede.
+   ========================================================================= */
+const MALTA = { aberto: ls.get('sintonia_malta_aberto', false), t: null, tick: null, k: '' };
+function haQuanto(ms) { const m = Math.round(ms / 60000); if (m < 1) return 'agora mesmo'; if (m < 60) return `há ${m} min`; const h = Math.round(m / 60); return h < 24 ? `há ${h} h` : `há ${Math.round(h / 24)} d`; }
+function maltaEstado(p) {
+  const a = p.agora, m = a && POR_ID[a.id]; if (!a || !m) return { k: 'off' };
+  const idade = Math.max(0, DB.agora() - (a.ts || 0));
+  if (a.tocando && idade < 4 * 60000) return { k: 'toca', m, a, pos: Math.min(m.d || 9999, (a.pos || 0) + idade / 1000) };
+  if (!a.tocando && idade < 30 * 60000) return { k: 'pausa', m, a, pos: a.pos || 0 };
+  return { k: 'off', m, a, idade };
+}
+const maltaOutros = () => PERFIS.filter(p => EU && p._id !== EU._id);
+function maltaMontar() {
+  if ($('#malta')) return;
+  const bt = document.createElement('button'); bt.id = 'malta-bt'; bt.dataset.a = 'maltaAbrir'; bt.setAttribute('aria-label', 'Ver o que a malta está a ouvir');
+  const pn = document.createElement('aside'); pn.id = 'malta'; pn.setAttribute('aria-label', 'A ouvir agora');
+  document.body.append(bt, pn); maltaAtualizar();
+}
+function maltaAtualizar() {
+  const bt = $('#malta-bt'), pn = $('#malta'); if (!bt || !pn) return;
+  const alguem = EU && maltaOutros().some(p => maltaEstado(p).k === 'toca');
+  bt.className = (MALTA.aberto ? 'on ' : '') + (alguem ? 'vivo' : '');
+  bt.innerHTML = `${ic('amigos')}<span>Malta</span><i class="pt"></i>`;
+  bt.hidden = !EU;
+  pn.classList.toggle('on', !!(MALTA.aberto && EU));
+  if (MALTA.aberto && EU) maltaDesenhar(true);
+}
+function maltaDesenhar(forcar) {
+  const pn = $('#malta'); if (!pn) return;
+  const outros = maltaOutros(), est = outros.map(p => ({ p, e: maltaEstado(p) }));
+  const k = est.map(({ p, e }) => `${p._id}|${e.k}|${e.m?.id || ''}|${e.a?.sala || ''}|${p.nome}|${p.emoji}`).join(';');
+  if (!forcar && k === MALTA.k) { maltaProgresso(); return; }
+  MALTA.k = k;
+  pn.innerHTML = `<div class="ml-topo"><b>A ouvir agora</b><button class="btn-i" data-a="maltaAbrir" aria-label="Fechar">${ic('fechar')}</button></div>
+  <div class="ml-corpo">${est.length ? est.map(({ p, e }) => {
+    const st = e.k === 'toca' ? (e.a.sala ? `🎧 na sala ${esc(e.a.sala)}` : '<span class="eq"><i></i><i></i><i></i></span> a ouvir agora') : e.k === 'pausa' ? 'em pausa' : (e.a?.ts ? `visto ${haQuanto(e.idade)}` : 'ainda não ouviu nada');
+    return `<div class="mc ${e.k}" data-u="${esc(p._id)}"><div class="mc-topo"><span class="${e.k === 'toca' ? 'pulso' : ''}">${avatar(p)}</span><div><b>${esc(p.nome)}</b><small>${st}</small></div></div>
+      ${e.m ? `<div class="mc-m"><img src="${capa(e.m)}" alt=""><div><b>${esc(e.m.t)}</b><small>${esc(e.m.a)}</small></div></div>
+      ${e.k !== 'off' ? `<div class="mc-prog"><span class="mc-t0">${fmt(e.pos)}</span><i><u style="width:${Math.min(100, e.pos / (e.m.d || 1) * 100).toFixed(1)}%"></u></i><span>${fmt(e.m.d)}</span></div>` : ''}
+      <div class="mc-bt"><button class="btn peq" data-a="ouvirCom" data-u="${esc(p._id)}">${ic(e.a.sala && e.k === 'toca' ? 'sala' : 'play')} ${e.a.sala && e.k === 'toca' ? 'Entrar na sala' : e.k === 'toca' ? `Ouvir com ${esc(p.nome)}` : 'Ouvir esta'}</button></div>` : ''}</div>`; }).join('') : '<p class="vazio">Ainda não há mais ninguém por aqui.</p>'}</div>
+  <p class="ml-nota">Atualiza sozinho enquanto este painel está aberto.</p>`;
+  maltaAtualizarBt();
+}
+function maltaAtualizarBt() { const bt = $('#malta-bt'); if (bt) bt.classList.toggle('vivo', !!EU && maltaOutros().some(p => maltaEstado(p).k === 'toca')); }
+function maltaProgresso() { // anda sozinho, sem rede
+  for (const c of $$('#malta .mc[data-u]')) {
+    const p = perfilDe(c.dataset.u); if (!p) continue; const e = maltaEstado(p); if (e.k !== 'toca') continue;
+    const t0 = $('.mc-t0', c), u = $('u', c); if (t0) t0.textContent = fmt(e.pos); if (u) u.style.width = Math.min(100, e.pos / (e.m.d || 1) * 100).toFixed(1) + '%';
+  }
+}
+async function maltaPoll() {
+  clearTimeout(MALTA.t); MALTA.t = null;
+  if (!MALTA.aberto || document.hidden || !EU || MALTA.busy) return;
+  MALTA.busy = true;
+  try {
+    if (!maltaOutros().length) await carregarPerfis();
+    else for (const p of maltaOutros()) { const n = await DB.get('perfis', p._id); const i = PERFIS.findIndex(x => x._id === p._id); if (n && i >= 0) PERFIS[i] = normPerfil(n); }
+  } catch (e) { console.warn('painel A ouvir', e); }
+  MALTA.busy = false;
+  if (!MALTA.aberto) return;
+  maltaDesenhar();
+  MALTA.t = setTimeout(maltaPoll, maltaOutros().some(p => maltaEstado(p).k === 'toca') ? 4000 : 8000);
+}
+function maltaLigar() {
+  clearInterval(MALTA.tick); MALTA.tick = null;
+  if (MALTA.aberto && EU && !document.hidden) { MALTA.tick = setInterval(maltaProgresso, 1000); if (!MALTA.t) maltaPoll(); } else { clearTimeout(MALTA.t); MALTA.t = null; }
+}
+document.addEventListener('visibilitychange', maltaLigar);
+A.maltaAbrir = () => { MALTA.aberto = !MALTA.aberto; ls.set('sintonia_malta_aberto', MALTA.aberto); maltaAtualizar(); maltaLigar(); };
+A.ouvirCom = el => {
+  const p = perfilDe(el.dataset.u); if (!p?.agora) return;
+  const e = maltaEstado(p);
+  if (p.agora.sala && e.k === 'toca') { location.hash = '#/sala/' + p.agora.sala; return; }
+  const id = p.agora.id, mesmo = carregadoId === id;
+  tocarLista([id, ...radio(POR_ID[id], 8)], 0, `Com ${p.nome}`);
+  if (e.k === 'toca') { // entra na mesma altura da música
+    if (mesmo) { try { audio.currentTime = e.pos; } catch { /* */ } }
+    else audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = Math.min(e.pos + 1, (audio.duration || 9999) - 2); } catch { /* */ } }, { once: true });
+  }
+};
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const f = A[el.dataset.a]; if (!f) return;

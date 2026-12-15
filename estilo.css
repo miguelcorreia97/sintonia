@@ -786,3 +786,34 @@ body.tocando #ambiente b { opacity: .3; }
 
 /* logótipo novo: duas pessoas em sintonia (dois círculos que se encontram) */
 .marca i { width: 42px; height: 26px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 40%22%3E%3Cdefs%3E%3ClinearGradient id=%22ga%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffc77a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23e8833a%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient id=%22gb%22 x1=%221%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23f08a6a%22/%3E%3Cstop offset=%221%22 stop-color=%22%23b8453a%22/%3E%3C/linearGradient%3E%0A%3ClinearGradient id=%22gl%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23fffaf0%22/%3E%3Cstop offset=%221%22 stop-color=%22%23ffd9a0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3CclipPath id=%22c1%22%3E%3Ccircle cx=%2224%22 cy=%2220%22 r=%2215%22/%3E%3C/clipPath%3E%0A%3Ccircle cx=%2224%22 cy=%2220%22 r=%2215%22 fill=%22url%28%23ga%29%22/%3E%0A%3Ccircle cx=%2240%22 cy=%2220%22 r=%2215%22 fill=%22url%28%23gb%29%22 opacity=%22.92%22/%3E%0A%3Ccircle cx=%2240%22 cy=%2220%22 r=%2215%22 fill=%22url%28%23gl%29%22 clip-path=%22url%28%23c1%29%22/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 12px rgb(var(--cor) / .55)); }
+
+/* ===== Painel lateral "A ouvir agora" (malta em tempo real) ===== */
+#malta-bt { position: fixed; z-index: 45; right: 0; top: 40%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 9px 12px; border-radius: 22px 0 0 22px; border: 1px solid var(--borda); border-right: 0; background: var(--vidro); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); color: var(--txt); font-size: 11px; font-weight: 700; letter-spacing: .06em; cursor: pointer; box-shadow: var(--brilho), 0 14px 34px rgba(0, 0, 0, .4); transition: transform .5s cubic-bezier(.2, .8, .2, 1), background .3s; }
+#malta-bt:hover { background: rgba(255, 255, 255, .2); }
+#malta-bt .ic { width: 20px; height: 20px; }
+#malta-bt span { writing-mode: vertical-rl; text-transform: uppercase; }
+#malta-bt .pt { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .25); }
+#malta-bt.vivo .pt { background: #7be08f; box-shadow: 0 0 10px #7be08f; animation: mlpulso 1.6s ease-in-out infinite; }
+#malta-bt.on { transform: translateX(calc(100% + 8px)); }
+@keyframes mlpulso { 50% { opacity: .35; } }
+#malta { position: fixed; z-index: 44; top: 14px; right: 14px; bottom: 112px; width: min(330px, calc(100vw - 28px)); display: flex; flex-direction: column; border-radius: 30px; border: 1px solid var(--borda); background: rgba(34, 22, 14, .72); -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6); box-shadow: var(--brilho), 0 24px 60px rgba(0, 0, 0, .5); transform: translateX(calc(100% + 30px)); opacity: 0; pointer-events: none; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .4s; overflow: hidden; }
+#malta.on { transform: none; opacity: 1; pointer-events: auto; }
+.ml-topo { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 8px 22px; font-size: 17px; }
+.ml-corpo { flex: 1; overflow: auto; padding: 4px 14px 10px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
+.ml-nota { margin: 0; padding: 4px 22px 16px; font-size: 11.5px; color: var(--txt2); }
+.mc { padding: 14px; border-radius: 24px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); }
+.mc.toca { border-color: rgba(123, 224, 143, .4); }
+.mc-topo { display: flex; align-items: center; gap: 12px; }
+.mc-topo b { display: block; font-size: 15px; } .mc-topo small { color: var(--txt2); display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.mc-m { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.mc-m img { width: 62px; height: 62px; border-radius: 16px; object-fit: cover; box-shadow: 0 8px 20px rgba(0, 0, 0, .35); flex: none; }
+.mc-m div { min-width: 0; } .mc-m b { display: block; font-size: 15px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mc-m small { color: var(--txt2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc.off .mc-m img { filter: grayscale(.7); opacity: .7; }
+.mc-prog { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 11.5px; color: var(--txt2); font-variant-numeric: tabular-nums; }
+.mc-prog i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; } .mc-prog u { display: block; height: 100%; background: var(--txt); border-radius: 4px; transition: width 1s linear; }
+.mc-bt { margin-top: 12px; display: flex; } .mc-bt .btn { width: 100%; justify-content: center; }
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; } .eq i { width: 3px; background: #7be08f; border-radius: 2px; animation: mleq 1s ease-in-out infinite; } .eq i:nth-child(1) { height: 5px; } .eq i:nth-child(2) { height: 11px; animation-delay: .2s; } .eq i:nth-child(3) { height: 7px; animation-delay: .4s; }
+@keyframes mleq { 50% { transform: scaleY(.4); transform-origin: bottom; } }
+@media (max-width: 820px) { #malta { bottom: 178px; } #malta-bt { top: 30%; } }
+@media (prefers-reduced-motion: reduce) { .eq i, #malta-bt.vivo .pt { animation: none; } #malta, #malta-bt { transition: none; } }
+html.leve #malta { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(30, 19, 12, .985); }
