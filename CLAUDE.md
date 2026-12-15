@@ -92,3 +92,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 ## Aba Amigos (pedido do Miguel)
 - `#/amigos` (`ROTAS.amigos`): um bloco por pessoa (sintonia em %, a ouvir agora, mistura, novidades, em comum) e as playlists dela com ▶ e ⋯ (`menuPlaylistAmiga`: ouvir, aleatório, a seguir, fila, guardar cópia, gostar de todas, juntar a uma minha, só as que ainda não tenho). As ações estão no fim do objeto `A` (`pl*`, `amigo*`).
 - As playlists dos outros **nunca** aparecem na Biblioteca nem no Início do Miguel (ele pediu): só entram na biblioteca dele se ele carregar em "Guardar cópia". Veem-se na aba Amigos.
+
+## Início com a música a tocar + fundo líquido (pedidos do Miguel)
+- Início: com música carregada o carrossel dá lugar a `agoraHtml` (capa, título, 4 linhas de letra com a atual em destaque, controlos). Atualiza-se em `seguirLetra` (`agoraAtualizar`) e na mudança de música/play (`agoraRedesenhar`, que só chama `rota()` uma vez, ao passar do carrossel ao "a tocar").
+- Fundo: SEM clarões de brilho. Os valores `--g/--m/--a/--b` passam por um filtro suave em `fundoLoop` (`AMB.sg…`, k = 3.2/s) e o CSS deforma o `border-radius`/escala/posição das 3 luzes (efeito líquido). O brilho (`opacity`) é fixo.

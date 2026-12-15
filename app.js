@@ -444,9 +444,12 @@ function fundoLoop(t) {
   if (toca && g > AMB.mediaG * 1.3 + .05 && g > AMB.pg * .45 && t - AMB.ultB > 230) { AMB.b = 1; AMB.ultB = t; bate = true; }
   AMB.b = Math.max(0, AMB.b - dt * 5);
   const st = amb.style;
-  st.setProperty('--g', AMB.g.toFixed(3)); st.setProperty('--m', AMB.m.toFixed(3)); st.setProperty('--a', AMB.a.toFixed(3)); st.setProperty('--b', AMB.b.toFixed(3));
+  /* movimento líquido: os valores passam por um filtro (sobem e descem devagar, como um fluido) antes de irem para o CSS */
+  const k = 1 - Math.exp(-dt * 3.2);
+  for (const c of ['g', 'm', 'a', 'b']) AMB['s' + c] = (AMB['s' + c] || 0) + (AMB[c] - (AMB['s' + c] || 0)) * k;
+  st.setProperty('--g', AMB.sg.toFixed(3)); st.setProperty('--m', AMB.sm.toFixed(3)); st.setProperty('--a', AMB.sa.toFixed(3)); st.setProperty('--b', AMB.sb.toFixed(3));
   fundoDesenhar(dt, toca, bate, t);
-  if (toca || AMB.g + AMB.m + AMB.a + AMB.b > .01 || FV.rings.length) fundoRAF = requestAnimationFrame(fundoLoop);
+  if (toca || AMB.sg + AMB.sm + AMB.sa + AMB.sb > .01 || AMB.g + AMB.m + AMB.a + AMB.b > .01) fundoRAF = requestAnimationFrame(fundoLoop);
 }
 
 /* ---- camada de desenho do fundo: um brilho que respira com os graves e uma onda suave a cada batida ---- */
@@ -597,7 +600,7 @@ async function carregarLetra(m) {
   if (LETRA.id !== m.id) return;
   Object.assign(LETRA, lerLrc(txt), { por, aCarregar: false, ib: -2 });
   if (NP.tab === 'letra') desenharNP();
-  letraNaBarra();
+  letraNaBarra(); agoraAtualizar();
 }
 /* Letras automáticas: LRCLIB (base pública, sem chave). Só aceita letra com tempos se a duração bater certo (±4 s),
    para não ficar fora de sincronia com versões ao vivo. Guarda-se no Firestore (1 gravação, serve a malta toda);
@@ -638,7 +641,7 @@ function letraAtual() {
   return i;
 }
 function seguirLetra() {
-  letraNaBarra();
+  letraNaBarra(); agoraAtualizar();
   if (NP.tab !== 'letra' || !LETRA.tempos) return;
   const i = letraAtual(); if (i === LETRA.i) return;
   LETRA.i = i;
@@ -1061,7 +1064,7 @@ function desenharBarra() {
       <button class="btn-i so-tlm ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" style="padding:8px">${ic(gostei(m.id) ? 'corf' : 'cor')}</button>
       <button class="btn-play so-tlm" data-a="play" aria-label="Tocar ou pausar">${ic(tocando ? 'pausa' : 'play')}</button>
     </div><div class="b-mini-prog"><i id="b-mini"></i></div>`;
-  LETRA.ib = -2; atualizarProgresso();
+  LETRA.ib = -2; atualizarProgresso(); agoraRedesenhar();
 }
 let arrastar = false;
 function atualizarProgresso() {
@@ -1206,6 +1209,35 @@ function flowPos() {
 }
 function flowIr(i) { FLOW.i = Math.max(0, Math.min(FLOW.ids.length - 1, i)); flowPos(); }
 
+/* Início com a música a tocar ao meio e a letra a acompanhar */
+function agoraLinhas() {
+  if (LETRA.aCarregar) return '<p class="ag-n">A procurar a letra…</p>';
+  if (!LETRA.linhas.length) return '<p class="ag-n">Sem letra para esta música</p>';
+  if (!LETRA.tempos) return LETRA.linhas.slice(0, 4).map(l => `<p class="d">${esc(l.x) || '♪'}</p>`).join('') + '<p class="ag-n"><button data-a="np" data-tab="letra">ver a letra completa</button></p>';
+  const L = LETRA.linhas, i = letraAtual(), at = Math.max(i, 0);
+  return [-1, 0, 1, 2].map(d => { const k = at + d; if (k < 0 || k >= L.length) return '<p class="d">&nbsp;</p>'; return `<p class="${k === i ? 'on' : k < i ? 'p' : 'd'}">${esc(L[k].x) || '♪'}</p>`; }).join('');
+}
+function agoraHtml(m) {
+  const t = !audio.paused;
+  return `<div class="agora" data-k="${esc(m.id)}${t ? 1 : 0}"><div class="flow-eyebrow">A tocar agora</div>
+    <button class="ag-capa" data-a="abrirNP" aria-label="Abrir o ecrã A tocar"><img src="${capa(m)}" alt=""></button>
+    <div class="ag-t"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>
+    <div class="ag-letra" id="ag-letra">${agoraLinhas()}</div>
+    <div class="ag-bt"><button class="btn-i" data-a="ant" aria-label="Anterior">${ic('ant')}</button><button class="btn-play" data-a="play" aria-label="Tocar ou pausar">${ic(t ? 'pausa' : 'play')}</button><button class="btn-i" data-a="seg" aria-label="Seguinte">${ic('seg')}</button>
+      <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${esc(m.id)}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div></div>`;
+}
+function agoraAtualizar() {
+  const el = document.getElementById('ag-letra'); if (!el) return;
+  const h = agoraLinhas(); if (el._h !== h) { el._h = h; el.innerHTML = h; }
+}
+function agoraRedesenhar() {
+  const m = atual(); if (ROTA.nome !== 'inicio' || !m) return;
+  const w = $('.agora');
+  if (!w) { if ($('.flow-w')) rota(); return; }
+  if (w.dataset.k === m.id + (audio.paused ? 0 : 1)) return;
+  w.outerHTML = agoraHtml(m);
+}
+
 ROTAS.inicio = async () => {
   await carregarPerfis();
   desenharLado();
@@ -1220,7 +1252,7 @@ ROTAS.inicio = async () => {
   // carrossel 3D: o que ouviste há pouco + sugestões do dia
   const flowIds = [...new Set([...recentes.slice(0, 4), ...hojeIds])].slice(0, 9);
   FLOW.ids = flowIds; FLOW.i = 0; FLOW.fonte = recentes.length ? 'Para ti' : 'Para ouvir hoje';
-  const hero = flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${recentes.length ? 'Continua a ouvir' : 'Começa por aqui'}</div>
+  const hero = atual() ? agoraHtml(atual()) : flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${recentes.length ? 'Continua a ouvir' : 'Começa por aqui'}</div>
     <div class="flow">${flowIds.map((id, i) => { const m = POR_ID[id]; return `<div class="fc" role="button" tabindex="0" data-a="flowCard" data-i="${i}"><img src="${capa(m)}" alt=""><span class="fplay">${ic('play')}</span><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>`; }).join('')}</div>
     <div class="flow-nav"><button class="btn-i" data-a="flowMov" data-d="-1" aria-label="Anterior">${ic('ant')}</button><div class="flow-dots">${flowIds.map(() => '<i></i>').join('')}</div><button class="btn-i" data-a="flowMov" data-d="1" aria-label="Seguinte">${ic('seg')}</button></div>
     <div class="flow-bt"><button class="btn pulsa-b" data-a="flowCard" data-i="-1">${ic('play')} Ouvir</button><button class="btn-s" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div>` : '';
