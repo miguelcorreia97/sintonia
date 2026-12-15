@@ -993,7 +993,7 @@ body:has(#np.aberto) .app { visibility: hidden; }
 .tc { --cw: 112px; width: var(--cw); aspect-ratio: 5 / 7; position: relative; flex: none; border-radius: 16px; }
 .tc-f { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: linear-gradient(165deg, #3a2b20, #1d1510); border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 12px 26px rgba(0, 0, 0, .4); }
 .tc-f img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
-.tc-nota { position: absolute; top: 6px; left: 6px; min-width: 36px; padding: 1px 7px; border-radius: 12px; background: rgba(20, 12, 8, .82); color: var(--ac2); font: 700 19px var(--serif); text-align: center; border: 1px solid rgba(247, 194, 122, .5); }
+.tc-nota { position: absolute; top: 6px; left: 6px; min-width: 30px; padding: 1px 7px; border-radius: 12px; background: rgba(20, 12, 8, .82); color: var(--ac2); font: 700 19px var(--serif); text-align: center; border: 1px solid rgba(247, 194, 122, .5); }
 .tc-i { padding: 6px 8px; min-width: 0; }
 .tc-i b, .tc-i small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tc-i b { font-size: 11px; } .tc-i small { font-size: 10px; color: var(--txt2); }

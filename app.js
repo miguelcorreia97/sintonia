@@ -1237,8 +1237,8 @@ function bgDesenhar() {
 }
 
 /* =========================================================================
-   GUERRA MUSICAL: cada música é uma carta com uma NOTA (1-99, de energia, ritmo, brilho, impacto e duração).
-   Cada um tem uma mão de 3 cartas à vista e escolhe qual jogar; a nota mais alta leva as duas. Notas quase iguais = guerra
+   GUERRA MUSICAL: cada música é uma carta com uma NOTA (1-10, de energia, ritmo, brilho, impacto e duração).
+   Cada um tem uma mão de 3 cartas à vista e escolhe qual jogar; a nota mais alta leva as duas. Notas iguais = guerra
    (cada um joga outra carta e quem ganhar leva tudo). Sem música a tocar, só efeitos sonoros.
    Contra o computador é local. A dois: docs `trunfo/<CODE>` (anfitrião, semente) e `trunfo/<CODE>-c` (convidado) só para o lobby;
    as jogadas de cada um vão para `trunfo/<CODE>-hj` e `-cj` (lista de cartas). Só se lê o doc do outro enquanto se espera pela jogada dele.
@@ -1256,7 +1256,7 @@ const trNotas = (() => {
     if (c) return c;
     const p = trPool(), mx = {}; for (const s of TR_ST) mx[s.k] = Math.max(...p.map(id => s.f(POR_ID[id]))) || 1;
     const raw = p.map(id => [id, TR_ST.reduce((a, s) => a + s.w * s.f(POR_ID[id]) / mx[s.k], 0)]).sort((a, b) => a[1] - b[1]);
-    c = {}; raw.forEach(([id], i) => { c[id] = Math.round(45 + 54 * i / Math.max(1, raw.length - 1)); });
+    c = {}; raw.forEach(([id], i) => { c[id] = Math.min(10, 1 + Math.floor(10 * i / raw.length)); });
     return c;
   };
 })();
@@ -1271,7 +1271,7 @@ function trSim(A, B, ea, eb) {
     const ia = ea[k], ib = eb[k]; if (ia == null || ib == null) break;
     const h = L.h, c = L.c; if (!h.mao.includes(ia) || !c.mao.includes(ib)) break;
     h.mao.splice(h.mao.indexOf(ia), 1); c.mao.splice(c.mao.indexOf(ib), 1); pote.push(ia, ib);
-    const na = trNota(ia), nb = trNota(ib), d = na - nb, p = { ia, ib, na, nb, res: Math.abs(d) <= 1 ? 'e' : d > 0 ? 'h' : 'c', semGuerra: false };
+    const na = trNota(ia), nb = trNota(ib), d = na - nb, p = { ia, ib, na, nb, res: d === 0 ? 'e' : d > 0 ? 'h' : 'c', semGuerra: false };
     if (p.res === 'e' && (!h.mao.length || !c.mao.length)) { p.res = tot(h) + h.mao.length >= tot(c) ? 'h' : 'c'; p.semGuerra = true; }
     if (p.res !== 'e') { L[p.res].ba.push(...pote); pote = []; enche(h); enche(c); }
     p.pote = pote.length; p.nh = tot(h); p.nc = tot(c);
@@ -1394,7 +1394,7 @@ function trDesenhar() {
       TR.varT = setTimeout(() => { $('.tr-centro')?.classList.add(empate ? 'junta' : ganhei ? 'varre-eu' : 'varre-outro'); }, TR_VER - 750);
       TR.verT = setTimeout(() => { if (!TR.ativo) return; TR.vistas++; trDesenhar(); }, TR_VER);
     }
-    msg = empate ? (r.semGuerra ? 'Empate, mas já não há cartas para a guerra.' : 'Guerra! Notas quase iguais. Cada um joga outra carta e quem ganhar leva tudo.') : ganhei ? 'Ganhaste! Levas as cartas da mesa.' : `${outroN} leva as cartas da mesa.`;
+    msg = empate ? (r.semGuerra ? 'Empate, mas já não há cartas para a guerra.' : 'Guerra! Notas iguais. Cada um joga outra carta e quem ganhar leva tudo.') : ganhei ? 'Ganhaste! Levas as cartas da mesa.' : `${outroN} leva as cartas da mesa.`;
     centro = `<div class="tr-slot outro">${trCartaHtml(idOut, `vira ${empate ? '' : ganhei ? 'perd' : 'venc'}`)}</div><div class="tr-vs">${empate ? '<em>GUERRA</em>' : `<b>${notaMeu}</b><small>contra</small><b>${notaOut}</b>`}</div><div class="tr-slot eu">${trCartaHtml(idMeu, empate ? '' : ganhei ? 'venc' : 'perd')}</div>`;
     mao = `<div class="tr-mao vazia"></div>`;
   } else {
@@ -2173,7 +2173,7 @@ ROTAS.trunfo = (sub, cod) => {
   if (sub === 'jogo') { if (!TR.ativo) { location.hash = '#/trunfo'; return ''; } return '<div class="tr" id="tr"></div>'; }
   const rec = EU.trunfo;
   return `<div class="topo"><h1>Guerra musical</h1></div>
-  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas, mas com as cartas à vista. Cada música tem uma nota de 1 a 99 (energia, ritmo, brilho, impacto e duração). Tens 3 cartas na mão e escolhes qual jogar; a nota mais alta leva as duas cartas. Se as notas forem quase iguais, é guerra: cada um joga outra carta e quem ganhar leva tudo. Quem ficar com mais cartas vence.</p>
+  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas, mas com as cartas à vista. Cada música tem uma nota de 1 a 10 (feita com energia, ritmo, brilho, impacto e duração). Tens 3 cartas na mão e escolhes qual jogar; a nota mais alta leva as duas cartas. Se as notas forem iguais, é guerra: cada um joga outra carta e quem ganhar leva tudo. Quem ficar com mais cartas vence.</p>
     ${rec.j ? `<p class="nota" style="margin:0 0 16px">Já jogaste ${rec.j} ${rec.j === 1 ? 'vez' : 'vezes'} e ganhaste ${rec.v}.</p>` : ''}
     <div class="jogos">
       <button class="c-jogo" data-a="trPc" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Contra o computador</h3><p>12 cartas cada. Joga já, sozinho.</p></div></button>
