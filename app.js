@@ -1336,10 +1336,10 @@ function somPreparar() {
 /* Playlists inteligentes (Para ouvir hoje): usam a energia, o brilho e o ritmo medidos em cada música (SOM)
    e os temas de cada uma (TEMAS: danca, triste, amor, sol), escolhidos à mão a partir das letras e do estilo. */
 const TEMAS = {
-  danca: 'mas-que-nada taj-mahal bebete-vaobora take-it-easy-my-brother-charles balanca-pema oba-la-vem-ela cigana falador-passa-mal deixa-acontecer meu-lugar sera-que-e-amor pe-na-areia sorri-sou-rei eu-te-devoro voce-me-vira-a-cabeca sinais-de-fogo meu-talisma o-descobridor-dos-sete-mares anjo-azul carolina-carol-bela amante-amado menina-mulher-da-pele-preta tenha-fe bom-dia-boa-tarde-boa-noite o-telefone-tocou-novamente me-chamando-de-paixao lembrei-de-nos cabide casinha-de-sape',
-  triste: 'preciso-me-encontrar construcao cotidiano roda-viva onde-anda-voce flor-do-medo nem-um-dia oceano quem-me-dera is-it-a-crime no-hace-falta-version-acustica preciso-dizer-que-te-amo trem-das-onze chove-chuva se eres-tu vive azul eu-sei-que-vou-te-amar que-nem-mare',
-  amor: 'enamorado preciso-dizer-que-te-amo meu-bem-querer eu-sei-que-vou-te-amar um-amor-puro azul eres-tu tiempos-de-amar amor samurai carolina bb-garupa-de-moto-amarela deixa-tudo-como-ta amante-amado nem-um-dia oceano se a-beleza-e-voce-menina garota-de-ipanema magnolia essa-moca-ta-diferente me-chamando-de-paixao voce-me-vira-a-cabeca eu-te-devoro cigana',
-  sol: 'samba-de-verao pe-na-areia sol-do-meu-amanhecer garota-de-ipanema mas-que-nada sorri-sou-rei como-tudo-deve-ser meu-talisma casinha-de-sape magnolia que-nem-mare o-que-e-o-que-e tenha-fe bom-dia-boa-tarde-boa-noite oba-la-vem-ela sera-que-e-amor meu-lugar deixa-acontecer balanca-pema',
+  danca: '',
+  triste: 'preciso-dizer-que-te-amo preciso-me-encontrar is-it-a-crime onde-anda-voce nem-um-dia oceano eu-sei-que-vou-te-amar quem-me-dera no-hace-falta-version-acustica construcao cotidiano',
+  amor: 'enamorado preciso-dizer-que-te-amo meu-bem-querer eu-sei-que-vou-te-amar um-amor-puro azul eres-tu tiempos-de-amar amor samurai carolina bb-garupa-de-moto-amarela deixa-tudo-como-ta amante-amado nem-um-dia oceano a-beleza-e-voce-menina garota-de-ipanema magnolia essa-moca-ta-diferente me-chamando-de-paixao voce-me-vira-a-cabeca eu-te-devoro cigana menina-mulher-da-pele-preta oba-la-vem-ela sera-que-e-amor sinais-de-fogo que-nem-mare vive flor-do-medo se is-it-a-crime o-descobridor-dos-sete-mares o-telefone-tocou-novamente deixa-acontecer cabide meu-talisma',
+  sol: 'samba-de-verao pe-na-areia sol-do-meu-amanhecer garota-de-ipanema mas-que-nada sorri-sou-rei como-tudo-deve-ser meu-talisma casinha-de-sape magnolia que-nem-mare o-que-e-o-que-e tenha-fe bom-dia-boa-tarde-boa-noite oba-la-vem-ela meu-lugar deixa-acontecer balanca-pema carolina-carol-bela take-it-easy-my-brother-charles taj-mahal bebete-vaobora anjo-azul',
 };
 for (const k in TEMAS) TEMAS[k] = new Set(TEMAS[k].split(/\s+/));
 /* NIVEL: quão animada é cada música, escolhido à mão (1 = muito calma, 2 = suave, 3 = média, 4 = animada, 5 = para dançar sem parar).
@@ -1348,7 +1348,7 @@ const NIVEL = Object.fromEntries('enamorado:2 samba-de-verao:2 preciso-dizer-que
 const HUMORES = [
   { k: 'hoje', nome: 'Para hoje', i: 'hoje', desc: 'Uma mistura nova todos os dias, escolhida ao acaso na biblioteca.' },
   { k: 'danca', nome: 'Para dançar', i: 'raio', desc: 'Só músicas animadas e para mexer: nível 4 e 5 de energia.', min: 0, f: (t, s) => t.n >= 4 ? t.n * .2 + .3 * s.e : -1 },
-  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', desc: 'Letras de saudade, amor perdido e melancolia, sem músicas agitadas.', min: 0, f: (t, s) => t.triste && t.n <= 3 ? .5 + (3 - t.n) * .15 + .2 * (1 - s.e) : -1 },
+  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', desc: 'Letras de saudade, amor perdido e melancolia (só músicas que falam disso, não só lentas).', min: 0, f: (t, s) => t.triste && t.n <= 3 ? .5 + (3 - t.n) * .15 + .2 * (1 - s.e) : -1 },
   { k: 'amor', nome: 'Românticas', i: 'cor', desc: 'Canções de amor, das mais suaves às mais apaixonadas.', min: 0, f: (t, s) => t.amor && t.n <= 3 ? .5 + (3 - t.n) * .12 + .2 * (1 - s.e) : -1 },
   { k: 'calma', nome: 'Calma', i: 'lua', desc: 'Só as mais tranquilas e suaves, nenhuma agitada.', min: 0, f: (t, s) => t.n <= 2 ? (3 - t.n) * .25 + .3 * (1 - s.e) : -1 },
   { k: 'sol', nome: 'Sol e verão', i: 'sol', desc: 'Músicas luminosas, de praia, sol e boa disposição.', min: 0, f: (t, s) => t.sol && t.n >= 2 ? .3 + .1 * t.n + .3 * s.h : -1 },
