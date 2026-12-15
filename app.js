@@ -56,6 +56,8 @@ const PATHS = {
   estrela: ['M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z'],
   radio: ['M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0 .01M13 13h4M13 16h4'],
   lixo: ['M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13'],
+  pedido: ['M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
+  visto: ['M5 12.5l4.5 4.5L19 7.5'],
 };
 const ic = (n, cls = '') => { const [d, f] = PATHS[n] || PATHS.pontos; return `<svg class="ic ${f ? 'f' : ''} ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; };
 
@@ -875,7 +877,7 @@ function tirarPlaylist(lid, id) {
 /* =========================================================================
    DESENHO — barra, ecrã "a tocar", lado
    ========================================================================= */
-const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos']];
+const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos'], ['pedidos', 'pedido', 'Pedidos']];
 function desenharLado() {
   const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'salas' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
   const minhas = PLAYLISTS.filter(p => p.dono === EU?._id).slice(0, 14);
@@ -1095,7 +1097,8 @@ function desenharRes() {
   const arts = Object.keys(ARTISTAS).filter(bate);
   const albs = Object.keys(ALBUNS).filter(k => bate(k.replace('|', ' ')));
   const f = PESQ.f;
-  el.innerHTML = `${(f === 'tudo' || f === 'musicas') ? `<div class="sec"><h2>Músicas</h2>${listaMusicas(f === 'tudo' ? mus.slice(0, 8) : mus, 'Pesquisa', { vazio: 'Nenhuma música encontrada.' })}</div>` : ''}
+  const nada = !mus.length && !arts.length && !albs.length;
+  el.innerHTML = `${nada ? `<div class="sec"><div class="vazio">Não encontrei nada para “${esc(PESQ.q.trim())}”.<br><br><button class="btn" data-a="pedirDaPesquisa">${ic('pedido')} Pedir esta música</button></div></div>` : ''}${(f === 'tudo' || f === 'musicas') && !nada ? `<div class="sec"><h2>Músicas</h2>${listaMusicas(f === 'tudo' ? mus.slice(0, 8) : mus, 'Pesquisa', { vazio: 'Nenhuma música encontrada.' })}</div>` : ''}
     ${(f === 'tudo' || f === 'artistas') && arts.length ? `<div class="sec"><h2>Artistas</h2>${carrossel(arts.map(cartaoArtista).join(''))}</div>` : ''}
     ${(f === 'tudo' || f === 'albuns') && albs.length ? `<div class="sec"><h2>Álbuns</h2>${carrossel(albs.map(cartaoAlbum).join(''))}</div>` : ''}`;
 }
@@ -1270,6 +1273,46 @@ function desenharQuiz() {
     <div class="q-ops">${QZ.ops.map(o => `<button class="q-op ${rev && o.id === m.id ? 'certa' : ''} ${rev && QZ.escolha === o.id && o.id !== m.id ? 'errada' : ''}" data-a="quizResp" data-id="${o.id}" ${rev ? 'disabled' : ''}><b>${esc(o.t)}</b><small>${esc(o.a)}</small></button>`).join('')}</div>`;
 }
 
+/* ---------- pedidos de músicas novas ---------- */
+let PED_PREF = '';
+const haTempo = ts => { const m = Math.max(0, Math.round((DB.agora() - ts) / 60000)); if (m < 2) return 'agora mesmo'; if (m < 60) return `há ${m} min`; const h = Math.round(m / 60); if (h < 24) return `há ${h} h`; const d = Math.round(h / 24); return d === 1 ? 'ontem' : `há ${d} dias`; };
+function jaTemos(p) {
+  const t = norm(p.titulo).split(/\s+/).filter(Boolean), a = norm(p.artista || '').split(/\s+/).filter(Boolean);
+  if (!t.length) return null;
+  return MUS.find(m => t.every(w => m.chave.includes(w)) && a.every(w => m.chave.includes(w))) || null;
+}
+ROTAS.pedidos = async () => {
+  let lista = [];
+  try { lista = (await DB.list('pedidos', { limite: 80 })).filter(p => p.titulo && p.estado !== 'apagado'); } catch { /* sem rede */ }
+  const com = lista.map(p => ({ ...p, musica: jaTemos(p) }));
+  const pendentes = com.filter(p => p.estado !== 'feito' && !p.musica), feitos = com.filter(p => p.estado === 'feito' || p.musica);
+  const val = PED_PREF; PED_PREF = '';
+  const linha = p => `<div class="ped"><div class="ped-ic">${ic(p.musica || p.estado === 'feito' ? 'visto' : 'pedido')}</div><div class="info"><b>${esc(p.titulo)}</b><small>${esc([p.artista, p.nota].filter(Boolean).join(' · ') || 'sem mais detalhes')}</small><small class="ext">pedida por ${esc(p.nome)} · ${haTempo(p.ts)}</small></div>
+    <div class="ped-bt">${p.musica ? `<button class="btn peq" data-a="tocarId" data-id="${esc(p.musica.id)}">${ic('play')} Ouvir</button>` : (p.estado === 'feito' ? '<span class="ext">já adicionada</span>' : `<button class="btn-s peq" data-a="pedidoFeito" data-id="${esc(p._id)}">Já adicionei</button>`)}
+      ${p.uid === EU._id && !p.musica ? `<button class="btn-i" data-a="pedidoApagar" data-id="${esc(p._id)}" aria-label="Apagar pedido">${ic('lixo')}</button>` : ''}</div></div>`;
+  return `<div class="topo"><h1>Pedir uma música</h1></div>
+  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 14px">Falta uma música na biblioteca? Pede-a aqui. Fica na lista e, assim que o MP3 for carregado, aparece sozinha como “Ouvir”.</p>
+    <form class="ped-form" id="ped-form"><input class="campo" id="ped-titulo" maxlength="80" placeholder="Nome da música" value="${esc(val)}" autocomplete="off" required>
+      <input class="campo" id="ped-artista" maxlength="80" placeholder="Artista (opcional)" autocomplete="off">
+      <input class="campo" id="ped-nota" maxlength="140" placeholder="Álbum, versão ou link (opcional)" autocomplete="off">
+      <button class="btn" type="submit">${ic('pedido')} Pedir</button></form></div>
+  <div class="sec"><h2>Por adicionar <small>${pendentes.length}</small></h2>${pendentes.length ? `<div class="peds">${pendentes.map(linha).join('')}</div>` : '<div class="vazio">Não há pedidos à espera. Está tudo em dia!</div>'}</div>
+  ${feitos.length ? `<div class="sec"><h2>Já adicionadas</h2><div class="peds">${feitos.slice(0, 12).map(linha).join('')}</div></div>` : ''}`;
+};
+ROTAS.pedidos.depois = () => {
+  $('#ped-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const o = { titulo: $('#ped-titulo').value.trim(), artista: $('#ped-artista').value.trim(), nota: $('#ped-nota').value.trim() };
+    if (!o.titulo) return;
+    const ja = jaTemos(o);
+    if (ja) { toast(`“${ja.t}” já está na biblioteca!`); return tocarLista([ja.id], 0, 'Pedido'); }
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { await DB.set('pedidos', id, { ...o, uid: EU._id, nome: EU.nome, estado: 'pendente', ts: DB.agora() }); }
+    catch { return toast('Não consegui enviar o pedido. Tenta outra vez.'); }
+    toast('Pedido enviado!'); rota();
+  });
+};
+
 /* ---------- wrapped ---------- */
 let HIST = { i: 0, slides: [], t0: 0, raf: null, pausa: false, decorrido: 0 };
 ROTAS.wrapped = async () => {
@@ -1418,6 +1461,9 @@ const A = {
   pessoaSala: el => { const g = SALA.gente.find(x => x._id === el.dataset.u); if (!g) return; abrirFolha(`<div class="f-cab">${avatar(g)}<div class="info"><b>${esc(g.nome)}</b><small>Na sala</small></div></div>${SALA.anf && g._id !== EU._id ? `<button class="f-op" data-a="passar" data-u="${esc(g._id)}">👑 Passar o controlo da música</button>` : ''}<button class="f-op" data-a="ir" data-h="#/perfil/${encodeURIComponent(g._id)}">${ic('estrela')}Ver perfil</button>`); },
   passar: el => passarControlo(el.dataset.u),
   desbloquear: () => { SALA.bloqueado = false; $('#desbloq')?.remove(); const d = SALA.doc; if (d?.tocando) { try { audio.currentTime = Math.max(0, (DB.agora() - d.inicio) / 1000); } catch { /* */ } } tocarAudio(); },
+  pedirDaPesquisa: () => { PED_PREF = PESQ.q.trim(); location.hash = '#/pedidos'; },
+  pedidoFeito: async el => { const p = await DB.get('pedidos', el.dataset.id).catch(() => null); if (!p) return; await DB.set('pedidos', el.dataset.id, { ...p, estado: 'feito' }).catch(() => toast('Não consegui guardar.')); rota(); },
+  pedidoApagar: async el => { const p = await DB.get('pedidos', el.dataset.id).catch(() => null); if (!p || p.uid !== EU._id) return; await DB.set('pedidos', el.dataset.id, { ...p, estado: 'apagado' }).catch(() => toast('Não consegui apagar.')); toast('Pedido apagado.'); rota(); },
   quizDia: () => quizComecar('dia'), quizLivre: () => quizComecar('livre'), quizGostos: () => quizComecar('gostos'),
   quizResp: el => quizResponder(el.dataset.id),
   hSeg: () => { if (HIST.i < HIST.slides.length - 1) mostrarSlide(HIST.i + 1); }, hAnt: () => mostrarSlide(HIST.i - 1),

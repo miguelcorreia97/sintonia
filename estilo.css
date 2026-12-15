@@ -473,3 +473,17 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; bord
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .rev { opacity: 1; transform: none; }
 }
+
+/* ================= pedidos ================= */
+.ped-form { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr auto; gap: 10px; align-items: center; }
+.peds { display: flex; flex-direction: column; gap: 8px; }
+.ped { display: flex; align-items: center; gap: 14px; background: var(--sup); border-radius: 14px; padding: 12px 14px; }
+.ped-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(232,131,58,.16); color: var(--ac2); flex: none; }
+.ped .info { flex: 1; min-width: 0; }
+.ped .info small { white-space: normal; }
+.ped-bt { display: flex; align-items: center; gap: 8px; flex: none; }
+@media (max-width: 820px) {
+  .ped-form { grid-template-columns: 1fr; }
+  .ped { flex-wrap: wrap; } .ped-bt { width: 100%; justify-content: flex-end; }
+  #navb .nav-i { font-size: 10px; padding: 6px 2px; } #navb .ic { width: 21px; height: 21px; }
+}

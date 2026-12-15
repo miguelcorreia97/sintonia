@@ -12,7 +12,7 @@ https://miguelcorreia97.github.io/sintonia/
 - `musicas/`: MP3 (+ `.lrc`/`.jpg` opcionais com o mesmo nome). `scripts/catalogo.mjs` lê as etiquetas e gera
   `musicas.json` e `capas/`. O workflow `.github/workflows/publicar.yml` faz isto e publica o site a cada push.
 - Dados partilhados no Firestore do projeto `meualbum-ace50` (o mesmo do Meu Álbum), via API REST, em coleções com o
-  prefixo `sintonia_`: `perfis`, `letras`, `salas` (+ subcoleções `gente` e `msgs`), `sistema`.
+  prefixo `sintonia_`: `perfis`, `pedidos` (pedidos de músicas novas), `letras`, `salas` (+ subcoleções `gente` e `msgs`), `sistema`.
   Cada documento guarda só dois campos: `json` (texto com o objeto) e `ts` (número, para ordenar).
   Sem acesso ao Firestore, o site passa a guardar tudo em `localStorage` (modo "Só neste aparelho").
 
@@ -31,6 +31,11 @@ https://miguelcorreia97.github.io/sintonia/
   (`DB.novos`, consulta com `ts` maior que o último visto) e nunca a conversa inteira. Ritmo em `atrasoSala()`: 2 s a olhar, 6 s escondido a tocar,
   20 s escondido em pausa. Nunca tirar a pessoa da sala automaticamente (pedido do Miguel: quer continuar a ouvir). Fora da sala não há leituras em segundo plano.
 - Não acrescentar `setInterval`/polling novo sem contar as leituras que gera.
+
+## Pedidos de músicas (aba "Pedidos")
+- Quem quer uma música que falta pede em `#/pedidos` (ou pelo botão que aparece numa pesquisa sem resultados). Fica em `pedidos` com
+  `estado` 'pendente' | 'feito' | 'apagado'. Quando o MP3 entra no catálogo, `jaTemos()` reconhece-o pelo título/artista e o pedido passa a "Ouvir".
+  Quem adiciona músicas ao repositório deve olhar para esta lista.
 
 ## Álbuns e início (pedido do Miguel)
 - Só se mostram músicas soltas. Um álbum só existe em `ALBUNS` se estiverem todas as faixas 1..N (etiquetas "faixa n de N",
