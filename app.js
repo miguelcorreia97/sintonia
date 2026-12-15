@@ -374,8 +374,8 @@ function marcarAgora() {
 }
 setInterval(() => { if (!audio.paused && !QZ.ativo) marcarAgora(); }, 90000);
 
-audio.addEventListener('play', () => { desenharBarra(); desenharNP(); marcarAgora(); });
-audio.addEventListener('pause', () => { desenharBarra(); desenharNP(); marcarAgora(); if (SALA.anf) salaPublicar(); });
+audio.addEventListener('play', () => { document.body.classList.add('tocando'); desenharBarra(); desenharNP(); marcarAgora(); });
+audio.addEventListener('pause', () => { document.body.classList.remove('tocando'); desenharBarra(); desenharNP(); marcarAgora(); if (SALA.anf) salaPublicar(); });
 audio.addEventListener('playing', () => { if (SALA.anf) salaPublicar(); });
 audio.addEventListener('seeked', () => { if (SALA.anf && !audio.paused) salaPublicar(); });
 audio.addEventListener('ended', () => { if (QZ.ativo || SINC.ativo) return; if (podeControlar()) seguinte(true); });

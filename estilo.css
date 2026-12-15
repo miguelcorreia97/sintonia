@@ -587,3 +587,17 @@ input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border: 0; bord
 .c-jogo p { max-width: 64%; }
 .np-extra .btn-s { white-space: nowrap; }
 ::placeholder { color: rgba(246, 237, 224, .5); opacity: 1; }
+
+/* ---------- fundo animado: luzes de cor a flutuar (mais vivas quando há música) ---------- */
+#ambiente b { position: absolute; z-index: 1; border-radius: 50%; filter: blur(60px); mix-blend-mode: screen; opacity: .5; will-change: transform; transition: opacity 1.5s; background: radial-gradient(circle, rgb(var(--cor) / .95), transparent 68%); }
+#ambiente b:nth-of-type(1) { width: 52vmax; height: 52vmax; left: -12vmax; top: -14vmax; animation: luz1 21s ease-in-out infinite alternate; }
+#ambiente b:nth-of-type(2) { width: 44vmax; height: 44vmax; right: -12vmax; top: 18vh; animation: luz2 27s ease-in-out infinite alternate; background: radial-gradient(circle, rgb(var(--cor) / .8), transparent 68%); filter: blur(70px) hue-rotate(35deg); }
+#ambiente b:nth-of-type(3) { width: 40vmax; height: 40vmax; left: 25vw; bottom: -20vmax; animation: luz3 24s ease-in-out infinite alternate; filter: blur(70px) hue-rotate(-35deg); }
+body.tocando #ambiente b { opacity: .72; animation-duration: 13s, 13s, 13s; }
+body.tocando #ambiente b:nth-of-type(2) { animation-duration: 17s; }
+body.tocando #ambiente b:nth-of-type(3) { animation-duration: 15s; }
+@keyframes luz1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(32vw, 22vh, 0) scale(1.25); } }
+@keyframes luz2 { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-34vw, 26vh, 0) scale(.85); } }
+@keyframes luz3 { from { transform: translate3d(0, 0, 0) scale(.9); } to { transform: translate3d(-28vw, -30vh, 0) scale(1.2); } }
+@media (max-width: 820px) { #ambiente b { filter: blur(45px); } }
+@media (prefers-reduced-motion: reduce) { #ambiente b { animation: none !important; } }
