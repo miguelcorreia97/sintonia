@@ -1,0 +1,1420 @@
+'use strict';
+/* =========================================================================
+   Sintonia — o "Spotify" privado do Miguel e dos amigos
+   Partes: utilitários · base de dados · catálogo · perfil · leitor · visual
+           · letras · salas · quiz · wrapped · ecrãs · ações · arranque
+   ========================================================================= */
+
+const CFG = window.SINTONIA_CONFIG || {};
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+function rng(seed) { let a = hash(seed); return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const baralhar = (arr, r = Math.random) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço */ } },
+};
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const minutos = s => Math.round((s || 0) / 60);
+const pl = n => `${n} ${n === 1 ? 'música' : 'músicas'}`;
+const numPT = n => Number(n || 0).toLocaleString('pt-PT');
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  $('#toasts').append(t);
+  setTimeout(() => t.classList.add('sai'), 2600);
+  setTimeout(() => t.remove(), 3100);
+}
+
+/* ---------- ícones ---------- */
+const PATHS = {
+  play: ['M8 5.5v13l10.5-6.5z', 1], pausa: ['M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', 1],
+  seg: ['M6 6l9 6-9 6zM16 6h2.2v12H16z', 1], ant: ['M18 6l-9 6 9 6zM5.8 6H8v12H5.8z', 1],
+  alea: ['M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8C14.3 16 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M14.3 8.4C15 7.5 16 7 17.5 7H21M18 4l3 3-3 3M18 14l3 3-3 3'],
+  rep: ['M4 11V9a2 2 0 0 1 2-2h13M16 4l3 3-3 3M20 13v2a2 2 0 0 1-2 2H5M8 20l-3-3 3-3'],
+  cor: ['M12 20s-7-4.4-9.2-9C1.4 8 3.3 4.5 6.8 4.5c2 0 3.4 1.1 4.2 2.4.8-1.3 2.2-2.4 4.2-2.4 3.5 0 5.4 3.5 4 6.5C19 15.6 12 20 12 20z'],
+  corf: ['M12 20s-7-4.4-9.2-9C1.4 8 3.3 4.5 6.8 4.5c2 0 3.4 1.1 4.2 2.4.8-1.3 2.2-2.4 4.2-2.4 3.5 0 5.4 3.5 4 6.5C19 15.6 12 20 12 20z', 1],
+  casa: ['M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z'],
+  lupa: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20'],
+  bib: ['M5 4v16M10 4v16M15 4.5l4 15'],
+  sala: ['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2'],
+  jogo: ['M7 9v4M5 11h4M15.5 10h.01M18 12h.01M6.5 6h11A4.5 4.5 0 0 1 22 10.5v1A5.5 5.5 0 0 1 12.7 16H11.3A5.5 5.5 0 0 1 2 11.5v-1A4.5 4.5 0 0 1 6.5 6z'],
+  baixo: ['M6 9l6 6 6-6'], mais: ['M12 5v14M5 12h14'], fechar: ['M6 6l12 12M18 6L6 18'],
+  pontos: ['M5 12h.01M12 12h.01M19 12h.01'],
+  letra: ['M4 6h16M4 11h10M4 16h13'], fila: ['M4 6h12M4 11h12M4 16h7M16.5 14v6l4.5-3z'],
+  enviar: ['M4 12l16-8-6 16-2.5-6.5z'], partilhar: ['M12 4v11M8 8l4-4 4 4M5 14v5h14v-5'],
+  vol: ['M4 9.5h3.5L12 6v12l-4.5-3.5H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11'],
+  disco: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
+  lapis: ['M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'], sair: ['M14 4h5v16h-5M10 8l-4 4 4 4M6 12h11'],
+  estrela: ['M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z'],
+  radio: ['M4 9h16v11H4zM7 9l9-5M8 14.5a1.5 1.5 0 1 0 0 .01M13 13h4M13 16h4'],
+  lixo: ['M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13'],
+};
+const ic = (n, cls = '') => { const [d, f] = PATHS[n] || PATHS.pontos; return `<svg class="ic ${f ? 'f' : ''} ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; };
+
+/* =========================================================================
+   BASE DE DADOS — Firestore (REST) ou, sem ligação, só neste aparelho
+   ========================================================================= */
+const DB = (() => {
+  const fsc = CFG.firestore || {};
+  const BASE = fsc.base || (fsc.projeto ? `https://firestore.googleapis.com/v1/projects/${fsc.projeto}/databases/(default)/documents` : '');
+  const PRE = CFG.prefixo || 'sintonia_';
+  let modo = BASE ? 'nuvem' : 'local';
+  let amostras = [], offset = 0;
+  const url = (p, q = '') => `${BASE}/${PRE}${p}?${[fsc.chave ? 'key=' + fsc.chave : '', q].filter(Boolean).join('&')}`;
+  const enc = o => ({ fields: { json: { stringValue: JSON.stringify(o) }, ts: { integerValue: String(Math.round(o.ts || Date.now())) } } });
+  const dec = d => { try { const o = JSON.parse(d.fields.json.stringValue); o._id = decodeURIComponent(d.name.split('/').pop()); return o; } catch { return null; } };
+  const tempo = s => Date.parse(String(s).replace(/(\.\d{3})\d+/, '$1'));
+  async function pedir(metodo, u, corpo) {
+    const t0 = performance.now(), w0 = Date.now();
+    const r = await fetch(u, { method: metodo, headers: corpo ? { 'Content-Type': 'application/json' } : undefined, body: corpo ? JSON.stringify(corpo) : undefined, cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    const j = await r.json();
+    if (metodo !== 'GET' && j && j.updateTime) {
+      const rtt = performance.now() - t0;
+      const s = tempo(j.updateTime);
+      if (!isNaN(s)) {
+        amostras = [...amostras, { rtt, off: s - (w0 + rtt / 2) }].slice(-8);
+        offset = amostras.reduce((a, b) => (b.rtt < a.rtt ? b : a)).off;
+      }
+    }
+    return j;
+  }
+  const LK = 'sintonia_dados_locais';
+  const local = {
+    async get(col, id) { const o = ls.get(LK, {})[col]?.[id]; return o ? { ...o, _id: id } : null; },
+    async set(col, id, o) { const d = ls.get(LK, {}); (d[col] ||= {})[id] = { ...o, _id: undefined }; ls.set(LK, d); return o; },
+    async add(col, o) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await local.set(col, id, o); return id; },
+    async list(col, { limite = 50 } = {}) { return Object.entries(ls.get(LK, {})[col] || {}).map(([id, o]) => ({ ...o, _id: id })).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, limite); },
+  };
+  const nuvem = {
+    async get(col, id) { const j = await pedir('GET', url(`${col}/${encodeURIComponent(id)}`)); return j ? dec(j) : null; },
+    async set(col, id, o) { const c = { ...o }; delete c._id; await pedir('PATCH', url(`${col}/${encodeURIComponent(id)}`), enc(c)); return o; },
+    async add(col, o) { const j = await pedir('POST', url(col), enc(o)); return decodeURIComponent(j.name.split('/').pop()); },
+    async list(col, { limite = 50 } = {}) {
+      const j = await pedir('GET', url(col, `pageSize=${limite}&orderBy=${encodeURIComponent('ts desc')}`));
+      return ((j && j.documents) || []).map(dec).filter(Boolean);
+    },
+  };
+  const api = {
+    get modo() { return modo; },
+    agora: () => Date.now() + (modo === 'nuvem' ? offset : 0),
+    async iniciar() {
+      if (modo !== 'nuvem') return;
+      try { await pedir('PATCH', url('sistema/ping'), enc({ ts: Date.now() })); }
+      catch (e) { console.warn('Sem acesso ao Firestore, a guardar só neste aparelho.', e); modo = 'local'; }
+    },
+  };
+  for (const k of ['get', 'set', 'add', 'list']) api[k] = (...a) => (modo === 'nuvem' ? nuvem : local)[k](...a);
+  return api;
+})();
+
+/* =========================================================================
+   CATÁLOGO
+   ========================================================================= */
+let MUS = [], POR_ID = {}, ARTISTAS = {}, ALBUNS = {};
+const separarArtistas = a => String(a || '').split(/\s*(?:&|,|\bfeat\.?|\bft\.?|\bx\b|\se\s)\s*/i).map(s => s.trim()).filter(Boolean);
+async function carregarCatalogo() {
+  const r = await fetch('musicas.json', { cache: 'no-cache' });
+  MUS = await r.json();
+  for (const m of MUS) {
+    POR_ID[m.id] = m;
+    m.artistas = separarArtistas(m.a);
+    if (!m.artistas.length) m.artistas = [m.a];
+    m.chave = norm(`${m.t} ${m.a} ${m.al}`);
+    for (const a of m.artistas) (ARTISTAS[a] ||= []).push(m.id);
+    if (m.al) (ALBUNS[`${m.artistas[0]}|${m.al}`] ||= []).push(m.id);
+  }
+}
+const CAPAS_GER = {};
+function capa(m) {
+  if (!m) return '';
+  if (m.c) return m.c;
+  if (CAPAS_GER[m.id]) return CAPAS_GER[m.id];
+  const h = hash(m.a + m.t), h1 = 8 + h % 40, h2 = (h1 + 330 + (h >> 8) % 50) % 360;
+  const ini = esc((m.t.match(/[\p{L}\p{N}]/u) || ['♪'])[0].toUpperCase());
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h1},60%,44%)'/><stop offset='1' stop-color='hsl(${h2},50%,14%)'/></linearGradient></defs><rect width='300' height='300' fill='url(#g)'/><circle cx='${190 + h % 70}' cy='${80 + (h >> 4) % 70}' r='${60 + (h >> 6) % 50}' fill='rgba(255,236,210,.09)'/><text x='26' y='266' font-family='Georgia,serif' font-size='130' fill='rgba(250,234,212,.9)'>${ini}</text><text x='30' y='48' font-family='Arial,sans-serif' font-size='18' letter-spacing='2' fill='rgba(250,234,212,.6)'>${esc(m.a.slice(0, 24).toUpperCase())}</text></svg>`;
+  return (CAPAS_GER[m.id] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+}
+function capaArtista(a) { const ids = ARTISTAS[a] || []; const m = ids.map(id => POR_ID[id]).find(x => x.c) || POR_ID[ids[0]]; return capa(m); }
+const CORES = {};
+function corDe(m) {
+  return new Promise(res => {
+    if (!m) return res([200, 120, 60]);
+    if (CORES[m.id]) return res(CORES[m.id]);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24);
+        const d = x.getImageData(0, 0, 24, 24).data;
+        let r = 0, g = 0, b = 0, w = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]), l = mx / 255;
+          const wt = ((mx - mn) / 255 + .04) * (l > .18 && l < .96 ? 1 : .15);
+          r += d[i] * wt; g += d[i + 1] * wt; b += d[i + 2] * wt; w += wt;
+        }
+        let cor = [r / w, g / w, b / w];
+        const mx = Math.max(...cor); if (mx < 120) cor = cor.map(v => v * 120 / mx);
+        res(CORES[m.id] = cor.map(v => Math.round(Math.min(235, v))));
+      } catch { res([200, 120, 60]); }
+    };
+    img.onerror = () => res([200, 120, 60]);
+    img.src = capa(m);
+  });
+}
+const aplicarCor = c => document.documentElement.style.setProperty('--cor', c.join(' '));
+
+/* =========================================================================
+   PERFIL
+   ========================================================================= */
+let EU = null, PERFIS = [];
+const EMOJIS = ['🎧', '🎸', '🥁', '🎷', '🎺', '🎹', '🪩', '🌴', '🌙', '☀️', '🔥', '🌊', '🦜', '🐆', '🍉', '⚽', '🍷', '✨'];
+const CORES_AV = ['#e8833a', '#c9563c', '#d4a24c', '#8fae6b', '#5e9c8f', '#6b8fc2', '#9a74b8', '#c26b8f', '#b08968', '#e0b994'];
+function normPerfil(p) {
+  p.likes ||= []; p.plays ||= {}; p.seg ||= 0; p.recentes ||= []; p.artSeg ||= {};
+  p.quiz ||= {}; p.quiz.melhor ||= 0; p.quiz.jogos ||= 0; p.quiz.dias ||= {};
+  return p;
+}
+async function carregarPerfis() {
+  try { PERFIS = (await DB.list('perfis', { limite: 100 })).map(normPerfil); } catch (e) { console.warn(e); }
+  const i = EU ? PERFIS.findIndex(p => p._id === EU._id) : -1;
+  if (i >= 0) PERFIS[i] = EU;
+  return PERFIS;
+}
+let guardarT = null;
+function guardarEu(ja) {
+  if (!EU) return;
+  EU.ts = DB.agora();
+  clearTimeout(guardarT);
+  const f = () => DB.set('perfis', EU._id, EU).catch(e => console.warn('perfil', e));
+  if (ja) return f();
+  guardarT = setTimeout(f, 2500);
+}
+const avatar = (p, cls = '') => `<span class="av ${cls}" style="--c:${esc(p?.cor || '#3a2d23')}">${esc(p?.emoji || '🎧')}</span>`;
+const perfilDe = uid => (EU && EU._id === uid ? EU : PERFIS.find(p => p._id === uid));
+const gostei = id => !!EU && EU.likes.includes(id);
+function alternarGosto(id) {
+  if (!EU || !id) return;
+  const ja = gostei(id);
+  EU.likes = ja ? EU.likes.filter(x => x !== id) : [id, ...EU.likes];
+  guardarEu();
+  toast(ja ? 'Removida das tuas músicas.' : 'Guardada nas músicas de que gostas.');
+  atualizarCoracoes();
+}
+
+/* =========================================================================
+   LEITOR
+   ========================================================================= */
+const audio = $('#audio');
+const PL = { fila: [], idx: -1, aleatorio: false, repetir: 'nao', fonte: '' };
+let carregadoId = null;
+const atual = () => POR_ID[PL.fila[PL.idx]];
+const podeControlar = () => !SALA.code || SALA.anf;
+const LISTAS = {}; let nLista = 0;
+function regLista(ids, fonte) { const k = 'l' + (++nLista); LISTAS[k] = { ids, fonte }; if (nLista > 400) delete LISTAS['l' + (nLista - 400)]; return k; }
+
+function tocarLista(ids, i = 0, fonte = '') {
+  ids = ids.filter(id => POR_ID[id]);
+  if (!ids.length) return;
+  if (QZ.ativo) quizParar();
+  if (SALA.code && !SALA.anf) { pedirNaSala(ids[i]); return; }
+  PL.fonte = fonte;
+  if (PL.aleatorio) { const p = ids[i]; PL.fila = [p, ...baralhar(ids.filter((_, k) => k !== i))]; PL.idx = 0; }
+  else { PL.fila = [...ids]; PL.idx = i; }
+  carregar(atual(), 0, true);
+}
+function carregar(m, pos = 0, tocar = true) {
+  if (!m) return;
+  const nova = carregadoId !== m.id;
+  if (nova) {
+    audio.src = m.f; carregadoId = m.id;
+    ouvidoSeg = 0; contado = false; ultT = null;
+    corDe(m).then(c => { if (carregadoId === m.id) aplicarCor(c); });
+    carregarLetra(m);
+    sessaoMedia(m);
+  }
+  const por = () => { try { if (Math.abs(audio.currentTime - pos) > .4) audio.currentTime = pos; } catch { /* ainda não */ } };
+  if (audio.readyState >= 1) por(); else audio.addEventListener('loadedmetadata', por, { once: true });
+  if (tocar) tocarAudio(); else if (!audio.paused) audio.pause();
+  desenharBarra(); desenharNP(); marcarLinhaAtiva();
+  if (nova) marcarAgora();
+}
+async function tocarAudio() {
+  ligarAnalisador();
+  try {
+    if (actx && actx.state === 'suspended') await actx.resume();
+    await audio.play();
+    if (SALA.code) SALA.bloqueado = false;
+  } catch (e) {
+    if (e.name === 'NotAllowedError' && SALA.code && !SALA.anf) { SALA.bloqueado = true; mostrarDesbloqueio(); }
+  }
+}
+function alternarPlay() {
+  if (!atual()) { const ids = baralhar(MUS.map(m => m.id)); tocarLista(ids, 0, 'Aleatório'); return; }
+  if (!podeControlar()) return avisoSala();
+  if (audio.paused) tocarAudio(); else audio.pause();
+}
+function radio(base, n = 6) {
+  const usados = new Set(PL.fila);
+  const arts = base ? base.artistas : [];
+  const mesmo = baralhar(arts.flatMap(a => ARTISTAS[a] || [])).filter(id => !usados.has(id));
+  const gostos = baralhar(EU ? EU.likes : []).filter(id => !usados.has(id) && POR_ID[id]);
+  const resto = baralhar(MUS.map(m => m.id)).filter(id => !usados.has(id));
+  return [...new Set([...mesmo.slice(0, 2), ...gostos.slice(0, 2), ...resto])].slice(0, n);
+}
+function seguinte(auto = false) {
+  if (!PL.fila.length) return;
+  if (!podeControlar()) return avisoSala();
+  if (auto && PL.repetir === 'uma') { audio.currentTime = 0; tocarAudio(); return; }
+  if (PL.idx < PL.fila.length - 1) PL.idx++;
+  else if (PL.repetir === 'todas') PL.idx = 0;
+  else { PL.fila.push(...radio(atual())); PL.idx++; if (!PL.fonte.startsWith('Rádio')) PL.fonte = 'Rádio · a continuar'; }
+  if (SALA.code && PL.idx > 30) { PL.fila = PL.fila.slice(PL.idx - 20); PL.idx = 20; }
+  carregar(atual(), 0, true);
+  salaPublicar();
+}
+function anterior() {
+  if (!podeControlar()) return avisoSala();
+  if (audio.currentTime > 4 || PL.idx <= 0) { audio.currentTime = 0; salaPublicar(); return; }
+  PL.idx--; carregar(atual(), 0, true); salaPublicar();
+}
+function tocarASeguir(id) {
+  if (SALA.code && !SALA.anf) return pedirNaSala(id);
+  if (!atual()) return tocarLista([id], 0, 'Fila');
+  PL.fila.splice(PL.idx + 1, 0, id); toast('Vai tocar a seguir.'); salaPublicar(); desenharNP();
+}
+function adicionarFila(id) {
+  if (SALA.code && !SALA.anf) return pedirNaSala(id);
+  if (!atual()) return tocarLista([id], 0, 'Fila');
+  PL.fila.push(id); toast('Adicionada à fila.'); salaPublicar(); desenharNP();
+}
+function procurar(seg) {
+  if (!podeControlar()) return avisoSala();
+  if (isFinite(seg)) { audio.currentTime = Math.max(0, seg); salaPublicar(); }
+}
+
+/* contagem de audições e minutos */
+let ouvidoSeg = 0, contado = false, ultT = null;
+audio.addEventListener('timeupdate', () => {
+  const t = audio.currentTime;
+  if (ultT != null && !audio.paused && !QZ.ativo && EU) {
+    const dt = t - ultT;
+    if (dt > 0 && dt < 1.6) {
+      ouvidoSeg += dt; EU.seg += dt;
+      const m = atual();
+      if (m) {
+        EU.artSeg[m.artistas[0]] = (EU.artSeg[m.artistas[0]] || 0) + dt;
+        if (!contado && ouvidoSeg >= Math.min(30, (m.d || 60) * .5)) { contado = true; contarPlay(m); }
+      }
+    }
+  }
+  ultT = t;
+  atualizarProgresso();
+});
+function contarPlay(m) {
+  EU.plays[m.id] = (EU.plays[m.id] || 0) + 1;
+  EU.recentes = [m.id, ...EU.recentes.filter(x => x !== m.id)].slice(0, 24);
+  guardarEu();
+}
+function marcarAgora() {
+  if (!EU || QZ.ativo) return;
+  const m = atual();
+  EU.agora = m ? { id: m.id, ts: DB.agora(), tocando: !audio.paused, sala: SALA.code || null } : null;
+  guardarEu();
+}
+setInterval(() => { if (!audio.paused && !QZ.ativo) marcarAgora(); }, 90000);
+
+audio.addEventListener('play', () => { desenharBarra(); desenharNP(); marcarAgora(); });
+audio.addEventListener('pause', () => { desenharBarra(); desenharNP(); marcarAgora(); if (SALA.anf) salaPublicar(); });
+audio.addEventListener('playing', () => { if (SALA.anf) salaPublicar(); });
+audio.addEventListener('seeked', () => { if (SALA.anf && !audio.paused) salaPublicar(); });
+audio.addEventListener('ended', () => { if (QZ.ativo || SINC.ativo) return; if (podeControlar()) seguinte(true); });
+audio.addEventListener('loadedmetadata', atualizarProgresso);
+audio.addEventListener('error', () => { if (audio.src && !QZ.ativo) toast('Não consegui abrir este ficheiro de música.'); });
+
+function sessaoMedia(m) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    const src = new URL(capa(m), location.href).href;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: m.t, artist: m.a, album: m.al || 'Sintonia', artwork: m.c ? [{ src, sizes: '512x512' }] : [] });
+    const h = { play: () => alternarPlay(), pause: () => alternarPlay(), nexttrack: () => seguinte(), previoustrack: () => anterior(), seekto: d => procurar(d.seekTime) };
+    for (const [k, f] of Object.entries(h)) { try { navigator.mediaSession.setActionHandler(k, f); } catch { /* não suportado */ } }
+  } catch { /* ignorar */ }
+}
+
+/* =========================================================================
+   VISUALIZADOR
+   ========================================================================= */
+let actx = null, analisador = null, freq = null, falso = new Float32Array(96);
+function ligarAnalisador() {
+  if (IS_IOS || actx) return; // no iPhone a música desaparece se passar pelo Web Audio
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = actx.createMediaElementSource(audio);
+    analisador = actx.createAnalyser(); analisador.fftSize = 256; analisador.smoothingTimeConstant = .82;
+    src.connect(analisador); analisador.connect(actx.destination);
+    freq = new Uint8Array(analisador.frequencyBinCount);
+  } catch (e) { console.warn('visualizador', e); analisador = null; }
+}
+function espectro() {
+  const n = 96, out = new Float32Array(n);
+  if (analisador && !audio.paused) {
+    analisador.getByteFrequencyData(freq);
+    for (let i = 0; i < n; i++) out[i] = freq[Math.floor(i * freq.length * .78 / n)] / 255;
+    return out;
+  }
+  const t = performance.now() / 1000, on = !audio.paused;
+  for (let i = 0; i < n; i++) {
+    const alvo = on ? Math.max(0, (Math.sin(t * 2.1 + i * .37) * .5 + .5) * (Math.sin(t * 5.3 + i * 1.7) * .3 + .7) * (1 - i / n * .75) * (.55 + .45 * Math.abs(Math.sin(t * 1.9)))) : 0;
+    falso[i] += (alvo - falso[i]) * .12; out[i] = falso[i];
+  }
+  return out;
+}
+let vizModo = ls.get('sintonia_viz', 'orbita'), vizRAF = null;
+function vizLoop() {
+  vizRAF = null;
+  if (!$('#np').classList.contains('aberto')) return;
+  const cv = $('#viz'); if (!cv) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const e = espectro(), [r, g, b] = (getComputedStyle(document.documentElement).getPropertyValue('--cor').trim().split(/\s+/).map(Number));
+  const graves = (e[1] + e[2] + e[3] + e[4]) / 4;
+  const capaEl = $('.np-capa');
+  if (capaEl) capaEl.style.transform = `scale(${1 + graves * .045})`;
+  const cor = a => `rgba(${Math.min(255, r + 40)},${Math.min(255, g + 30)},${Math.min(255, b + 20)},${a})`;
+  if (vizModo === 'orbita' && capaEl && NP.tab === 'visual') {
+    const rc = capaEl.getBoundingClientRect(), cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2, R = rc.width * .5 + 16;
+    for (let k = 0; k < 2; k++) {
+      x.beginPath();
+      for (let i = 0; i <= 192; i++) {
+        const v = e[Math.abs(((i % 192) < 96 ? i % 96 : 95 - (i % 96)))];
+        const ang = i / 192 * Math.PI * 2 - Math.PI / 2, rr = R + v * (k ? 70 : 110) + k * 6;
+        const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr;
+        i ? x.lineTo(px, py) : x.moveTo(px, py);
+      }
+      x.closePath(); x.fillStyle = cor(k ? .22 : .12); x.fill();
+    }
+    x.beginPath(); x.arc(cx, cy, R + graves * 40 + 60, 0, Math.PI * 2); x.strokeStyle = cor(.08 + graves * .2); x.lineWidth = 1.5; x.stroke();
+  } else if (vizModo === 'barras' || (vizModo === 'orbita')) {
+    const n = 64, bw = W / n;
+    for (let i = 0; i < n; i++) {
+      const v = e[Math.floor(i * 1.4)], h = v * H * .42;
+      x.fillStyle = cor(.1 + v * .35);
+      x.fillRect(i * bw + 1, H - h, bw - 2, h);
+    }
+  } else {
+    for (let k = 0; k < 3; k++) {
+      x.beginPath();
+      const t = performance.now() / 1000 * (0.6 + k * .25);
+      for (let px = 0; px <= W; px += 6) {
+        const i = Math.floor(px / W * 70);
+        const y = H * (.58 + k * .07) - e[i] * H * (.22 - k * .05) * (1 + .4 * Math.sin(px / 90 + t)) + Math.sin(px / 140 + t * 1.3 + k) * 14;
+        px ? x.lineTo(px, y) : x.moveTo(px, y);
+      }
+      x.lineTo(W, H); x.lineTo(0, H); x.closePath();
+      x.fillStyle = cor(.07 + k * .05); x.fill();
+    }
+  }
+  vizRAF = requestAnimationFrame(vizLoop);
+}
+const vizIniciar = () => { if (!vizRAF) vizRAF = requestAnimationFrame(vizLoop); };
+
+/* =========================================================================
+   LETRAS (ficheiro .lrc ao lado do MP3, ou sincronizadas pela malta)
+   ========================================================================= */
+const LETRA = { id: null, linhas: [], tempos: false, por: null, i: -1 };
+function lerLrc(txt) {
+  const out = []; let tempos = false;
+  for (const l of String(txt || '').split(/\r?\n/)) {
+    const tags = [...l.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];
+    const x = l.replace(/\[[^\]]*\]/g, '').trim();
+    if (tags.length) { tempos = true; for (const t of tags) out.push({ t: +t[1] * 60 + parseFloat(t[2].replace(':', '.')), x }); }
+    else if (!/^\s*\[/.test(l)) out.push({ t: null, x });
+  }
+  if (tempos) return { tempos, linhas: out.filter(l => l.t != null).sort((a, b) => a.t - b.t) };
+  while (out.length && !out[0].x) out.shift();
+  return { tempos, linhas: out };
+}
+async function carregarLetra(m) {
+  Object.assign(LETRA, { id: m.id, linhas: [], tempos: false, por: null, i: -1, aCarregar: true });
+  let txt = null, por = null;
+  try { const d = await DB.get('letras', m.id); if (d && d.lrc) { txt = d.lrc; por = d.nome; } } catch { /* sem rede */ }
+  if (!txt && m.lrc) { try { txt = await (await fetch(m.lrc)).text(); } catch { /* sem ficheiro */ } }
+  if (LETRA.id !== m.id) return;
+  Object.assign(LETRA, lerLrc(txt), { por, aCarregar: false });
+  if (NP.tab === 'letra') desenharNP();
+}
+function letraAtual() {
+  if (!LETRA.tempos) return -1;
+  const t = audio.currentTime + .25; let i = -1;
+  for (let k = 0; k < LETRA.linhas.length; k++) { if (LETRA.linhas[k].t <= t) i = k; else break; }
+  return i;
+}
+function seguirLetra() {
+  if (NP.tab !== 'letra' || !LETRA.tempos) return;
+  const i = letraAtual(); if (i === LETRA.i) return;
+  LETRA.i = i;
+  const ps = $$('.np-letra p');
+  ps.forEach((p, k) => { p.classList.toggle('on', k === i); p.classList.toggle('passou', k < i); });
+  if (ps[i]) ps[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+/* ferramenta de sincronizar */
+const SINC = { linhas: [], tempos: [], i: 0, m: null };
+function abrirSinc(textoDado) {
+  const m = atual(); if (!m) return;
+  if (!podeControlar()) return toast('Na sala só quem controla a música pode sincronizar letras.');
+  SINC.m = m;
+  const texto = textoDado ?? LETRA.linhas.map(l => l.x).join('\n');
+  fecharSinc();
+  const d = document.createElement('div'); d.className = 'sinc'; d.id = 'sinc';
+  d.innerHTML = `<div class="np-cab" style="padding:0"><button class="btn-i" data-a="sincFechar">${ic('fechar')}</button><div class="fonte">Escrever a letra<b>${esc(m.t)}</b></div><span style="width:22px"></span></div>
+    <p class="nota">Cola a letra, uma frase por linha. Depois carrega em “Sincronizar”: a música começa do início e tocas no botão grande sempre que começa uma linha nova (no computador também podes usar a barra de espaços). Fica guardada para toda a malta.</p>
+    <textarea id="sinc-txt" placeholder="Cola aqui a letra…">${esc(texto)}</textarea>
+    <div class="linha-form"><button class="btn-s" data-a="sincSoTexto">Guardar sem tempos</button><button class="btn" data-a="sincComecar">${ic('play')} Sincronizar</button></div>`;
+  document.body.append(d);
+}
+function fecharSinc() { $('#sinc')?.remove(); SINC.ativo = false; }
+function sincComecar() {
+  const linhas = $('#sinc-txt').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (linhas.length < 2) return toast('Cola primeiro a letra (pelo menos duas linhas).');
+  Object.assign(SINC, { linhas, tempos: [], i: 0, ativo: true });
+  if (atual()?.id !== SINC.m.id) carregar(SINC.m, 0, false);
+  audio.currentTime = 0; tocarAudio();
+  desenharSinc();
+}
+function desenharSinc() {
+  const d = $('#sinc'); if (!d) return;
+  const L = SINC.linhas, i = SINC.i;
+  if (i >= L.length) {
+    d.innerHTML = `<div class="sinc-agora"><h2 style="font-family:var(--serif);font-size:32px;margin:0">Está feito! 🎉</h2><p class="nota">${L.length} linhas sincronizadas.</p>
+      <div class="linha-form" style="justify-content:center"><button class="btn-s" data-a="sincComecar2">Repetir</button><button class="btn" data-a="sincGuardar">Guardar para todos</button></div></div>`;
+    return;
+  }
+  d.innerHTML = `<div class="np-cab" style="padding:0"><button class="btn-i" data-a="sincFechar">${ic('fechar')}</button><div class="fonte">A sincronizar<b>${i} de ${L.length}</b></div><button class="btn-s peq" data-a="sincDesfazer">Desfazer</button></div>
+    <div class="sinc-agora"><div class="ant">${esc(L[i - 1] || '')}</div><div class="cur">${esc(L[i])}</div><div class="prox">${esc(L[i + 1] || '')}</div></div>
+    <button class="sinc-btn" data-a="sincMarcar">Esta linha começa agora</button>`;
+}
+function sincMarcar() { if (!SINC.ativo) return; SINC.tempos[SINC.i] = audio.currentTime; SINC.i++; desenharSinc(); if (SINC.i >= SINC.linhas.length) audio.pause(); }
+const tagLrc = t => `[${String(Math.floor(t / 60)).padStart(2, '0')}:${(t % 60).toFixed(2).padStart(5, '0')}]`;
+async function guardarLetra(lrc) {
+  const m = SINC.m;
+  try { await DB.set('letras', m.id, { lrc, uid: EU._id, nome: EU.nome, ts: DB.agora() }); toast('Letra guardada para toda a gente.'); }
+  catch { toast('Não consegui guardar a letra. Tenta outra vez.'); return; }
+  fecharSinc();
+  if (atual()?.id === m.id) { Object.assign(LETRA, lerLrc(lrc), { por: EU.nome, i: -1 }); NP.tab = 'letra'; desenharNP(); }
+}
+
+/* =========================================================================
+   SALAS — ouvir juntos em tempo real
+   ========================================================================= */
+const SALA = { code: null, doc: null, anf: false, loop: null, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: 0, tab: 'chat', ocupado: false, bloqueado: false };
+const LETRAS_COD = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const REACOES = ['🔥', '❤️', '😂', '🕺', '👏', '😮', '🥹', '🎶'];
+async function criarSala() {
+  if (!EU) return;
+  const nome = ($('#nova-sala')?.value || '').trim() || `Sala de ${EU.nome}`;
+  const code = Array.from({ length: 4 }, () => LETRAS_COD[Math.floor(Math.random() * LETRAS_COD.length)]).join('');
+  const m = atual();
+  const fila = m ? PL.fila.slice(PL.idx) : baralhar(MUS.map(x => x.id)).slice(0, 12);
+  const doc = { nome, anf: EU._id, anfNome: EU.nome, fila, idx: 0, tocando: false, pos: m ? audio.currentTime : 0, inicio: 0, ts: DB.agora(), criada: DB.agora(), feitos: [], por: {} };
+  try { await DB.set('salas', code, doc); } catch { return toast('Não consegui criar a sala. Verifica a internet.'); }
+  if (QZ.ativo) quizParar();
+  location.hash = '#/sala/' + code;
+}
+async function entrarSala(code) {
+  code = String(code || '').toUpperCase().trim();
+  if (!code) return;
+  if (SALA.code === code) return;
+  if (SALA.code) await sairSala(true);
+  if (QZ.ativo) quizParar();
+  let doc = null;
+  try { doc = await DB.get('salas', code); } catch { /* sem rede */ }
+  if (!doc) { toast(`Não encontrei a sala ${code}.`); if (ROTA.nome === 'sala') location.hash = '#/salas'; return; }
+  Object.assign(SALA, { code, doc, anf: doc.anf === EU._id, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: DB.agora(), bloqueado: false });
+  await presenca();
+  enviarMsg({ tipo: 'sistema', texto: `${EU.nome} entrou na sala` });
+  if (SALA.anf) {
+    PL.fila = [...doc.fila]; PL.idx = doc.idx; PL.fonte = 'Sala ' + code;
+    const pos = doc.tocando ? (DB.agora() - doc.inicio) / 1000 : doc.pos;
+    carregar(atual(), Math.max(0, pos || 0), !!doc.tocando);
+  }
+  clearInterval(SALA.loop);
+  SALA.loop = setInterval(salaCiclo, 1500);
+  salaCiclo();
+  desenharBarra(); marcarAgora();
+  if (ROTA.nome === 'sala') desenharSala(true);
+}
+async function presenca(ts) {
+  if (!SALA.code) return;
+  try { await DB.set(`salas/${SALA.code}/gente`, EU._id, { nome: EU.nome, emoji: EU.emoji, cor: EU.cor, ts: ts ?? DB.agora(), entrou: SALA.entrou }); } catch { /* sem rede */ }
+}
+async function salaCiclo() {
+  if (!SALA.code || SALA.ocupado) return;
+  SALA.ocupado = true;
+  const code = SALA.code;
+  try {
+    SALA.tick++;
+    const doc = await DB.get('salas', code);
+    if (SALA.code !== code) return;
+    if (!doc) { toast('A sala foi fechada.'); sairSala(); return; }
+    SALA.doc = doc;
+    const eraAnf = SALA.anf;
+    SALA.anf = doc.anf === EU._id;
+    if (SALA.anf && !eraAnf) { PL.fila = [...doc.fila]; PL.idx = doc.idx; toast('Agora és tu quem controla a música.'); }
+    if (SALA.tick % 6 === 1) await presenca();
+    const msgs = await DB.list(`salas/${code}/msgs`, { limite: 40 });
+    if (SALA.code !== code) return;
+    novasMsgs(msgs.reverse());
+    if (SALA.tick % 3 === 1) SALA.gente = (await DB.list(`salas/${code}/gente`, { limite: 40 })).filter(g => DB.agora() - g.ts < 35000);
+    if (SALA.anf) { processarPedidos(); if (DB.agora() - (doc.ts || 0) > 15000) salaPublicar(); }
+    else { verificarAnfitriao(); aplicarSala(); }
+    if (ROTA.nome === 'sala') desenharSala();
+    desenharBarra();
+  } catch (e) { console.warn('sala', e); }
+  finally { SALA.ocupado = false; }
+}
+function novasMsgs(lista) {
+  let mudou = false;
+  for (const m of lista) {
+    if (SALA.vistos.has(m._id)) continue;
+    SALA.vistos.add(m._id); mudou = true;
+    if (m.tipo === 'reacao') { if (m.uid !== EU._id && m.ts > SALA.entrou - 3000) flutuar(m.texto, m.nome); continue; }
+    SALA.msgs.push(m);
+    if (m.tipo === 'msg' && m.uid !== EU._id && ROTA.nome !== 'sala' && m.ts > SALA.entrou) toast(`${m.nome}: ${m.texto}`);
+  }
+  if (mudou) { SALA.msgs.sort((a, b) => a.ts - b.ts); SALA.msgs = SALA.msgs.slice(-80); }
+}
+async function enviarMsg(o) {
+  if (!SALA.code) return;
+  const msg = { uid: EU._id, nome: EU.nome, emoji: EU.emoji, cor: EU.cor, ts: DB.agora(), tipo: 'msg', ...o };
+  const code = SALA.code;
+  try {
+    const id = await DB.add(`salas/${code}/msgs`, msg);
+    if (SALA.code !== code) return;
+    msg._id = id;
+    if (!SALA.vistos.has(id)) { SALA.vistos.add(id); if (msg.tipo !== 'reacao') SALA.msgs.push(msg); }
+    if (ROTA.nome === 'sala') desenharSala();
+  } catch { if (msg.tipo === 'msg') toast('A mensagem não foi enviada.'); }
+}
+function reagir(e) { flutuar(e, EU.nome); enviarMsg({ tipo: 'reacao', texto: e }); }
+function flutuar(e, nome) {
+  const s = document.createElement('div');
+  s.className = 'reac';
+  s.style.left = (12 + Math.random() * 76) + '%';
+  s.style.setProperty('--dx', (Math.random() * 80 - 40) + 'px');
+  s.innerHTML = `${esc(e)}<small>${esc(nome || '')}</small>`;
+  $('#flutua').append(s);
+  setTimeout(() => s.remove(), 2900);
+}
+function pedirNaSala(id) {
+  const m = POR_ID[id]; if (!m || !SALA.code) return;
+  if (SALA.anf) { PL.fila.push(id); (SALA.doc.por ||= {})[id] = EU.nome; salaPublicar(); toast('Adicionada à fila da sala.'); }
+  else { enviarMsg({ tipo: 'pedido', musica: id, texto: `${m.t} — ${m.a}` }); toast('Pedido enviado à sala.'); }
+  fecharFolha();
+}
+function processarPedidos() {
+  const d = SALA.doc; d.feitos ||= []; d.por ||= {};
+  const novos = SALA.msgs.filter(m => m.tipo === 'pedido' && !d.feitos.includes(m._id) && POR_ID[m.musica]);
+  if (!novos.length) return;
+  for (const p of novos) { PL.fila.push(p.musica); d.feitos.push(p._id); d.por[p.musica] = p.nome; }
+  d.feitos = d.feitos.slice(-120);
+  if (!atual() || audio.ended) { PL.idx = Math.min(PL.idx < 0 ? 0 : PL.idx, PL.fila.length - 1); carregar(atual(), 0, true); }
+  salaPublicar();
+}
+let pubT = 0;
+function salaPublicar() {
+  if (!SALA.code || !SALA.anf || !SALA.doc) return;
+  const d = SALA.doc;
+  Object.assign(d, { fila: PL.fila.slice(Math.max(0, PL.idx - 20)), idx: Math.min(PL.idx, 20), tocando: !audio.paused, pos: audio.currentTime || 0, inicio: DB.agora() - (audio.currentTime || 0) * 1000, ts: DB.agora(), anf: EU._id, anfNome: EU.nome });
+  if (PL.idx > 20) { PL.fila = d.fila; PL.idx = d.idx; }
+  const n = ++pubT;
+  DB.set('salas', SALA.code, d).catch(() => { if (n === pubT) setTimeout(salaPublicar, 2000); });
+  if (ROTA.nome === 'sala') desenharSala();
+}
+function aplicarSala() {
+  const d = SALA.doc; if (!d || !d.fila || !d.fila.length) return;
+  PL.fila = [...d.fila]; PL.idx = d.idx; PL.fonte = 'Sala ' + SALA.code;
+  const m = POR_ID[d.fila[d.idx]]; if (!m) return;
+  const esperado = d.tocando ? (DB.agora() - d.inicio) / 1000 : (d.pos || 0);
+  if (carregadoId !== m.id) { carregar(m, Math.max(0, esperado), !!d.tocando && !SALA.bloqueado); return; }
+  if (d.tocando) {
+    if (audio.paused && !SALA.bloqueado) tocarAudio();
+    if (!audio.seeking && audio.readyState >= 2 && Math.abs(audio.currentTime - esperado) > 1.5 && esperado < (m.d || 1e9) - 1) audio.currentTime = Math.max(0, esperado);
+  } else if (!audio.paused) audio.pause();
+  desenharNP();
+}
+function verificarAnfitriao() {
+  const d = SALA.doc;
+  if (SALA.gente.some(g => g._id === d.anf) || DB.agora() - (d.ts || 0) < 30000) return;
+  const vivos = SALA.gente.filter(g => g._id !== d.anf).sort((a, b) => (a.entrou || 0) - (b.entrou || 0) || a._id.localeCompare(b._id));
+  if (vivos[0] && vivos[0]._id === EU._id) {
+    SALA.anf = true; PL.fila = [...d.fila]; PL.idx = d.idx;
+    salaPublicar();
+    enviarMsg({ tipo: 'sistema', texto: `${d.anfNome || 'O anfitrião'} saiu — agora quem controla é ${EU.nome}` });
+  }
+}
+function passarControlo(uid) {
+  const g = SALA.gente.find(x => x._id === uid); if (!g || !SALA.anf) return;
+  SALA.doc.anf = uid; SALA.doc.anfNome = g.nome; SALA.doc.ts = DB.agora(); SALA.anf = false;
+  DB.set('salas', SALA.code, SALA.doc).catch(() => {});
+  enviarMsg({ tipo: 'sistema', texto: `${EU.nome} passou o controlo a ${g.nome}` });
+  fecharFolha();
+}
+async function sairSala(semNavegar) {
+  const code = SALA.code; if (!code) return;
+  clearInterval(SALA.loop);
+  await enviarMsg({ tipo: 'sistema', texto: `${EU.nome} saiu da sala` });
+  await presenca(0);
+  if (SALA.anf) {
+    const outro = SALA.gente.find(g => g._id !== EU._id);
+    if (outro) { SALA.doc.anf = outro._id; SALA.doc.anfNome = outro.nome; SALA.doc.ts = DB.agora() - 20000; await DB.set('salas', code, SALA.doc).catch(() => {}); }
+  }
+  Object.assign(SALA, { code: null, doc: null, anf: false, msgs: [], gente: [], bloqueado: false });
+  $('#desbloq')?.remove();
+  desenharBarra(); marcarAgora();
+  if (!semNavegar && ROTA.nome === 'sala') location.hash = '#/salas';
+}
+function avisoSala() { toast(`Quem controla a música é ${SALA.doc?.anfNome || 'o anfitrião'}. Podes pedir músicas e reagir!`); }
+function mostrarDesbloqueio() {
+  if ($('#desbloq')) return;
+  const d = document.createElement('div'); d.className = 'desbloq'; d.id = 'desbloq';
+  d.innerHTML = `<div><h2>A sala já está a tocar</h2><p class="nota" style="margin-bottom:18px">O teu browser precisa de um toque para ligar o som.</p><button class="btn" data-a="desbloquear">${ic('play')} Ouvir com a sala</button></div>`;
+  document.body.append(d);
+}
+function partilharSala() {
+  const link = `${location.origin}${location.pathname}#/sala/${SALA.code}`;
+  const txt = `Anda ouvir comigo na Sintonia — sala ${SALA.code}`;
+  if (navigator.share) navigator.share({ title: 'Sintonia', text: txt, url: link }).catch(() => {});
+  else navigator.clipboard?.writeText(link).then(() => toast('Link da sala copiado.'), () => toast(link));
+}
+
+/* =========================================================================
+   QUIZ — adivinha a música
+   ========================================================================= */
+let QZ = { ativo: false };
+const QZ_TEMPO = 15;
+function quizComecar(modo) {
+  if (SALA.code) return toast('Sai primeiro da sala para jogar.');
+  let pool = MUS;
+  if (modo === 'gostos') { pool = EU.likes.map(id => POR_ID[id]).filter(Boolean); if (pool.length < 6) return toast('Precisas de pelo menos 6 músicas de que gostas.'); }
+  if (MUS.length < 4) return toast('São precisas pelo menos 4 músicas.');
+  const r = modo === 'dia' ? rng('quiz-' + hoje()) : Math.random;
+  const seq = baralhar(pool, r).slice(0, Math.min(10, pool.length));
+  QZ = { ativo: true, modo, r, seq, i: -1, pontos: 0, certas: 0, fase: 'pergunta', ops: [], raf: null };
+  audio.pause(); PL.fila = []; PL.idx = -1;
+  quizRonda(); // dentro do toque, para o telemóvel deixar tocar
+  location.hash = '#/quiz/jogo';
+}
+function quizRonda() {
+  QZ.i++;
+  if (QZ.i >= QZ.seq.length) return quizFim();
+  const m = QZ.seq[QZ.i], r = QZ.r;
+  const outros = baralhar(MUS.filter(x => x.id !== m.id && norm(x.t) !== norm(m.t)), r).slice(0, 3);
+  QZ.ops = baralhar([m, ...outros], r);
+  QZ.fase = 'pergunta'; QZ.escolha = null; QZ.ganho = 0;
+  const ini = m.d > 40 ? Math.floor(m.d * (.25 + r() * .35)) : 0;
+  audio.src = m.f; carregadoId = '__quiz';
+  audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = ini; } catch { /* */ } }, { once: true });
+  audio.play().catch(() => {});
+  QZ.t0 = performance.now();
+  desenharQuiz();
+  cancelAnimationFrame(QZ.raf);
+  const passo = () => {
+    if (!QZ.ativo || QZ.fase !== 'pergunta') return;
+    const resto = Math.max(0, QZ_TEMPO - (performance.now() - QZ.t0) / 1000);
+    const b = $('.q-tempo i'); if (b) b.style.width = (resto / QZ_TEMPO * 100) + '%';
+    if (resto <= 0) return quizResponder(null);
+    QZ.raf = requestAnimationFrame(passo);
+  };
+  QZ.raf = requestAnimationFrame(passo);
+}
+function quizResponder(id) {
+  if (!QZ.ativo || QZ.fase !== 'pergunta') return;
+  const m = QZ.seq[QZ.i];
+  const resto = Math.max(0, QZ_TEMPO - (performance.now() - QZ.t0) / 1000);
+  QZ.fase = 'revela'; QZ.escolha = id;
+  if (id === m.id) { QZ.certas++; QZ.ganho = Math.round(200 + 800 * resto / QZ_TEMPO); QZ.pontos += QZ.ganho; }
+  desenharQuiz();
+  setTimeout(() => { if (QZ.ativo && QZ.fase === 'revela') { audio.pause(); quizRonda(); } }, 2300);
+}
+function quizFim() {
+  QZ.fase = 'fim'; audio.pause();
+  EU.quiz.jogos++;
+  const recorde = QZ.pontos > EU.quiz.melhor;
+  if (recorde) EU.quiz.melhor = QZ.pontos;
+  if (QZ.modo === 'dia' && EU.quiz.dias[hoje()] == null) EU.quiz.dias[hoje()] = QZ.pontos;
+  const ks = Object.keys(EU.quiz.dias).sort(); for (const k of ks.slice(0, -30)) delete EU.quiz.dias[k];
+  QZ.recorde = recorde;
+  guardarEu(true);
+  desenharQuiz();
+}
+function quizParar() { cancelAnimationFrame(QZ.raf); QZ = { ativo: false }; audio.pause(); audio.removeAttribute('src'); carregadoId = null; desenharBarra(); }
+
+/* =========================================================================
+   FOLHAS (menus de baixo)
+   ========================================================================= */
+function abrirFolha(html) {
+  $('#folha').innerHTML = `<div class="pega"></div>${html}`;
+  $('#folha').classList.add('on'); $('#folha-fundo').classList.add('on');
+}
+function fecharFolha() { $('#folha').classList.remove('on'); $('#folha-fundo').classList.remove('on'); }
+function menuMusica(id, ctx = {}) {
+  const m = POR_ID[id]; if (!m) return;
+  const op = (a, icone, txt, extra = '') => `<button class="f-op" data-a="${a}" data-id="${esc(id)}" ${extra}>${ic(icone)}${txt}</button>`;
+  const naSala = SALA.code && !SALA.anf;
+  abrirFolha(`<div class="f-cab"><img src="${capa(m)}" alt=""><div class="info"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div></div>
+    ${naSala ? op('pedir', 'sala', 'Pedir na sala') : op('aSeguir', 'fila', 'Tocar a seguir') + op('aFila', 'mais', 'Adicionar à fila')}
+    ${op('gosto', gostei(id) ? 'corf' : 'cor', gostei(id) ? 'Remover dos gostos' : 'Gosto desta')}
+    ${op('paraPlaylist', 'bib', 'Adicionar a uma playlist')}
+    ${ctx.pl ? op('tirarPlaylist', 'lixo', 'Tirar desta playlist', `data-pl="${esc(ctx.pl)}"`) : ''}
+    ${op('radioDe', 'radio', 'Rádio a partir desta')}
+    ${m.artistas.map(a => `<button class="f-op" data-a="ir" data-h="#/artista/${encodeURIComponent(a)}">${ic('estrela')}Ir para ${esc(a)}</button>`).join('')}
+    ${m.al ? `<button class="f-op" data-a="ir" data-h="#/album/${encodeURIComponent(m.artistas[0] + '|' + m.al)}">${ic('disco')}Ir para o álbum</button>` : ''}`);
+}
+let PLAYLISTS = [];
+async function carregarPlaylists() { try { PLAYLISTS = (await DB.list('playlists', { limite: 100 })).filter(p => !p.apagada && p.nome); } catch { /* sem rede */ } return PLAYLISTS; }
+const minhaPl = p => p.dono === EU._id || p.colab;
+async function escolherPlaylist(id) {
+  abrirFolha(`<div class="f-corpo"><h3>Adicionar a…</h3></div><div class="vazio">A carregar…</div>`);
+  await carregarPlaylists();
+  const pls = PLAYLISTS.filter(minhaPl);
+  abrirFolha(`<div class="f-corpo"><h3>Adicionar a…</h3></div>
+    <button class="f-op" data-a="novaPlaylist" data-id="${esc(id)}">${ic('mais')}Nova playlist</button>
+    ${pls.map(p => `<button class="f-op" data-a="addPlaylist" data-pl="${esc(p._id)}" data-id="${esc(id)}">${ic('bib')}<span class="info"><b>${esc(p.nome)}</b><small>${pl(p.musicas.length)}${p.colab ? ' · colaborativa' : ''}</small></span></button>`).join('')}`);
+}
+function formNovaPlaylist(id) {
+  abrirFolha(`<div class="f-corpo"><h3>Nova playlist</h3>
+    <input class="campo" id="pl-nome" maxlength="60" placeholder="Nome da playlist">
+    <input class="campo" id="pl-desc" maxlength="140" placeholder="Descrição (opcional)">
+    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pl-colab" checked> Colaborativa (toda a malta pode adicionar músicas)</label>
+    <button class="btn" data-a="criarPlaylist" data-id="${esc(id || '')}" style="align-self:flex-start">Criar</button></div>`);
+  setTimeout(() => $('#pl-nome')?.focus(), 250);
+}
+async function criarPlaylist(primeira) {
+  const nome = $('#pl-nome').value.trim(); if (!nome) return toast('Dá um nome à playlist.');
+  const id = slug(nome).slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6);
+  const p = { nome, desc: $('#pl-desc').value.trim(), colab: $('#pl-colab').checked, dono: EU._id, donoNome: EU.nome, musicas: primeira ? [{ id: primeira, uid: EU._id, nome: EU.nome }] : [], ts: DB.agora() };
+  try { await DB.set('playlists', id, p); } catch { return toast('Não consegui criar a playlist.'); }
+  fecharFolha(); toast('Playlist criada.');
+  await carregarPlaylists(); desenharLado();
+  location.hash = '#/playlist/' + id;
+}
+async function addPlaylist(plId, id) {
+  fecharFolha();
+  try {
+    const p = await DB.get('playlists', plId); if (!p) return;
+    if (p.musicas.some(x => x.id === id)) return toast('Essa música já está na playlist.');
+    p.musicas.push({ id, uid: EU._id, nome: EU.nome }); p.ts = DB.agora();
+    await DB.set('playlists', plId, p);
+    toast(`Adicionada a “${p.nome}”.`);
+    if (ROTA.nome === 'playlist' && ROTA.args[0] === plId) rota();
+  } catch { toast('Não consegui adicionar. Tenta outra vez.'); }
+}
+async function tirarPlaylist(plId, id) {
+  fecharFolha();
+  const p = await DB.get('playlists', plId).catch(() => null); if (!p) return;
+  const item = p.musicas.find(x => x.id === id);
+  if (p.dono !== EU._id && item?.uid !== EU._id) return toast('Só quem adicionou (ou o dono) pode tirar.');
+  p.musicas = p.musicas.filter(x => x.id !== id); p.ts = DB.agora();
+  await DB.set('playlists', plId, p).catch(() => toast('Não consegui guardar.'));
+  rota();
+}
+
+/* =========================================================================
+   DESENHO — barra, ecrã "a tocar", lado
+   ========================================================================= */
+const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos']];
+function desenharLado() {
+  const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'salas' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
+  const minhas = PLAYLISTS.slice(0, 14);
+  $('#lado').innerHTML = `<div class="marca"><i></i>Sintonia</div>${NAV.map(it).join('')}
+    <div class="lado-t">Playlists</div>
+    <a class="lado-pl" href="#/gostos">♥ Músicas de que gostas</a>
+    ${minhas.map(p => `<a class="lado-pl" href="#/playlist/${encodeURIComponent(p._id)}">${esc(p.nome)}</a>`).join('')}
+    <button class="lado-pl" data-a="novaPlaylist">+ Nova playlist</button>
+    <div style="flex:1"></div>
+    ${EU ? `<a class="nav-i" href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU, 'p')}<span>${esc(EU.nome)}</span></a>` : ''}
+    <span class="estado ${DB.modo}" style="padding:6px 12px"><i></i>${DB.modo === 'nuvem' ? 'Ligado à malta' : 'Só neste aparelho'}</span>`;
+  $('#navb').innerHTML = NAV.map(it).join('');
+}
+function desenharBarra() {
+  const b = $('#barra'), m = atual();
+  if (!m || QZ.ativo) { b.classList.add('vazia'); return; }
+  b.classList.remove('vazia');
+  const tocando = !audio.paused;
+  b.classList.toggle('a-tocar', tocando);
+  const sala = SALA.code ? `<span class="selo-sala" data-a="ir" data-h="#/sala/${SALA.code}">● Sala ${SALA.code}</span>` : '';
+  b.innerHTML = `
+    <div class="b-mus" data-a="abrirNP"><img src="${capa(m)}" alt=""><div class="info"><b>${esc(m.t)}</b><small>${tocando ? '<span class="eq"><i></i><i></i><i></i></span> ' : ''}${esc(m.a)}</small></div>
+      <button class="btn-i so-pc ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div>
+    <div class="b-ctrl so-pc-ctrl"><div class="b-botoes">
+      <button class="btn-i so-pc ${PL.aleatorio ? 'on' : ''}" data-a="aleatorio" aria-label="Aleatório">${ic('alea')}</button>
+      <button class="btn-i so-pc" data-a="ant" aria-label="Anterior">${ic('ant')}</button>
+      <button class="btn-play so-pc" data-a="play" aria-label="Tocar ou pausar">${ic(tocando ? 'pausa' : 'play')}</button>
+      <button class="btn-i so-pc" data-a="seg" aria-label="Seguinte">${ic('seg')}</button>
+      <button class="btn-i so-pc ${PL.repetir !== 'nao' ? 'on' : ''}" data-a="repetir" aria-label="Repetir">${ic('rep')}${PL.repetir === 'uma' ? '<small style="font-size:9px;margin-left:-4px">1</small>' : ''}</button>
+    </div><div class="b-prog"><span id="b-t">0:00</span><input type="range" id="b-range" min="0" max="1000" value="0"><span id="b-d">${fmt(m.d)}</span></div></div>
+    <div class="b-dir">${sala}
+      <button class="btn-i so-pc" data-a="np" data-tab="letra" aria-label="Letra">${ic('letra')}</button>
+      <button class="btn-i so-pc" data-a="np" data-tab="fila" aria-label="Fila">${ic('fila')}</button>
+      ${IS_IOS ? '' : `<span class="so-pc" style="display:flex;align-items:center;gap:6px">${ic('vol')}<input type="range" class="vol" id="vol" min="0" max="100" value="${Math.round(audio.volume * 100)}" style="--p:${audio.volume * 100}%"></span>`}
+      <button class="btn-i so-tlm ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" style="padding:8px">${ic(gostei(m.id) ? 'corf' : 'cor')}</button>
+      <button class="btn-play so-tlm" data-a="play" aria-label="Tocar ou pausar">${ic(tocando ? 'pausa' : 'play')}</button>
+    </div><div class="b-mini-prog"><i id="b-mini"></i></div>`;
+  atualizarProgresso();
+}
+let arrastar = false;
+function atualizarProgresso() {
+  const d = audio.duration || atual()?.d || 0, t = audio.currentTime || 0, p = d ? t / d * 100 : 0;
+  if (!arrastar) {
+    for (const id of ['b-range', 'np-range']) { const r = document.getElementById(id); if (r) { r.value = Math.round(p * 10); r.style.setProperty('--p', p + '%'); } }
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    set('b-t', fmt(t)); set('np-t', fmt(t)); set('b-d', fmt(d)); set('np-d', fmt(d));
+  }
+  const mini = $('#b-mini'); if (mini) mini.style.width = p + '%';
+  seguirLetra();
+}
+const NP = { tab: 'visual' };
+function abrirNP(tab) {
+  if (!atual()) return;
+  if (tab) NP.tab = tab;
+  $('#np').classList.add('aberto');
+  desenharNP(); vizIniciar();
+  history.pushState({ np: 1 }, '');
+}
+function fecharNP() { $('#np').classList.remove('aberto'); }
+window.addEventListener('popstate', () => { if ($('#np').classList.contains('aberto')) fecharNP(); });
+function desenharNP() {
+  const np = $('#np'); if (!np.classList.contains('aberto')) return;
+  const m = atual(); if (!m) return fecharNP();
+  const tocando = !audio.paused;
+  const sala = SALA.code ? `Sala ${SALA.code}${SALA.anf ? ' · controlas tu' : ` · ${esc(SALA.doc?.anfNome || '')} controla`}` : esc(PL.fonte || 'A tua fila');
+  let corpo = '';
+  if (NP.tab === 'visual') corpo = `<img class="np-capa" src="${capa(m)}" alt="">`;
+  else if (NP.tab === 'letra') {
+    if (LETRA.aCarregar) corpo = `<div class="vazio">A procurar a letra…</div>`;
+    else if (!LETRA.linhas.length) corpo = `<div class="vazio" style="max-width:360px">Ainda ninguém escreveu a letra desta música.<br><br><button class="btn" data-a="sinc">${ic('lapis')} Escrever e sincronizar</button></div>`;
+    else corpo = `<div class="np-letra ${LETRA.tempos ? '' : 'livre'}">${LETRA.linhas.map((l, i) => `<p data-a="letraIr" data-i="${i}">${esc(l.x) || '♪'}</p>`).join('')}
+      <div class="nota" style="text-align:center;margin-top:30px">${LETRA.por ? `Letra ${LETRA.tempos ? 'sincronizada' : 'escrita'} por ${esc(LETRA.por)} · ` : ''}<button data-a="sinc" style="text-decoration:underline">${LETRA.tempos ? 'corrigir' : 'sincronizar'}</button></div></div>`;
+  } else {
+    const prox = PL.fila.slice(PL.idx + 1), por = SALA.doc?.por || {};
+    corpo = `<div class="np-fila"><h3>A tocar</h3>${linhaMusica(m, 0, regLista([m.id], PL.fonte), { semAcao: true })}
+      <h3>A seguir${prox.length ? ` · ${prox.length}` : ''}</h3>
+      ${prox.length ? `<div class="lista">${prox.map((id, k) => POR_ID[id] ? `<div class="linha" data-a="saltar" data-i="${PL.idx + 1 + k}"><img class="capa-p" src="${capa(POR_ID[id])}" alt="" loading="lazy"><div class="info"><b>${esc(POR_ID[id].t)}</b><small>${esc(POR_ID[id].a)}${por[id] ? ` · pedida por ${esc(por[id])}` : ''}</small></div>${podeControlar() ? `<button class="btn-i" data-a="tirarFila" data-i="${PL.idx + 1 + k}" aria-label="Tirar da fila">${ic('fechar')}</button>` : ''}</div>` : '').join('')}</div>` : '<div class="vazio">Quando a fila acabar, continua com músicas parecidas.</div>'}</div>`;
+  }
+  np.innerHTML = `<div class="fundo"></div><canvas id="viz"></canvas>
+    <div class="np-cab"><button class="btn-i" data-a="fecharNP" aria-label="Fechar">${ic('baixo')}</button><div class="fonte">A tocar de<b>${sala}</b></div><button class="btn-i" data-a="menu" data-id="${m.id}" aria-label="Mais">${ic('pontos')}</button></div>
+    <div class="np-tabs">${[['visual', 'Visual'], ['letra', 'Letra'], ['fila', 'Fila']].map(([k, t]) => `<button class="${NP.tab === k ? 'on' : ''}" data-a="npTab" data-tab="${k}">${t}</button>`).join('')}</div>
+    <div class="np-corpo">${corpo}</div>
+    <div class="np-pe">
+      <div class="np-tit"><div class="info" style="min-width:0"><h2>${esc(m.t)}</h2><p data-a="ir" data-h="#/artista/${encodeURIComponent(m.artistas[0])}">${esc(m.a)}</p></div>
+        <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div>
+      <div class="np-prog"><input type="range" id="np-range" min="0" max="1000" value="0"><div class="np-tempos"><span id="np-t">0:00</span><span id="np-d">${fmt(m.d)}</span></div></div>
+      <div class="np-botoes">
+        <button class="btn-i ${PL.aleatorio ? 'on' : ''}" data-a="aleatorio">${ic('alea')}</button>
+        <button class="btn-i" data-a="ant">${ic('ant')}</button>
+        <button class="btn-play" data-a="play">${ic(tocando ? 'pausa' : 'play')}</button>
+        <button class="btn-i" data-a="seg">${ic('seg')}</button>
+        <button class="btn-i ${PL.repetir !== 'nao' ? 'on' : ''}" data-a="repetir">${ic('rep')}</button>
+      </div>
+      <div class="np-extra"><div class="modos">${[['orbita', 'Órbita'], ['barras', 'Barras'], ['onda', 'Onda']].map(([k, t]) => `<button class="${vizModo === k ? 'on' : ''}" data-a="vizModo" data-m="${k}">${t}</button>`).join('')}</div>
+        ${SALA.code ? `<button class="btn-s peq" data-a="ir" data-h="#/sala/${SALA.code}">${ic('sala')} Sala</button>` : `<button class="btn-s peq" data-a="criarSalaRapida">${ic('sala')} Ouvir juntos</button>`}</div>
+    </div>`;
+  LETRA.i = -2; atualizarProgresso();
+  if (NP.tab === 'letra') setTimeout(seguirLetra, 50);
+}
+function atualizarCoracoes() { desenharBarra(); desenharNP(); $$('.linha').forEach(l => { const id = l.dataset.id; if (!id) return; const c = l.querySelector('.coracao-p'); if (gostei(id) && !c) l.querySelector('.dur')?.insertAdjacentHTML('beforebegin', '<span class="coracao-p">♥</span>'); if (!gostei(id) && c) c.remove(); }); }
+function marcarLinhaAtiva() { const id = atual()?.id; $$('.linha[data-id]').forEach(l => l.classList.toggle('ativa', l.dataset.id === id)); }
+
+/* ---------- peças reutilizáveis ---------- */
+function linhaMusica(m, i, lk, o = {}) {
+  return `<div class="linha ${atual()?.id === m.id ? 'ativa' : ''}" ${o.semAcao ? '' : `data-a="tocar" data-l="${lk}" data-i="${i}"`} data-id="${esc(m.id)}">
+    ${o.num ? `<span class="num">${i + 1}</span>` : ''}<img class="capa-p" src="${capa(m)}" alt="" loading="lazy">
+    <div class="info"><b>${esc(m.t)}</b><small>${esc(m.a)}${o.extra ? ` · ${o.extra}` : ''}</small></div>
+    ${gostei(m.id) ? '<span class="coracao-p">♥</span>' : ''}<span class="dur">${fmt(m.d)}</span>
+    <button class="btn-i" data-a="menu" data-id="${esc(m.id)}" ${o.pl ? `data-pl="${esc(o.pl)}"` : ''} aria-label="Mais opções">${ic('pontos')}</button></div>`;
+}
+function listaMusicas(ids, fonte, o = {}) {
+  ids = ids.filter(id => POR_ID[id]);
+  if (!ids.length) return `<div class="vazio">${o.vazio || 'Nada por aqui ainda.'}</div>`;
+  const k = regLista(ids, fonte);
+  return `<div class="lista">${ids.map((id, i) => linhaMusica(POR_ID[id], i, k, { ...o, extra: o.extras?.[i] })).join('')}</div>`;
+}
+function cartaoMusica(m, ids, i, fonte) { const k = regLista(ids, fonte); return `<button class="cartao" data-a="tocar" data-l="${k}" data-i="${i}"><img src="${capa(m)}" alt="" loading="lazy"><b>${esc(m.t)}</b><small>${esc(m.a)}</small><span class="play-f">${ic('play')}</span></button>`; }
+function cartaoArtista(a) { return `<a class="cartao red" href="#/artista/${encodeURIComponent(a)}"><img src="${capaArtista(a)}" alt="" loading="lazy"><b>${esc(a)}</b><small>Artista</small></a>`; }
+function cartaoAlbum(k) { const [a, al] = k.split('|'); const m = POR_ID[ALBUNS[k][0]]; return `<a class="cartao" href="#/album/${encodeURIComponent(k)}"><img src="${capa(m)}" alt="" loading="lazy"><b>${esc(al)}</b><small>${esc(a)}</small></a>`; }
+function mosaico(ids, cls = '') { const cs = [...new Set(ids.filter(id => POR_ID[id]).map(id => capa(POR_ID[id])))].slice(0, 4); if (cs.length < 4) return `<div class="mosaico um ${cls}">${cs[0] ? `<img src="${cs[0]}" alt="">` : ''}</div>`; return `<div class="mosaico ${cls}">${cs.map(c => `<img src="${c}" alt="">`).join('')}</div>`; }
+function cartaoPlaylist(p) { const ids = p.musicas.map(x => x.id); return `<a class="cartao" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(ids)}<b>${esc(p.nome)}</b><small>de ${esc(p.donoNome || '?')}${p.colab ? ' · colaborativa' : ''}</small></a>`; }
+const carrossel = (html) => `<div class="carrossel">${html}</div>`;
+
+/* =========================================================================
+   ECRÃS
+   ========================================================================= */
+let ROTA = { nome: '', args: [] }, rotaN = 0;
+const ROTAS = {};
+async function rota() {
+  const partes = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
+  const nome = ROTAS[partes[0]] ? partes[0] : 'inicio';
+  const antes = ROTA.nome;
+  ROTA = { nome, args: partes.slice(1) };
+  if (antes === 'quiz' && nome !== 'quiz' && QZ.ativo) quizParar();
+  if (antes === 'wrapped') pararHistorias();
+  fecharFolha(); if (nome !== antes) fecharNP();
+  desenharLado();
+  const n = ++rotaN, main = $('#main');
+  const html = await ROTAS[nome](...ROTA.args);
+  if (n !== rotaN) return;
+  if (html != null) { main.innerHTML = html; main.scrollTop = 0; }
+  if (ROTAS[nome].depois) ROTAS[nome].depois(...ROTA.args);
+}
+window.addEventListener('hashchange', rota);
+
+function saudacao() { const h = new Date().getHours(); return h < 6 ? 'Boa noite' : h < 13 ? 'Bom dia' : h < 20 ? 'Boa tarde' : 'Boa noite'; }
+function topoGrupo(n = 20) {
+  const soma = {};
+  for (const p of PERFIS) for (const [id, k] of Object.entries(p.plays || {})) if (POR_ID[id]) soma[id] = (soma[id] || 0) + k;
+  return Object.entries(soma).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+function mixGrupo() { const top = topoGrupo(25).map(x => x[0]); return [...new Set([...baralhar(top), ...baralhar(MUS.map(m => m.id))])].slice(0, 30); }
+function amigosAOuvir() { return PERFIS.filter(p => p._id !== EU._id && p.agora && p.agora.tocando && POR_ID[p.agora.id] && DB.agora() - p.agora.ts < 4 * 60000); }
+
+ROTAS.inicio = async () => {
+  await Promise.all([carregarPerfis(), carregarPlaylists()]);
+  desenharLado();
+  const amigos = amigosAOuvir();
+  const recentes = EU.recentes.filter(id => POR_ID[id]);
+  const top = topoGrupo(10);
+  const albuns = baralhar(Object.keys(ALBUNS), rng(hoje())).slice(0, 10);
+  const artistas = Object.keys(ARTISTAS).sort((a, b) => ARTISTAS[b].length - ARTISTAS[a].length).slice(0, 12);
+  const jogou = EU.quiz.dias[hoje()] != null;
+  const tile = (a, conteudo, txt, extra = '') => `<button class="tile" data-a="${a}" ${extra}>${conteudo}<span>${txt}</span></button>`;
+  return `<div class="topo"><h1>${saudacao()}, ${esc(EU.nome)}</h1><a href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU)}</a></div>
+  ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
+  <div class="sec"><div class="tiles">
+    ${tile('ir', `<span class="tq" style="background:linear-gradient(135deg,#7a3b1e,#e8833a)">♥</span>`, `Músicas de que gostas`, 'data-h="#/gostos"')}
+    ${tile('mixGrupo', mosaico(top.map(x => x[0]).concat(MUS.slice(0, 4).map(m => m.id)), 'tq'), 'Mix da malta')}
+    ${tile('ir', `<span class="tq" style="background:linear-gradient(135deg,#2e4a44,#5e9c8f)">🎧</span>`, 'Ouvir juntos', 'data-h="#/salas"')}
+    ${tile('quizDia', `<span class="tq" style="background:linear-gradient(135deg,#4b2e5c,#9a74b8)">🎯</span>`, jogou ? `Quiz do dia · ${EU.quiz.dias[hoje()]} pts` : 'Quiz do dia')}
+    ${tile('ir', `<span class="tq" style="background:linear-gradient(135deg,#6b2f22,#d4a24c)">✨</span>`, 'Wrapped do grupo', 'data-h="#/wrapped"')}
+    ${tile('aleatorioTudo', `<span class="tq" style="background:linear-gradient(135deg,#3a2d23,#8a6a4f)">🔀</span>`, 'Tudo em aleatório')}
+  </div></div>
+  ${recentes.length ? `<div class="sec"><h2>Ouvido recentemente</h2>${carrossel(recentes.slice(0, 14).map((id, i) => cartaoMusica(POR_ID[id], recentes, i, 'Ouvido recentemente')).join(''))}</div>` : ''}
+  ${top.length ? `<div class="sec"><h2>Mais ouvidas pela malta <small>${PERFIS.length} pessoas</small></h2>${listaMusicas(top.slice(0, 6).map(x => x[0]), 'Mais ouvidas pela malta', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
+  ${PLAYLISTS.length ? `<div class="sec"><h2>Playlists da malta</h2>${carrossel(PLAYLISTS.slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
+  <div class="sec"><h2>Álbuns para hoje</h2>${carrossel(albuns.map(cartaoAlbum).join(''))}</div>
+  <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>`;
+};
+
+let PESQ = { q: '', f: 'tudo' };
+ROTAS.pesquisa = () => `<div class="topo"><h1>Pesquisar</h1></div>
+  <div class="sec"><div class="pesq">${ic('lupa')}<input class="campo" id="q" placeholder="Músicas, artistas ou álbuns" value="${esc(PESQ.q)}" autocomplete="off"></div>
+  <div class="chips" style="margin-top:12px">${[['tudo', 'Tudo'], ['musicas', 'Músicas'], ['artistas', 'Artistas'], ['albuns', 'Álbuns']].map(([k, t]) => `<button class="chip ${PESQ.f === k ? 'on' : ''}" data-a="filtro" data-f="${k}">${t}</button>`).join('')}</div></div>
+  <div id="res"></div>`;
+ROTAS.pesquisa.depois = () => { const q = $('#q'); q.addEventListener('input', () => { PESQ.q = q.value; desenharRes(); }); if (!IS_IOS) q.focus(); desenharRes(); };
+function desenharRes() {
+  const q = norm(PESQ.q.trim()), el = $('#res'); if (!el) return;
+  if (!q) {
+    const arts = Object.keys(ARTISTAS).sort((a, b) => a.localeCompare(b, 'pt'));
+    el.innerHTML = `<div class="sec"><h2>Explorar artistas</h2><div class="grelha-art">${arts.map(a => { const h = hash(a) % 360; return `<a class="cx-art" href="#/artista/${encodeURIComponent(a)}" style="background:linear-gradient(140deg,hsl(${(h % 50) + 5},48%,34%),hsl(${(h % 50) + 345},40%,16%))">${esc(a)}<img src="${capaArtista(a)}" alt="" loading="lazy"></a>`; }).join('')}</div></div>`;
+    return;
+  }
+  const termos = q.split(/\s+/);
+  const bate = s => termos.every(t => norm(s).includes(t));
+  const mus = MUS.filter(m => termos.every(t => m.chave.includes(t))).map(m => m.id);
+  const arts = Object.keys(ARTISTAS).filter(bate);
+  const albs = Object.keys(ALBUNS).filter(k => bate(k.replace('|', ' ')));
+  const f = PESQ.f;
+  el.innerHTML = `${(f === 'tudo' || f === 'musicas') ? `<div class="sec"><h2>Músicas</h2>${listaMusicas(f === 'tudo' ? mus.slice(0, 8) : mus, 'Pesquisa', { vazio: 'Nenhuma música encontrada.' })}</div>` : ''}
+    ${(f === 'tudo' || f === 'artistas') && arts.length ? `<div class="sec"><h2>Artistas</h2>${carrossel(arts.map(cartaoArtista).join(''))}</div>` : ''}
+    ${(f === 'tudo' || f === 'albuns') && albs.length ? `<div class="sec"><h2>Álbuns</h2>${carrossel(albs.map(cartaoAlbum).join(''))}</div>` : ''}`;
+}
+
+let BIB_TAB = 'playlists';
+ROTAS.biblioteca = async () => {
+  await carregarPlaylists();
+  const minhas = PLAYLISTS.filter(p => p.dono === EU._id), outras = PLAYLISTS.filter(p => p.dono !== EU._id);
+  const t = BIB_TAB;
+  let corpo = '';
+  if (t === 'playlists') corpo = `<div class="lista">
+      <a class="linha" href="#/gostos"><span class="capa-p" style="display:grid;place-items:center;background:linear-gradient(135deg,#7a3b1e,#e8833a)">♥</span><div class="info"><b>Músicas de que gostas</b><small>${pl(EU.likes.length)}</small></div></a>
+      ${[...minhas, ...outras].map(p => `<a class="linha" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(p.musicas.map(x => x.id), 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>Playlist · ${esc(p.donoNome || '')} · ${pl(p.musicas.length)}${p.colab ? ' · colaborativa' : ''}</small></div></a>`).join('')}
+      <button class="linha" data-a="novaPlaylist"><span class="capa-p" style="display:grid;place-items:center;background:var(--sup2)">${ic('mais')}</span><div class="info" style="text-align:left"><b>Criar playlist</b><small>Sozinho ou com a malta</small></div></button></div>`;
+  else if (t === 'artistas') corpo = `<div class="lista">${Object.keys(ARTISTAS).sort((a, b) => a.localeCompare(b, 'pt')).map(a => `<a class="linha" href="#/artista/${encodeURIComponent(a)}"><img class="capa-p" style="border-radius:50%" src="${capaArtista(a)}" alt="" loading="lazy"><div class="info"><b>${esc(a)}</b><small>${pl(ARTISTAS[a].length)}</small></div></a>`).join('')}</div>`;
+  else corpo = `<div class="lista">${Object.keys(ALBUNS).sort((a, b) => a.split('|')[1].localeCompare(b.split('|')[1], 'pt')).map(k => { const [a, al] = k.split('|'); return `<a class="linha" href="#/album/${encodeURIComponent(k)}"><img class="capa-p" src="${capa(POR_ID[ALBUNS[k][0]])}" alt="" loading="lazy"><div class="info"><b>${esc(al)}</b><small>${esc(a)} · ${pl(ALBUNS[k].length)}</small></div></a>`; }).join('')}</div>`;
+  return `<div class="topo"><h1>Biblioteca</h1><button class="btn-i" data-a="novaPlaylist" aria-label="Nova playlist">${ic('mais')}</button></div>
+    <div class="sec"><div class="chips">${[['playlists', 'Playlists'], ['artistas', 'Artistas'], ['albuns', 'Álbuns']].map(([k, n]) => `<button class="chip ${t === k ? 'on' : ''}" data-a="bibTab" data-t="${k}">${n}</button>`).join('')}</div></div>
+    <div class="sec">${corpo}</div>`;
+};
+
+function cabecalho({ img, imgHtml, tipo, titulo, sub, red }) {
+  return `<div class="cab">${imgHtml || `<img class="grande ${red ? 'red' : ''}" src="${img}" alt="">`}<div><div class="tipo">${tipo}</div><h1>${esc(titulo)}</h1><p>${sub}</p></div></div>`;
+}
+function botoesTocar(ids, fonte, extra = '') {
+  const k = regLista(ids, fonte);
+  return `<div class="acoes"><button class="btn-grande" data-a="tocar" data-l="${k}" data-i="0" aria-label="Tocar">${ic('play')}</button>
+    <button class="btn-i" data-a="tocarAleatorio" data-l="${k}" aria-label="Aleatório" style="color:var(--txt2)">${ic('alea')}</button>${extra}</div>`;
+}
+ROTAS.gostos = () => {
+  const ids = EU.likes.filter(id => POR_ID[id]);
+  return cabecalho({ imgHtml: `<div class="grande" style="display:grid;place-items:center;font-size:80px;background:linear-gradient(135deg,#7a3b1e,#e8833a)">♥</div>`, tipo: 'Playlist', titulo: 'Músicas de que gostas', sub: `${esc(EU.nome)} · ${pl(ids.length)}` })
+    + (ids.length ? botoesTocar(ids, 'Músicas de que gostas') : '') + `<div class="sec">${listaMusicas(ids, 'Músicas de que gostas', { num: true, vazio: 'Toca no ♡ de uma música para a guardares aqui.' })}</div>`;
+};
+ROTAS.artista = a => {
+  const ids = ARTISTAS[a]; if (!ids) return `<div class="vazio">Artista não encontrado.</div>`;
+  const plays = {}; for (const p of PERFIS) for (const id of ids) plays[id] = (plays[id] || 0) + (p.plays?.[id] || 0);
+  const ord = [...ids].sort((x, y) => (plays[y] || 0) - (plays[x] || 0));
+  const albs = Object.keys(ALBUNS).filter(k => ALBUNS[k].some(id => ids.includes(id)));
+  const total = ord.reduce((s, id) => s + (plays[id] || 0), 0);
+  return cabecalho({ img: capaArtista(a), red: true, tipo: 'Artista', titulo: a, sub: `${pl(ids.length)}${total ? ` · ${total} audições na malta` : ''}` })
+    + botoesTocar(ord, a, `<button class="btn-s peq" data-a="radioArtista" data-ar="${esc(a)}">${ic('radio')} Rádio</button>`)
+    + `<div class="sec"><h2>Populares</h2>${listaMusicas(ord, a, { num: true })}</div>`
+    + (albs.length ? `<div class="sec"><h2>Álbuns</h2>${carrossel(albs.map(cartaoAlbum).join(''))}</div>` : '');
+};
+ROTAS.album = k => {
+  const ids = ALBUNS[k]; if (!ids) return `<div class="vazio">Álbum não encontrado.</div>`;
+  const [a, al] = k.split('|'); const m = POR_ID[ids[0]];
+  const dur = ids.reduce((s, id) => s + (POR_ID[id].d || 0), 0);
+  return cabecalho({ img: capa(m), tipo: 'Álbum', titulo: al, sub: `<a href="#/artista/${encodeURIComponent(a)}">${esc(a)}</a>${m.ano ? ` · ${m.ano}` : ''} · ${pl(ids.length)} · ${minutos(dur)} min` })
+    + botoesTocar(ids, al) + `<div class="sec">${listaMusicas(ids, al, { num: true })}</div>`;
+};
+ROTAS.playlist = async id => {
+  const p = await DB.get('playlists', id).catch(() => null);
+  if (!p) return `<div class="vazio">Esta playlist não existe (ou foi apagada).</div>`;
+  const ids = p.musicas.map(x => x.id).filter(x => POR_ID[x]);
+  const quem = [...new Set(p.musicas.map(x => x.nome))];
+  const dono = p.dono === EU._id;
+  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: p.colab ? 'Playlist colaborativa' : 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}de ${esc(p.donoNome)}${quem.length > 1 ? ` · com ${esc(quem.filter(n => n !== p.donoNome).join(', '))}` : ''} · ${pl(ids.length)}` })
+    + (ids.length ? botoesTocar(ids, p.nome, dono ? `<button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(id)}">Apagar</button>` : '') : (dono ? `<div class="acoes"><button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(id)}">Apagar</button></div>` : ''))
+    + `<div class="sec">${listaMusicas(p.musicas.filter(x => POR_ID[x.id]).map(x => x.id), p.nome, { num: true, pl: id, extras: p.musicas.filter(x => POR_ID[x.id]).map(x => `por ${esc(x.nome)}`), vazio: p.colab || dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`;
+};
+
+ROTAS.salas = async () => {
+  let salas = [];
+  try { salas = (await DB.list('salas', { limite: 25 })).filter(s => DB.agora() - s.ts < 3 * 3600e3); } catch { /* */ }
+  return `<div class="topo"><h1>Ouvir juntos</h1></div>
+  <div class="sec"><div class="criar"><h2 style="margin:0;font-family:var(--serif)">Cria uma sala</h2>
+    <p class="nota" style="color:var(--txt2)">Toda a gente na sala ouve a mesma música ao mesmo tempo, conversa no chat, manda reações e pede músicas. Quem cria a sala controla o que toca.</p>
+    <div class="linha-form"><input class="campo" id="nova-sala" maxlength="40" placeholder="Nome da sala (ex.: Jantar de sexta)"><button class="btn" data-a="criarSala">Criar sala</button></div></div></div>
+  <div class="sec"><h2>Entrar com código</h2><div class="linha-form"><input class="campo" id="cod-sala" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.3em;max-width:200px"><button class="btn-s" data-a="entrarCodigo">Entrar</button></div></div>
+  <div class="sec"><h2>Salas ativas</h2>${salas.length ? `<div class="cartoes-sala">${salas.map(s => { const m = POR_ID[s.fila?.[s.idx]]; return `<a class="c-sala" href="#/sala/${esc(s._id)}">${m ? `<img src="${capa(m)}" alt="">` : ''}<div class="info"><b>${esc(s.nome)}</b><small>${s.tocando && m ? `▶ ${esc(m.t)}` : 'Em pausa'} · ${esc(s.anfNome)}</small><small style="color:var(--ac2);letter-spacing:.1em">${esc(s._id)}</small></div></a>`; }).join('')}</div>` : '<div class="vazio">Não há salas abertas agora. Cria uma e manda o código à malta!</div>'}</div>`;
+};
+ROTAS.sala = code => {
+  code = String(code || '').toUpperCase();
+  if (SALA.code !== code) { entrarSala(code); return `<div class="vazio" style="padding-top:80px">A entrar na sala ${esc(code)}…</div>`; }
+  return null;
+};
+ROTAS.sala.depois = code => { if (SALA.code === String(code || '').toUpperCase()) desenharSala(true); };
+let salaAssin = {};
+function desenharSala(tudo) {
+  if (!SALA.code || ROTA.nome !== 'sala') return;
+  const main = $('#main');
+  if (tudo || !$('#s-np')) {
+    main.innerHTML = `<div class="sala"><div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <div class="s-np" id="s-np"></div>
+      <div class="reacoes">${REACOES.map(e => `<button data-a="reagir" data-e="${e}">${e}</button>`).join('')}</div>
+      <div><h2 style="font-family:var(--serif);font-size:19px;margin:6px 0 10px">Na sala</h2><div class="gente" id="s-gente"></div></div>
+      <div class="linha-form"><button class="btn-s peq" data-a="pedirMusica">${ic('mais')} Pedir música</button><button class="btn-s peq" data-a="partilharSala">${ic('partilhar')} Convidar</button><button class="btn-s peq" data-a="sairSala">${ic('sair')} Sair da sala</button></div>
+    </div>
+    <div class="s-lado"><div class="s-tabs"><button data-a="salaTab" data-t="chat" class="${SALA.tab === 'chat' ? 'on' : ''}">Chat</button><button data-a="salaTab" data-t="fila" class="${SALA.tab === 'fila' ? 'on' : ''}">Fila</button></div>
+      <div id="s-corpo" class="${SALA.tab === 'chat' ? 'chat' : 's-painel'}"></div>
+      <form class="s-escrever ${SALA.tab === 'chat' ? '' : 'oculto'}" id="s-form"><input class="campo" id="s-txt" maxlength="300" placeholder="Escreve à malta…" autocomplete="off"><button class="btn-i" aria-label="Enviar">${ic('enviar')}</button></form></div></div>`;
+    $('#s-form').addEventListener('submit', e => { e.preventDefault(); const t = $('#s-txt').value.trim(); if (!t) return; $('#s-txt').value = ''; enviarMsg({ tipo: 'msg', texto: t }); });
+    salaAssin = {};
+  }
+  const d = SALA.doc || {}, m = POR_ID[d.fila?.[d.idx]];
+  const tocando = SALA.anf ? !audio.paused : !!d.tocando;
+  const npSig = JSON.stringify([m?.id, tocando, SALA.anf, d.anfNome, d.nome]);
+  if (salaAssin.np !== npSig) {
+    salaAssin.np = npSig;
+    $('#s-np').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="tipo" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt2);font-weight:700">${esc(d.nome || 'Sala')}</div><div class="s-codigo">${esc(SALA.code)}</div></div>
+      <div class="nota" style="text-align:right">${SALA.anf ? '👑 Controlas tu a música' : `👑 ${esc(d.anfNome || '')} controla`}</div></div>
+      ${m ? `<div class="s-np-m"><img src="${capa(m)}" alt="" data-a="abrirNP"><div class="info" style="min-width:0"><small>${tocando ? '<span class="eq" style="vertical-align:middle"><i></i><i></i><i></i></span> A tocar' : 'Em pausa'}</small><h2>${esc(m.t)}</h2><small>${esc(m.a)}</small>
+        <div style="display:flex;gap:14px;align-items:center;margin-top:12px">${SALA.anf ? `<button class="btn-i" data-a="ant">${ic('ant')}</button><button class="btn-play" data-a="play">${ic(tocando ? 'pausa' : 'play')}</button><button class="btn-i" data-a="seg">${ic('seg')}</button>` : ''}
+        <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}">${ic(gostei(m.id) ? 'corf' : 'cor')}</button><button class="btn-i" data-a="abrirNP" data-tab="letra">${ic('letra')}</button></div></div></div>` : `<div class="vazio">A fila está vazia. ${SALA.anf ? 'Escolhe uma música!' : 'Pede uma música!'}</div>`}`;
+    $('#s-np').classList.toggle('a-tocar', tocando);
+  }
+  const gSig = JSON.stringify(SALA.gente.map(g => [g._id, g.nome]).concat([[d.anf]]));
+  if (salaAssin.g !== gSig) {
+    salaAssin.g = gSig;
+    $('#s-gente').innerHTML = SALA.gente.map(g => `<button class="pessoa" data-a="pessoaSala" data-u="${esc(g._id)}">${avatar(g, 'p')}${esc(g.nome)}${g._id === d.anf ? ' <span class="coroa">👑</span>' : ''}${g._id === EU._id ? ' <span class="ext">(tu)</span>' : ''}</button>`).join('') || '<span class="nota">Só tu, por agora.</span>';
+  }
+  const corpo = $('#s-corpo');
+  if (SALA.tab === 'chat') {
+    const cSig = SALA.msgs.length + ':' + (SALA.msgs.at(-1)?._id || '');
+    if (salaAssin.c !== cSig) {
+      salaAssin.c = cSig;
+      const perto = corpo.scrollHeight - corpo.scrollTop - corpo.clientHeight < 80;
+      corpo.innerHTML = SALA.msgs.map(x => {
+        if (x.tipo === 'sistema') return `<div class="msg-sis">${esc(x.texto)}</div>`;
+        const mm = POR_ID[x.musica];
+        return `<div class="msg ${x.uid === EU._id ? 'eu' : ''}">${avatar(x)}<div class="bolha"><b>${esc(x.nome)}</b>${x.tipo === 'pedido' && mm ? `pediu uma música<div class="msg-ped"><img src="${capa(mm)}" alt=""><div class="info"><b style="color:var(--txt);font-size:14px">${esc(mm.t)}</b><small>${esc(mm.a)}</small></div></div>` : esc(x.texto)}</div></div>`;
+      }).join('') || '<div class="vazio">Diz olá à malta 👋</div>';
+      if (perto || tudo) corpo.scrollTop = corpo.scrollHeight;
+    }
+  } else {
+    const fSig = JSON.stringify([PL.fila, PL.idx, SALA.anf, d.por]);
+    if (salaAssin.f !== fSig) {
+      salaAssin.f = fSig;
+      const prox = PL.fila.slice(PL.idx + 1), por = d.por || {};
+      corpo.innerHTML = prox.length ? `<div class="lista">${prox.map((id, k) => { const mm = POR_ID[id]; if (!mm) return ''; return `<div class="linha" ${SALA.anf ? `data-a="saltar" data-i="${PL.idx + 1 + k}"` : ''}><img class="capa-p" src="${capa(mm)}" alt="" loading="lazy"><div class="info"><b>${esc(mm.t)}</b><small>${esc(mm.a)}${por[id] ? ` · pedida por ${esc(por[id])}` : ''}</small></div>${SALA.anf ? `<button class="btn-i" data-a="tirarFila" data-i="${PL.idx + 1 + k}">${ic('fechar')}</button>` : ''}</div>`; }).join('')}</div>` : `<div class="vazio">Nada na fila. ${SALA.anf ? 'Quando acabar, a sala continua com músicas parecidas.' : 'Pede uma música!'}</div>`;
+    }
+  }
+}
+
+ROTAS.jogos = async () => {
+  await carregarPerfis();
+  const d = hoje();
+  const rankDia = PERFIS.filter(p => p.quiz?.dias?.[d] != null).sort((a, b) => b.quiz.dias[d] - a.quiz.dias[d]);
+  const rankSempre = PERFIS.filter(p => p.quiz?.melhor).sort((a, b) => b.quiz.melhor - a.quiz.melhor).slice(0, 10);
+  const linhaR = (p, pts, i) => `<a class="rank-l" href="#/perfil/${encodeURIComponent(p._id)}"><span class="pos">${i + 1}</span>${avatar(p, 'p')}<b>${esc(p.nome)}</b><span class="pts">${numPT(pts)}</span></a>`;
+  return `<div class="topo"><h1>Jogos</h1></div>
+  <div class="sec"><div class="jogos">
+    <button class="c-jogo" data-a="quizDia" style="background:linear-gradient(140deg,#5a3570,#2a1a33)"><div><h3>Quiz do dia</h3><p>As mesmas 10 músicas para toda a malta. Só a primeira tentativa conta para o ranking.</p></div><span class="emoji">🎯</span>${EU.quiz.dias[d] != null ? `<p><b>Hoje: ${numPT(EU.quiz.dias[d])} pontos</b></p>` : ''}</button>
+    <button class="c-jogo" data-a="quizLivre" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Adivinha a música</h3><p>10 músicas ao calhas. Quanto mais depressa acertares, mais pontos.</p></div><span class="emoji">🎵</span></button>
+    <button class="c-jogo" data-a="quizGostos" style="background:linear-gradient(140deg,#7a2f3a,#2c1216)"><div><h3>Só as tuas</h3><p>O quiz com as músicas de que gostas. Conheces mesmo as tuas favoritas?</p></div><span class="emoji">♥</span></button>
+    <a class="c-jogo" href="#/wrapped" style="background:linear-gradient(140deg,#a0662a,#3a210d)"><div><h3>Wrapped do grupo</h3><p>O que a malta mais ouviu, quem ouve mais e a música que vos une.</p></div><span class="emoji">✨</span></a>
+  </div></div>
+  <div class="sec"><h2>Ranking de hoje</h2>${rankDia.length ? `<div class="rank">${rankDia.map((p, i) => linhaR(p, p.quiz.dias[d], i)).join('')}</div>` : '<div class="vazio">Ainda ninguém jogou o quiz de hoje. Sê o primeiro!</div>'}</div>
+  <div class="sec"><h2>Recordes de sempre</h2>${rankSempre.length ? `<div class="rank">${rankSempre.map((p, i) => linhaR(p, p.quiz.melhor, i)).join('')}</div>` : '<div class="vazio">Sem recordes ainda.</div>'}</div>`;
+};
+ROTAS.quiz = () => { if (!QZ.ativo) { location.hash = '#/jogos'; return ''; } return `<div class="quiz" id="quiz"></div>`; };
+ROTAS.quiz.depois = () => desenharQuiz();
+function desenharQuiz() {
+  const el = $('#quiz'); if (!el || !QZ.ativo) return;
+  if (QZ.fase === 'fim') {
+    const n = QZ.seq.length;
+    el.innerHTML = `<div class="q-fim"><div class="nota">${QZ.modo === 'dia' ? 'Quiz do dia' : 'Adivinha a música'}</div><div class="big">${numPT(QZ.pontos)}</div><div>pontos · ${QZ.certas} de ${n} certas</div>
+      ${QZ.recorde ? '<div style="color:var(--ok);font-weight:700">Novo recorde pessoal! 🏆</div>' : ''}
+      <div class="linha-form" style="justify-content:center"><button class="btn" data-a="${QZ.modo === 'gostos' ? 'quizGostos' : 'quizLivre'}">Jogar outra vez</button><a class="btn-s" href="#/jogos">Ver rankings</a></div>
+      <div class="lista" style="width:100%;margin-top:10px">${QZ.seq.map(m => `<div class="linha" data-a="tocarId" data-id="${m.id}"><img class="capa-p" src="${capa(m)}" alt=""><div class="info"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div></div>`).join('')}</div></div>`;
+    return;
+  }
+  const m = QZ.seq[QZ.i], rev = QZ.fase === 'revela';
+  el.innerHTML = `<div class="q-topo"><a class="btn-i" href="#/jogos" aria-label="Sair">${ic('fechar')}</a><span>${QZ.i + 1} / ${QZ.seq.length}</span><span class="q-pts">${numPT(QZ.pontos)}</span></div>
+    <div class="q-tempo"><i style="width:${rev ? 0 : 100}%"></i></div>
+    <div class="q-disco ${rev ? 'revela' : 'gira'}"><img src="${capa(m)}" alt=""></div>
+    <div class="q-ganho">${rev ? (QZ.escolha === m.id ? `+${QZ.ganho}` : QZ.escolha ? 'Não era essa…' : 'Acabou o tempo!') : 'Que música é esta?'}</div>
+    <div class="q-ops">${QZ.ops.map(o => `<button class="q-op ${rev && o.id === m.id ? 'certa' : ''} ${rev && QZ.escolha === o.id && o.id !== m.id ? 'errada' : ''}" data-a="quizResp" data-id="${o.id}" ${rev ? 'disabled' : ''}><b>${esc(o.t)}</b><small>${esc(o.a)}</small></button>`).join('')}</div>`;
+}
+
+/* ---------- wrapped ---------- */
+let HIST = { i: 0, slides: [], t0: 0, raf: null, pausa: false, decorrido: 0 };
+ROTAS.wrapped = async () => {
+  await carregarPerfis();
+  HIST = { i: 0, slides: montarWrapped(), raf: null, pausa: false, decorrido: 0 };
+  return `<div class="historias" id="hist"><div class="h-palco" id="h-palco"></div></div>`;
+};
+ROTAS.wrapped.depois = () => { mostrarSlide(0); };
+function montarWrapped() {
+  const ps = PERFIS.filter(p => p.seg > 0 || Object.keys(p.plays || {}).length);
+  const top = topoGrupo(5);
+  const meus = Object.entries(EU.plays).filter(([id]) => POR_ID[id]).sort((a, b) => b[1] - a[1]);
+  const meuArt = Object.entries(EU.artSeg).sort((a, b) => b[1] - a[1])[0];
+  const ouvintes = [...ps].sort((a, b) => b.seg - a.seg);
+  const totalSeg = ps.reduce((s, p) => s + p.seg, 0);
+  const quem = {}; for (const p of ps) for (const id of Object.keys(p.plays || {})) if (POR_ID[id]) (quem[id] ||= []).push(p);
+  const comum = Object.entries(quem).sort((a, b) => b[1].length - a[1].length || (b[1].reduce((s, p) => s + p.plays[b[0]], 0) - a[1].reduce((s, p) => s + p.plays[a[0]], 0)))[0];
+  const rei = PERFIS.filter(p => p.quiz?.melhor).sort((a, b) => b.quiz.melhor - a.quiz.melhor)[0];
+  const abaixo = ps.filter(p => p.seg < EU.seg).length;
+  const S = [];
+  const bg = (a, b) => `background:linear-gradient(160deg,${a},${b})`;
+  S.push({ bg: bg('#e8833a', '#3a1608'), html: `<div class="pq">Sintonia · ${new Date().getFullYear()}</div><h2>O som da malta</h2><p style="font-size:18px;opacity:.85">${ps.length} pessoas, ${numPT(minutos(totalSeg))} minutos de música. Vamos a isto.</p>` });
+  if (!meus.length && !top.length) { S.push({ bg: bg('#3a2d23', '#120d0a'), html: `<h2>Ainda há pouca música ouvida…</h2><p style="font-size:18px;opacity:.85">Ouçam umas quantas músicas e voltem cá. O Wrapped vai-se enchendo sozinho.</p><a class="btn" href="#/inicio">Ir ouvir</a>` }); return S; }
+  S.push({ bg: bg('#5e9c8f', '#0f2421'), html: `<div class="pq">Tu ouviste</div><div class="num" data-contar="${minutos(EU.seg)}">0</div><h2>minutos de música</h2>${ps.length > 1 ? `<p style="font-size:18px;opacity:.85">${abaixo ? `Mais do que ${Math.round(abaixo / Math.max(1, ps.length - 1) * 100)}% da malta.` : 'Ainda há quem ouça mais do que tu. Bora recuperar!'}</p>` : ''}` });
+  if (meus[0]) { const m = POR_ID[meus[0][0]]; S.push({ bg: bg('#9a74b8', '#1d1026'), capa: m, html: `<div class="pq">A tua música do ano</div><img class="capa-h" src="${capa(m)}" alt=""><h2>${esc(m.t)}</h2><p style="font-size:18px;opacity:.85">${esc(m.a)} · ouviste-a ${meus[0][1]} vezes</p><button class="btn" data-a="tocarId" data-id="${m.id}">${ic('play')} Tocar</button>` }); }
+  if (meuArt) S.push({ bg: bg('#c9563c', '#2a0d07'), html: `<div class="pq">O teu artista</div><img class="capa-h" style="border-radius:50%" src="${capaArtista(meuArt[0])}" alt=""><h2>${esc(meuArt[0])}</h2><p style="font-size:18px;opacity:.85">${numPT(minutos(meuArt[1]))} minutos juntos.</p>` });
+  if (meus.length > 1) S.push({ bg: bg('#8a6a4f', '#1c130c'), html: `<div class="pq">O teu top 5</div><div class="h-top">${meus.slice(0, 5).map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
+  if (top.length) S.push({ bg: bg('#d4a24c', '#2b1c06'), html: `<div class="pq">O top 5 da malta</div><div class="h-top">${top.map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
+  if (ouvintes.length > 1) S.push({ bg: bg('#6b8fc2', '#0e1626'), html: `<div class="pq">Quem não larga os auscultadores</div>${avatar(ouvintes[0], 'g')}<h2>${esc(ouvintes[0].nome)}</h2><p style="font-size:18px;opacity:.85">${numPT(minutos(ouvintes[0].seg))} minutos. ${ouvintes[1] ? `Logo a seguir: ${esc(ouvintes[1].nome)} (${numPT(minutos(ouvintes[1].seg))}).` : ''}</p>` });
+  if (comum && comum[1].length > 1) { const m = POR_ID[comum[0]]; S.push({ bg: bg('#c26b8f', '#2a0f1b'), html: `<div class="pq">A música que vos une</div><img class="capa-h" src="${capa(m)}" alt=""><h2>${esc(m.t)}</h2><p style="font-size:18px;opacity:.85">Ouvida por ${comum[1].map(p => esc(p.nome)).join(', ')}.</p>` }); }
+  if (rei) S.push({ bg: bg('#8fae6b', '#141f0c'), html: `<div class="pq">Rei do quiz</div>${avatar(rei, 'g')}<h2>${esc(rei.nome)}</h2><p style="font-size:18px;opacity:.85">Recorde de ${numPT(rei.quiz.melhor)} pontos no “Adivinha a música”.</p><button class="btn-s" data-a="quizLivre">Tentar bater</button>` });
+  const ids = top.map(x => x[0]);
+  S.push({ bg: bg('#e8833a', '#120d0a'), html: `<div class="pq">Fim</div><h2>Obrigado por ouvires com a malta.</h2>${ids.length ? `<button class="btn" data-a="mixGrupo">${ic('play')} Tocar o mix da malta</button>` : ''}<a class="btn-s" href="#/inicio">Voltar ao início</a>` });
+  return S;
+}
+const DUR_SLIDE = 6500;
+function mostrarSlide(i) {
+  const palco = $('#h-palco'); if (!palco) return;
+  HIST.i = Math.max(0, Math.min(i, HIST.slides.length - 1)); HIST.decorrido = 0; HIST.t0 = performance.now();
+  const s = HIST.slides[HIST.i];
+  palco.innerHTML = `<div class="h-barras">${HIST.slides.map((_, k) => `<i><b style="width:${k < HIST.i ? 100 : 0}%"></b></i>`).join('')}</div>
+    <a class="btn-i h-fechar" href="#/jogos" aria-label="Fechar">${ic('fechar')}</a>
+    <div class="h-toque e" data-a="hAnt"></div><div class="h-toque d" data-a="hSeg"></div>
+    <div class="h-slide" style="${s.bg}">${s.html}</div>`;
+  const n = palco.querySelector('[data-contar]');
+  if (n) { const alvo = +n.dataset.contar, t0 = performance.now(); const f = () => { const p = Math.min(1, (performance.now() - t0) / 1400); n.textContent = numPT(Math.round(alvo * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+  cancelAnimationFrame(HIST.raf);
+  const passo = () => {
+    if (ROTA.nome !== 'wrapped') return;
+    const p = Math.min(1, (performance.now() - HIST.t0) / DUR_SLIDE);
+    const b = $$('.h-barras b')[HIST.i]; if (b) b.style.width = p * 100 + '%';
+    if (p >= 1) { if (HIST.i < HIST.slides.length - 1) return mostrarSlide(HIST.i + 1); return; }
+    HIST.raf = requestAnimationFrame(passo);
+  };
+  HIST.raf = requestAnimationFrame(passo);
+}
+function pararHistorias() { cancelAnimationFrame(HIST.raf); }
+
+/* ---------- perfil ---------- */
+ROTAS.perfil = async uid => {
+  await Promise.all([carregarPerfis(), carregarPlaylists()]);
+  const p = perfilDe(uid); if (!p) return `<div class="vazio">Pessoa não encontrada.</div>`;
+  const eu = p._id === EU._id;
+  const top = Object.entries(p.plays || {}).filter(([id]) => POR_ID[id]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const pls = PLAYLISTS.filter(x => x.dono === p._id);
+  const agora = p.agora && p.agora.tocando && DB.agora() - p.agora.ts < 4 * 60000 ? POR_ID[p.agora.id] : null;
+  const artTop = Object.entries(p.artSeg || {}).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]).filter(a => ARTISTAS[a]);
+  return `<div class="perfil-cab">${avatar(p, 'g')}<div><div class="tipo" style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt2);font-weight:700">Perfil</div><h1>${esc(p.nome)}</h1>
+    ${agora ? `<p style="margin:0;color:var(--ac2)">🎧 A ouvir ${esc(agora.t)} — ${esc(agora.a)}</p>` : ''}</div></div>
+  <div class="acoes">${eu ? `<button class="btn-s peq" data-a="editarPerfil">${ic('lapis')} Editar</button><button class="btn-s peq" data-a="mudarPessoa">${ic('sair')} Mudar de pessoa</button>` : (agora ? `<button class="btn peq" data-a="ouvirCom" data-u="${esc(p._id)}">${ic('play')} Ouvir também</button>` : '')}
+    ${p.likes.length ? `<button class="btn-s peq" data-a="tocarGostosDe" data-u="${esc(p._id)}">${ic('corf')} Tocar os gostos${eu ? '' : ' de ' + esc(p.nome)}</button>` : ''}</div>
+  <div class="sec"><div class="stats">
+    <div class="stat"><b>${numPT(minutos(p.seg))}</b><small>minutos ouvidos</small></div>
+    <div class="stat"><b>${Object.keys(p.plays || {}).length}</b><small>músicas diferentes</small></div>
+    <div class="stat"><b>${p.likes.length}</b><small>gostos</small></div>
+    <div class="stat"><b>${numPT(p.quiz?.melhor || 0)}</b><small>recorde no quiz</small></div></div></div>
+  ${top.length ? `<div class="sec"><h2>Mais ouvidas</h2>${listaMusicas(top.map(x => x[0]), `Mais ouvidas por ${p.nome}`, { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
+  ${artTop.length ? `<div class="sec"><h2>Artistas favoritos</h2>${carrossel(artTop.map(cartaoArtista).join(''))}</div>` : ''}
+  ${pls.length ? `<div class="sec"><h2>Playlists</h2>${carrossel(pls.map(cartaoPlaylist).join(''))}</div>` : ''}
+  ${eu ? `<div class="sec"><p class="nota">${DB.modo === 'nuvem' ? 'Os teus dados estão ligados à malta.' : 'Sem ligação à base de dados partilhada: o que fazes fica guardado só neste aparelho.'}</p></div>` : ''}`;
+};
+
+/* ---------- entrada (escolher quem és) ---------- */
+let ENT = { emoji: EMOJIS[0], cor: CORES_AV[0] };
+async function mostrarEntrada(editar) {
+  const el = $('#entrada'); el.classList.remove('oculto');
+  if (!editar) await carregarPerfis();
+  if (editar) ENT = { emoji: EU.emoji, cor: EU.cor };
+  const outros = editar ? [] : PERFIS.filter(p => p.nome);
+  el.innerHTML = `<div class="ent"><div class="marca" style="padding:0"><i></i>Sintonia</div>
+    <h1>${editar ? 'Editar perfil' : 'Quem está a ouvir?'}</h1>
+    ${editar ? '' : `<p>A música da malta, num sítio só. Escolhe o teu perfil ou cria um novo.</p>`}
+    ${outros.length ? `<div class="ent-lista">${outros.map(p => `<button class="ent-p" data-a="souEu" data-u="${esc(p._id)}">${avatar(p)}${esc(p.nome)}</button>`).join('')}</div><p style="margin-top:8px">Ou cria um novo:</p>` : ''}
+    <input class="campo" id="ent-nome" maxlength="24" placeholder="O teu nome" value="${editar ? esc(EU.nome) : ''}">
+    <div class="emojis">${EMOJIS.map(e => `<button data-a="entEmoji" data-e="${e}" class="${ENT.emoji === e ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <div class="cores">${CORES_AV.map(c => `<button data-a="entCor" data-c="${c}" class="${ENT.cor === c ? 'on' : ''}" style="background:${c}" aria-label="Cor"></button>`).join('')}</div>
+    <div class="linha-form">${editar ? '<button class="btn-s" data-a="entCancelar">Cancelar</button>' : ''}<button class="btn" data-a="${editar ? 'entGuardar' : 'entCriar'}">${editar ? 'Guardar' : 'Entrar'}</button></div>
+    <span class="estado ${DB.modo}"><i></i>${DB.modo === 'nuvem' ? 'Ligado à base de dados da malta' : 'Sem ligação: os dados ficam só neste aparelho'}</span></div>`;
+}
+async function entrarComo(p) {
+  EU = normPerfil(p);
+  EU.emoji ||= EMOJIS[0]; EU.cor ||= CORES_AV[0];
+  ls.set('sintonia_uid', EU._id);
+  $('#entrada').classList.add('oculto');
+  guardarEu(true);
+  await rota();
+}
+
+/* =========================================================================
+   AÇÕES (cliques)
+   ========================================================================= */
+const A = {
+  tocar: el => { const L = LISTAS[el.dataset.l]; if (L) tocarLista(L.ids, +el.dataset.i || 0, L.fonte); },
+  tocarId: el => tocarLista([el.dataset.id, ...radio(POR_ID[el.dataset.id], 8)], 0, 'Rádio · ' + (POR_ID[el.dataset.id]?.t || '')),
+  tocarAleatorio: el => { const L = LISTAS[el.dataset.l]; if (!L) return; PL.aleatorio = true; tocarLista(L.ids, Math.floor(Math.random() * L.ids.length), L.fonte); },
+  menu: el => menuMusica(el.dataset.id, { pl: el.dataset.pl }),
+  play: () => alternarPlay(), seg: () => seguinte(), ant: () => anterior(),
+  aleatorio: () => { PL.aleatorio = !PL.aleatorio; if (PL.aleatorio && PL.fila.length && podeControlar()) { const cur = PL.fila[PL.idx]; PL.fila = [cur, ...baralhar(PL.fila.slice(PL.idx + 1))]; PL.idx = 0; salaPublicar(); } toast(PL.aleatorio ? 'Aleatório ligado.' : 'Aleatório desligado.'); desenharBarra(); desenharNP(); },
+  repetir: () => { PL.repetir = { nao: 'todas', todas: 'uma', uma: 'nao' }[PL.repetir]; toast({ nao: 'Sem repetir.', todas: 'A repetir a fila.', uma: 'A repetir esta música.' }[PL.repetir]); desenharBarra(); desenharNP(); },
+  gosto: el => alternarGosto(el.dataset.id), abrirNP: el => abrirNP(el.dataset.tab), np: el => abrirNP(el.dataset.tab), fecharNP: () => history.back(),
+  npTab: el => { NP.tab = el.dataset.tab; desenharNP(); },
+  vizModo: el => { vizModo = el.dataset.m; ls.set('sintonia_viz', vizModo); NP.tab = 'visual'; desenharNP(); },
+  letraIr: el => { const l = LETRA.linhas[+el.dataset.i]; if (l && l.t != null) procurar(l.t); },
+  saltar: el => { if (!podeControlar()) return; PL.idx = +el.dataset.i; carregar(atual(), 0, true); salaPublicar(); },
+  tirarFila: el => { if (!podeControlar()) return; PL.fila.splice(+el.dataset.i, 1); salaPublicar(); desenharNP(); },
+  aSeguir: el => { tocarASeguir(el.dataset.id); fecharFolha(); }, aFila: el => { adicionarFila(el.dataset.id); fecharFolha(); },
+  pedir: el => pedirNaSala(el.dataset.id), paraPlaylist: el => escolherPlaylist(el.dataset.id),
+  radioDe: el => { fecharFolha(); A.tocarId(el); },
+  radioArtista: el => { const a = el.dataset.ar; const ids = baralhar(ARTISTAS[a] || []); tocarLista([...ids, ...radio(POR_ID[ids[0]], 10)], 0, 'Rádio · ' + a); },
+  ir: el => { fecharFolha(); if ($('#np').classList.contains('aberto')) fecharNP(); location.hash = el.dataset.h; },
+  novaPlaylist: el => formNovaPlaylist(el.dataset.id), criarPlaylist: el => criarPlaylist(el.dataset.id),
+  addPlaylist: el => addPlaylist(el.dataset.pl, el.dataset.id), tirarPlaylist: el => tirarPlaylist(el.dataset.pl, el.dataset.id),
+  apagarPlaylist: async el => { if (!confirm('Apagar esta playlist? Não dá para desfazer.')) return; const p = await DB.get('playlists', el.dataset.pl).catch(() => null); if (!p) return; await DB.set('playlists', el.dataset.pl, { ...p, musicas: [], apagada: true, nome: p.nome, ts: 1 }).catch(() => {}); toast('Playlist apagada.'); await carregarPlaylists(); location.hash = '#/biblioteca'; },
+  filtro: el => { PESQ.f = el.dataset.f; $$('.chip').forEach(c => c.classList.toggle('on', c === el)); desenharRes(); },
+  bibTab: el => { BIB_TAB = el.dataset.t; rota(); },
+  mixGrupo: () => tocarLista(mixGrupo(), 0, 'Mix da malta'),
+  aleatorioTudo: () => { PL.aleatorio = true; tocarLista(MUS.map(m => m.id), Math.floor(Math.random() * MUS.length), 'Tudo em aleatório'); },
+  ouvirCom: el => { const p = perfilDe(el.dataset.u); if (!p?.agora) return; if (p.agora.sala) { location.hash = '#/sala/' + p.agora.sala; return; } tocarLista([p.agora.id, ...radio(POR_ID[p.agora.id], 8)], 0, `Com ${p.nome}`); },
+  tocarGostosDe: el => { const p = perfilDe(el.dataset.u); if (p) tocarLista(p.likes, 0, `Gostos de ${p.nome}`); },
+  criarSala: () => criarSala(), criarSalaRapida: () => { fecharNP(); location.hash = '#/salas'; setTimeout(() => $('#nova-sala')?.focus(), 300); },
+  entrarCodigo: () => { const c = $('#cod-sala').value.trim().toUpperCase(); if (c.length < 4) return toast('O código tem 4 letras.'); location.hash = '#/sala/' + c; },
+  sairSala: () => sairSala(), partilharSala: () => partilharSala(),
+  salaTab: el => { SALA.tab = el.dataset.t; desenharSala(true); },
+  reagir: el => reagir(el.dataset.e),
+  pedirMusica: () => { location.hash = '#/pesquisa'; toast(SALA.anf ? 'Escolhe uma música: vai para a fila da sala.' : 'Escolhe uma música para pedir à sala.'); },
+  pessoaSala: el => { const g = SALA.gente.find(x => x._id === el.dataset.u); if (!g) return; abrirFolha(`<div class="f-cab">${avatar(g)}<div class="info"><b>${esc(g.nome)}</b><small>Na sala</small></div></div>${SALA.anf && g._id !== EU._id ? `<button class="f-op" data-a="passar" data-u="${esc(g._id)}">👑 Passar o controlo da música</button>` : ''}<button class="f-op" data-a="ir" data-h="#/perfil/${encodeURIComponent(g._id)}">${ic('estrela')}Ver perfil</button>`); },
+  passar: el => passarControlo(el.dataset.u),
+  desbloquear: () => { SALA.bloqueado = false; $('#desbloq')?.remove(); const d = SALA.doc; if (d?.tocando) { try { audio.currentTime = Math.max(0, (DB.agora() - d.inicio) / 1000); } catch { /* */ } } tocarAudio(); },
+  quizDia: () => quizComecar('dia'), quizLivre: () => quizComecar('livre'), quizGostos: () => quizComecar('gostos'),
+  quizResp: el => quizResponder(el.dataset.id),
+  hSeg: () => { if (HIST.i < HIST.slides.length - 1) mostrarSlide(HIST.i + 1); }, hAnt: () => mostrarSlide(HIST.i - 1),
+  sinc: () => abrirSinc(), sincFechar: () => { fecharSinc(); }, sincComecar: () => sincComecar(), sincComecar2: () => { const t = SINC.linhas.join('\n'); abrirSinc(t); sincComecar(); },
+  sincMarcar: () => sincMarcar(), sincDesfazer: () => { if (SINC.i > 0) { SINC.i--; audio.currentTime = Math.max(0, (SINC.tempos[SINC.i - 1] ?? 0)); } desenharSinc(); },
+  sincGuardar: () => guardarLetra(SINC.linhas.map((l, i) => tagLrc(SINC.tempos[i]) + l).join('\n')),
+  sincSoTexto: () => { const t = $('#sinc-txt').value.trim(); if (!t) return toast('Cola primeiro a letra.'); guardarLetra(t); },
+  souEu: el => { const p = PERFIS.find(x => x._id === el.dataset.u); if (p) entrarComo(p); },
+  entEmoji: el => { ENT.emoji = el.dataset.e; $$('.emojis button').forEach(b => b.classList.toggle('on', b === el)); },
+  entCor: el => { ENT.cor = el.dataset.c; $$('.cores button').forEach(b => b.classList.toggle('on', b === el)); },
+  entCriar: () => { const nome = $('#ent-nome').value.trim(); if (!nome) return toast('Escreve o teu nome.'); entrarComo({ _id: slug(nome).slice(0, 20) + '-' + Math.random().toString(36).slice(2, 6), nome, emoji: ENT.emoji, cor: ENT.cor, criado: DB.agora() }); },
+  entGuardar: () => { const nome = $('#ent-nome').value.trim(); if (!nome) return toast('Escreve o teu nome.'); Object.assign(EU, { nome, emoji: ENT.emoji, cor: ENT.cor }); guardarEu(true); $('#entrada').classList.add('oculto'); rota(); },
+  entCancelar: () => $('#entrada').classList.add('oculto'),
+  editarPerfil: () => mostrarEntrada(true),
+  mudarPessoa: async () => { if (SALA.code) await sairSala(true); audio.pause(); ls.set('sintonia_uid', null); EU = null; mostrarEntrada(); },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const f = A[el.dataset.a]; if (!f) return;
+  if (el.tagName === 'A' && el.getAttribute('href')) return;
+  e.preventDefault(); e.stopPropagation();
+  f(el, e);
+});
+$('#folha-fundo').addEventListener('click', fecharFolha);
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'b-range' || t.id === 'np-range') { arrastar = true; t.style.setProperty('--p', t.value / 10 + '%'); const d = audio.duration || atual()?.d || 0; const el = document.getElementById(t.id === 'b-range' ? 'b-t' : 'np-t'); if (el) el.textContent = fmt(t.value / 1000 * d); }
+  if (t.id === 'vol') { audio.volume = t.value / 100; t.style.setProperty('--p', t.value + '%'); ls.set('sintonia_vol', audio.volume); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'b-range' || t.id === 'np-range') { arrastar = false; const d = audio.duration || atual()?.d || 0; if (podeControlar()) procurar(t.value / 1000 * d); else { avisoSala(); atualizarProgresso(); } }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea')) { if (e.key === 'Enter' && e.target.id === 'cod-sala') A.entrarCodigo(); if (e.key === 'Enter' && e.target.id === 'nova-sala') criarSala(); return; }
+  if (SINC.ativo && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); sincMarcar(); return; }
+  if (e.code === 'Space') { e.preventDefault(); alternarPlay(); }
+  else if (e.key === 'ArrowRight' && e.shiftKey) seguinte(); else if (e.key === 'ArrowLeft' && e.shiftKey) anterior();
+  else if (e.key === 'ArrowRight') procurar(audio.currentTime + 5); else if (e.key === 'ArrowLeft') procurar(audio.currentTime - 5);
+  else if (e.key === 'Escape') { fecharFolha(); if ($('#np').classList.contains('aberto')) history.back(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && SALA.code) salaCiclo(); });
+window.addEventListener('pagehide', () => { if (EU) DB.set('perfis', EU._id, EU).catch(() => {}); });
+
+/* =========================================================================
+   ARRANQUE
+   ========================================================================= */
+(async function arrancar() {
+  audio.volume = ls.get('sintonia_vol', 1);
+  $('#main').innerHTML = '<div class="vazio" style="padding-top:120px">A afinar…</div>';
+  await Promise.all([carregarCatalogo().catch(e => { console.error(e); toast('Não encontrei a lista de músicas (musicas.json).'); }), DB.iniciar()]);
+  const uid = ls.get('sintonia_uid', null);
+  if (uid) {
+    let p = null;
+    try { p = await DB.get('perfis', uid); } catch { /* sem rede */ }
+    if (!p) p = ls.get('sintonia_eu_copia', null);
+    if (p && p._id === uid) { EU = normPerfil(p); await rota(); }
+  }
+  if (!EU) { desenharLado(); mostrarEntrada(); }
+  setInterval(() => { if (EU) ls.set('sintonia_eu_copia', EU); }, 15000);
+  if (DB.modo === 'local' && CFG.firestore?.projeto) setTimeout(() => toast('Sem ligação à malta: por agora fica tudo guardado só neste aparelho.'), 1200);
+})();

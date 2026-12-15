@@ -1,0 +1,38 @@
+# Sintonia — notas para o Claude
+
+Site de música privado do Miguel e dos amigos (tipo Spotify, mais social). Publicado em GitHub Pages:
+https://miguelcorreia97.github.io/sintonia/
+
+## Como falar e escrever
+- Responde sempre em **português de Portugal**. Todo o texto do site também ("ecrã", "telemóvel", "partilhar", "malta").
+- O Miguel não é programador: explica as mudanças pelo que ele vê no site, não pelo código.
+
+## Estrutura
+- `index.html` (esqueleto), `estilo.css`, `app.js` (tudo o resto, JavaScript sem bibliotecas), `config.js` (Firestore).
+- `musicas/`: MP3 (+ `.lrc`/`.jpg` opcionais com o mesmo nome). `scripts/catalogo.mjs` lê as etiquetas e gera
+  `musicas.json` e `capas/`. O workflow `.github/workflows/publicar.yml` faz isto e publica o site a cada push.
+- Dados partilhados no Firestore do projeto `meualbum-ace50` (o mesmo do Meu Álbum), via API REST, em coleções com o
+  prefixo `sintonia_`: `perfis`, `playlists`, `letras`, `salas` (+ subcoleções `gente` e `msgs`), `sistema`.
+  Cada documento guarda só dois campos: `json` (texto com o objeto) e `ts` (número, para ordenar).
+  Sem acesso ao Firestore, o site passa a guardar tudo em `localStorage` (modo "Só neste aparelho").
+
+## Partes do app.js
+- `DB` (base de dados, com `DB.agora()` = hora do servidor estimada pelos `updateTime`), catálogo (`MUS`, `POR_ID`,
+  `ARTISTAS`, `ALBUNS`, `capa()`), perfil (`EU`, `guardarEu`), leitor (`PL`, `tocarLista`, `carregar`, `seguinte`),
+  visualizador (`vizLoop`, modos órbita/barras/onda), letras (`LETRA`, `SINC`), salas (`SALA`, `salaCiclo`,
+  `salaPublicar`, `aplicarSala`), quiz (`QZ`), Wrapped (`montarWrapped`), ecrãs (`ROTAS.*`), cliques (`A.*`).
+- Salas: só o anfitrião (`doc.anf`) escreve o estado da sala; os outros leem a cada 1,5 s e acertam a posição
+  se a diferença passar 1,5 s. Pedidos de músicas chegam como mensagens `tipo: 'pedido'`.
+
+## Cuidados com o iPhone
+- Não ligar `createMediaElementSource` às músicas no iPhone (`IS_IOS`): a música desaparece. O visualizador
+  usa então um espectro simulado.
+- O iPhone não deixa mudar o volume por código.
+
+## Testar
+1. `npm install` (só da primeira vez) e `npm run catalogo` se mudaram músicas.
+2. `npm run serve` → abre http://localhost:8765 (usa um Firestore falso em memória, não toca nos dados reais).
+3. `npm test` com o servidor ligado: Chrome automático com duas pessoas na mesma sala; capturas em `tests/capturas/`.
+
+## Publicar
+Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions publica em 1 a 2 minutos.

@@ -1,0 +1,14 @@
+{
+  "name": "sintonia",
+  "private": true,
+  "type": "module",
+  "description": "O Spotify privado do Miguel e dos amigos",
+  "scripts": {
+    "catalogo": "node scripts/catalogo.mjs",
+    "test": "node --check app.js && python3 tests/teste_browser.py",
+    "serve": "node tests/servidor.mjs 8765"
+  },
+  "dependencies": {
+    "music-metadata": "^10.5.0"
+  }
+}
