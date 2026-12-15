@@ -217,9 +217,13 @@ function aplicarAmbiente(m) {
 let EU = null, PERFIS = [];
 const EMOJIS = ['🎧', '🎸', '🥁', '🎷', '🎺', '🎹', '🪩', '🌴', '🌙', '☀️', '🔥', '🌊', '🦜', '🐆', '🍉', '⚽', '🍷', '✨'];
 const CORES_AV = ['#e8833a', '#c9563c', '#d4a24c', '#8fae6b', '#5e9c8f', '#6b8fc2', '#9a74b8', '#c26b8f', '#b08968', '#e0b994'];
+/* Reposição das estatísticas (pedido do Miguel, 15/12/2026): cada perfil, ao ser aberto pela primeira vez depois desta data, fica com
+   ouvidas, tempo, recentes, artistas ouvidos e pontos do quiz a zero. Gostos e playlists NÃO se mexem. Para repor outra vez, mudar a data. */
+const STATS_RESET = '2026-12-15';
 function normPerfil(p) {
   p.likes ||= []; p.playlists ||= []; p.plays ||= {}; p.seg ||= 0; p.recentes ||= []; p.artSeg ||= {};
   p.quiz ||= {}; p.quiz.melhor ||= 0; p.quiz.jogos ||= 0; p.quiz.dias ||= {};
+  if (p.statsReset !== STATS_RESET) { p.plays = {}; p.seg = 0; p.recentes = []; p.artSeg = {}; p.quiz = { melhor: 0, jogos: 0, dias: {} }; p.statsReset = STATS_RESET; }
   return p;
 }
 async function carregarPerfis() {
@@ -1662,7 +1666,7 @@ async function semearPerfis() {
     let p = null;
     try { p = await DB.get('perfis', uid); } catch { /* sem rede */ }
     if (!p) p = ls.get('sintonia_eu_copia', null);
-    if (p && p._id === uid) { EU = normPerfil(p); await rota(); }
+    if (p && p._id === uid) { const antes = p.statsReset; EU = normPerfil(p); if (antes !== STATS_RESET) guardarEu(true); await rota(); }
   }
   if (!EU) { desenharLado(); mostrarEntrada(); }
   setInterval(() => { if (EU) ls.set('sintonia_eu_copia', EU); }, 15000);

@@ -73,3 +73,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
   corre **uma vez por aparelho** (`sintonia_semente_v1`): cria o perfil se não existir (ou acrescenta as playlists que faltarem a um perfil chamado "Clara") e nunca repõe as que a pessoa apagou (`perfil.semeado`). Custa ~3 leituras e 1 gravação por aparelho.
 - Cada playlist tem `musicas` (ids que já estão no site) e `faltam` (`{t, a}`: ainda sem MP3). A página da playlist mostra "Ainda por adicionar" e, quando o MP3 entra no catálogo (mesmo título e artista), a música passa sozinha para a lista de cima.
 - O workflow copia `perfis-iniciais.json` para o site.
+
+## Reposição das estatísticas (pedido do Miguel, 15/12/2026)
+- `STATS_RESET` (app.js, antes de `normPerfil`): cada perfil, ao ser aberto pela 1.ª vez depois dessa data, fica com ouvidas, tempo, recentes, artistas ouvidos e pontos do quiz a zero (`perfil.statsReset`). Gostos e playlists não se mexem. Para repor outra vez, mudar a data.
+- As regras do Firestore do projeto `meualbum-ace50` têm de ter a regra `match /{colecao}/{doc=**} { allow read, write: if colecao.matches('sintonia_.*'); }` (feita pelo Miguel na consola a 15/12/2026). Sem ela dá 403 e o site fica em modo "só neste aparelho".
