@@ -34,6 +34,9 @@ jobs:
           mkdir -p _site
           cp -r index.html app.js estilo.css config.js musicas.json perfis-iniciais.json manifest.webmanifest icone.svg icone-180.png icone-512.png musicas capas _site/
           touch _site/.nojekyll
+          # versão nos ficheiros: o navegador deixa de mostrar uma versão antiga do site depois de cada publicação
+          V=${GITHUB_SHA::7}
+          sed -i "s#href=\"estilo.css\"#href=\"estilo.css?v=$V\"#; s#src=\"app.js\"#src=\"app.js?v=$V\"#; s#src=\"config.js\"#src=\"config.js?v=$V\"#" _site/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

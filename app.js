@@ -454,7 +454,6 @@ function fundoLoop(t) {
 }
 
 /* ---- camada de desenho do fundo: um brilho que respira com os graves e uma onda suave a cada batida ---- */
-const FV = { cv: null, x: null, W: 0, H: 0, rings: [] };
 /* Fundo líquido (ecrã inteiro): um campo que se deforma devagar, pintado com as cores da capa, cada uma com a sua
    proporção (uma capa 60 % laranja e 40 % azul dá um fundo 60 % laranja e 40 % azul). Desenhado numa imagem pequena
    (160×90) que o CSS estica e desfoca. Os graves/batidas só aumentam a ondulação e a velocidade, suavemente. */
@@ -527,15 +526,18 @@ function fundoDesenhar(dt, toca, bate) {
   LQ.t += dd * (.22 + en * .55 + LQ.imp * .3);
   lqPaleta(dd);
   const W = LQ.W, H = LQ.H, asp = W / H, t = LQ.t, amp = .32 + g * .07 + LQ.imp * .06, d = LQ.img.data, L = LQ.lut;
+  if (!LQ.sig) { LQ.sig = new Uint8Array(1024); for (let i = 0; i < 1024; i++) LQ.sig[i] = Math.min(255, 256 / (1 + Math.exp(-1.39 * ((i / 1023) * 8 - 4)))); LQ.lx = new Float32Array(H); LQ.ly = new Float32Array(W); }
+  const LX = LQ.lx, LY = LQ.ly; // partes que só dependem da linha ou da coluna: calculadas uma vez
+  for (let py = 0; py < H; py++) { const y = py / H; LX[py] = amp * Math.sin(y * 2.3 + t * .31 + 1.3) + amp * .45 * Math.sin(y * 4.6 - t * .23); }
+  for (let px = 0; px < W; px++) { const x = px / W * asp; LY[px] = x + amp * Math.sin(x * 1.9 - t * .27 + .6) + amp * .45 * Math.sin(x * 4.2 + t * .19); }
+  const SG = LQ.sig, t1 = t * .2, t2 = t * .17, t3 = t * .13;
   for (let py = 0, p = 0; py < H; py++) {
     const y = py / H;
     for (let px = 0; px < W; px++, p += 4) {
-      const x = px / W * asp;
-      const wx = x + amp * Math.sin(y * 2.3 + t * .31 + 1.3) + amp * .45 * Math.sin(y * 4.6 - t * .23);
-      const wy = y + amp * Math.sin(x * 1.9 - t * .27 + .6) + amp * .45 * Math.sin(x * 4.2 + t * .19);
-      const s = Math.sin(wx * 2.7 + wy * 1.8 + t * .2) + Math.sin(wy * 3.2 - wx * 1.4 - t * .17) + Math.sin((wx + wy) * 1.9 + t * .13);
-      let i = (256 / (1 + Math.exp(-1.39 * s))) | 0; if (i > 255) i = 255; // converte para 0..1 repartido por igual, para as proporções das cores serem fiéis
-      d[p] = L[i * 3]; d[p + 1] = L[i * 3 + 1]; d[p + 2] = L[i * 3 + 2]; d[p + 3] = 255;
+      const wx = px / W * asp + LX[py], wy = y + LY[px] - px / W * asp;
+      const s = Math.sin(wx * 2.7 + wy * 1.8 + t1) + Math.sin(wy * 3.2 - wx * 1.4 - t2) + Math.sin((wx + wy) * 1.9 + t3);
+      let i = ((s + 4) * 127.875) | 0; i = SG[i < 0 ? 0 : i > 1023 ? 1023 : i] * 3; // converte para 0..1 repartido por igual: as proporções das cores ficam fiéis
+      d[p] = L[i]; d[p + 1] = L[i + 1]; d[p + 2] = L[i + 2]; d[p + 3] = 255;
     }
   }
   LQ.x.putImageData(LQ.img, 0, 0);
