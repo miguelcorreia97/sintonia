@@ -1342,13 +1342,16 @@ const TEMAS = {
   sol: 'samba-de-verao pe-na-areia sol-do-meu-amanhecer garota-de-ipanema mas-que-nada sorri-sou-rei como-tudo-deve-ser meu-talisma casinha-de-sape magnolia que-nem-mare o-que-e-o-que-e tenha-fe bom-dia-boa-tarde-boa-noite oba-la-vem-ela sera-que-e-amor meu-lugar deixa-acontecer balanca-pema',
 };
 for (const k in TEMAS) TEMAS[k] = new Set(TEMAS[k].split(/\s+/));
+/* NIVEL: quão animada é cada música, escolhido à mão (1 = muito calma, 2 = suave, 3 = média, 4 = animada, 5 = para dançar sem parar).
+   Manda nas playlists; a energia medida só desempata. Música nova sem nível entra como 3. */
+const NIVEL = Object.fromEntries('enamorado:2 samba-de-verao:2 preciso-dizer-que-te-amo:1 preciso-me-encontrar:2 magnolia:2 menina-mulher-da-pele-preta:4 azul:1 meu-bem-querer:2 garota-de-ipanema:2 is-it-a-crime:1 oba-la-vem-ela:4 onde-anda-voce:2 eres-tu:1 cigana:3 tiempos-de-amar:3 trem-das-onze:3 bb-garupa-de-moto-amarela:2 nem-um-dia:3 bom-dia-boa-tarde-boa-noite:4 deixa-tudo-como-ta:3 o-descobridor-dos-sete-mares:3 o-que-e-o-que-e:3 oceano:2 anjo-azul:4 vive:2 pe-na-areia:4 se:2 sera-que-e-amor:4 samurai:3 voce-me-vira-a-cabeca:4 amante-amado:3 cabide:3 um-amor-puro:2 tenha-fe:4 eu-te-devoro:4 que-nem-mare:2 a-beleza-e-voce-menina:3 balanca-pema:5 sinais-de-fogo:3 roda-viva:3 apesar-de-voce:3 chove-chuva:3 deixa-acontecer:4 meu-lugar:4 carolina-carol-bela:4 construcao:3 eu-sei-que-vou-te-amar:2 flor-do-medo:2 quem-me-dera:2 taj-mahal:5 cotidiano:3 bebete-vaobora:5 essa-moca-ta-diferente:3 falador-passa-mal:5 carolina:3 no-hace-falta-version-acustica:2 sol-do-meu-amanhecer:3 me-chamando-de-paixao:4 o-telefone-tocou-novamente:4 como-tudo-deve-ser:3 amor:2 take-it-easy-my-brother-charles:5 sorri-sou-rei:3 casinha-de-sape:3 mas-que-nada:5 lembrei-de-nos:4 meu-talisma:4'.split(/\s+/).map(x => { const [k, v] = x.split(':'); return [k, +v]; }));
 const HUMORES = [
   { k: 'hoje', nome: 'Para hoje', i: 'hoje', desc: 'Uma mistura nova todos os dias, escolhida ao acaso na biblioteca.' },
-  { k: 'danca', nome: 'Para dançar', i: 'raio', desc: 'Só músicas animadas e mexidas: as de mais energia e ritmo.', min: .5, f: (t, s) => .5 * s.e + (t.danca ? .5 : 0) - (t.triste ? .35 : 0) - (s.e < .35 ? .3 : 0) },
-  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', desc: 'Letras de saudade, amor perdido e melancolia, com som mais calmo.', min: .5, f: (t, s) => (t.triste ? .6 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .2 : 0) },
-  { k: 'amor', nome: 'Românticas', i: 'cor', desc: 'Canções de amor, das mais suaves às mais apaixonadas.', min: .5, f: (t, s) => (t.amor ? .5 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .15 : 0) },
-  { k: 'calma', nome: 'Calma', i: 'lua', desc: 'As mais tranquilas da biblioteca, para relaxar.', min: .45, f: (t, s) => .7 * (1 - s.e) + .15 * (1 - s.h) - (t.danca ? .3 : 0) },
-  { k: 'sol', nome: 'Sol e verão', i: 'sol', desc: 'Músicas luminosas, de praia, sol e boa disposição.', min: .5, f: (t, s) => (t.sol ? .5 : 0) + .2 * s.h + .3 * s.e },
+  { k: 'danca', nome: 'Para dançar', i: 'raio', desc: 'Só músicas animadas e para mexer: nível 4 e 5 de energia.', min: 0, f: (t, s) => t.n >= 4 ? t.n * .2 + .3 * s.e : -1 },
+  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', desc: 'Letras de saudade, amor perdido e melancolia, sem músicas agitadas.', min: 0, f: (t, s) => t.triste && t.n <= 3 ? .5 + (3 - t.n) * .15 + .2 * (1 - s.e) : -1 },
+  { k: 'amor', nome: 'Românticas', i: 'cor', desc: 'Canções de amor, das mais suaves às mais apaixonadas.', min: 0, f: (t, s) => t.amor && t.n <= 3 ? .5 + (3 - t.n) * .12 + .2 * (1 - s.e) : -1 },
+  { k: 'calma', nome: 'Calma', i: 'lua', desc: 'Só as mais tranquilas e suaves, nenhuma agitada.', min: 0, f: (t, s) => t.n <= 2 ? (3 - t.n) * .25 + .3 * (1 - s.e) : -1 },
+  { k: 'sol', nome: 'Sol e verão', i: 'sol', desc: 'Músicas luminosas, de praia, sol e boa disposição.', min: 0, f: (t, s) => t.sol && t.n >= 2 ? .3 + .1 * t.n + .3 * s.h : -1 },
 ];
 const HUM = { k: 'hoje', hoje: [] };
 function humorIds(k, n = 16) {
@@ -1356,7 +1359,7 @@ function humorIds(k, n = 16) {
   if (!SOM) somPreparar();
   const h = HUMORES.find(x => x.k === k); if (!h) return [];
   return MUS.map(m => {
-    const s = SOM[m.id] || { e: .5, h: .5 }, t = { danca: TEMAS.danca.has(m.id), triste: TEMAS.triste.has(m.id), amor: TEMAS.amor.has(m.id), sol: TEMAS.sol.has(m.id) };
+    const s = SOM[m.id] || { e: .5, h: .5 }, t = { n: NIVEL[m.id] || 3, danca: TEMAS.danca.has(m.id), triste: TEMAS.triste.has(m.id), amor: TEMAS.amor.has(m.id), sol: TEMAS.sol.has(m.id) };
     return [m.id, h.f(t, s)];
   }).filter(x => x[1] >= h.min).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
 }
