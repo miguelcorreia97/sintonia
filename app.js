@@ -1490,7 +1490,59 @@ ROTAS.pedidos.depois = () => {
     catch { return toast('Não consegui enviar o pedido. Tenta outra vez.'); }
     toast('Pedido enviado!'); rota();
   });
+  pedidosSugestoes();
 };
+/* Sugestões enquanto se escreve: primeiro o que já temos no site, depois músicas de uma base pública (MusicBrainz), que aceita
+   começos de palavras. Cada campo filtra pelas letras com que começa (nome, artista ou álbum). Não usa o Firestore. */
+function pedidosSugestoes() {
+  const F = { t: $('#ped-titulo'), a: $('#ped-artista'), n: $('#ped-nota') };
+  const form = $('#ped-form'); if (!form || !F.t) return;
+  const box = document.createElement('div'); box.id = 'ped-sug'; box.className = 'ped-sug'; box.hidden = true; form.after(box);
+  const cache = new Map(); let lista = [], seq = 0, tm = null;
+  const palavras = v => norm(v).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+  const comeca = (txt, v) => { const q = palavras(v); if (!q.length) return true; const t = palavras(txt); return q.every((w, i) => i < q.length - 1 ? t.includes(w) : t.some(x => x.startsWith(w))); };
+  const valores = () => ({ t: F.t.value.trim(), a: F.a.value.trim(), n: /^https?:/i.test(F.n.value.trim()) ? '' : F.n.value.trim() });
+  const clausula = (campo, v) => { const q = palavras(v); return q.length ? `${campo}:(${q.map((w, i) => i === q.length - 1 ? w + '*' : w).join(' AND ')})` : ''; };
+  async function buscar(v) {
+    const q = [clausula('recording', v.t), clausula('artist', v.a), clausula('release', v.n)].filter(Boolean).join(' AND ');
+    if (cache.has(q)) return cache.get(q);
+    const r = await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=30&query=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), vistos = new Set(), out = [];
+    for (const x of j.recordings || []) {
+      const art = (x['artist-credit'] || []).map(c => (c.name || '') + (c.joinphrase || '')).join('').trim(), alb = (x.releases || [])[0]?.title || '';
+      const k = norm(x.title) + '|' + norm(art); if (vistos.has(k)) continue; vistos.add(k);
+      if (comeca(x.title, v.t) && comeca(art, v.a) && (!v.n || comeca(alb, v.n) || (x.releases || []).some(rl => comeca(rl.title, v.n)))) out.push({ t: x.title, a: art, al: alb });
+    }
+    cache.set(q, out); return out;
+  }
+  function desenhar(daCasa, deFora, carregando) {
+    lista = [...daCasa.map(m => ({ casa: m.id, t: m.t, a: m.a, al: m.al || '' })), ...deFora];
+    if (!lista.length && !carregando) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = lista.slice(0, 9).map((s, i) => `<button type="button" class="sug" data-i="${i}">${ic(s.casa ? 'visto' : 'pedido')}<span class="info"><b>${esc(s.t)}</b><small>${esc([s.a, s.al].filter(Boolean).join(' · '))}</small></span>${s.casa ? '<span class="sug-tag">já no site · ouvir</span>' : ''}</button>`).join('')
+      + (carregando ? '<div class="sug-n">A procurar mais…</div>' : '');
+  }
+  function atualizar() {
+    const v = valores(), n = ++seq;
+    if (!(v.t || v.a || v.n) || (v.t + v.a + v.n).length < 2) { box.hidden = true; return; }
+    const casa = MUS.filter(m => (!v.t || comeca(m.t, v.t)) && (!v.a || comeca(m.a, v.a)) && (!v.n || comeca(m.al || '', v.n))).slice(0, 3);
+    desenhar(casa, [], true);
+    clearTimeout(tm);
+    tm = setTimeout(async () => {
+      try { const fora = (await buscar(v)).filter(s => !casa.some(m => norm(m.t) === norm(s.t) && norm(m.a).includes(norm(s.a.split(/[,&]/)[0].trim())))); if (n === seq) desenhar(casa, fora.slice(0, 8), false); }
+      catch { if (n === seq) desenhar(casa, [], false); }
+    }, 550);
+  }
+  for (const k in F) F[k].addEventListener('input', atualizar);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('.sug'); if (!b) return; const s = lista[+b.dataset.i]; if (!s) return;
+    if (s.casa) { box.hidden = true; return tocarLista([s.casa], 0, 'Pedido'); }
+    F.t.value = s.t; F.a.value = s.a; if (s.al && !/^https?:/i.test(F.n.value)) F.n.value = s.al;
+    box.hidden = true; F.t.focus();
+  });
+  document.addEventListener('click', e => { if (!box.isConnected) return; if (!e.target.closest('#ped-form, #ped-sug')) box.hidden = true; });
+}
 
 /* ---------- wrapped ---------- */
 let HIST = { i: 0, slides: [], t0: 0, raf: null, pausa: false, decorrido: 0 };

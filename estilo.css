@@ -618,3 +618,13 @@ body.tocando #ambiente b:nth-of-type(3) { animation-duration: 15s; }
 #ambiente b:nth-of-type(3) { scale: calc(1 + var(--a) * .5); translate: calc(var(--a) * 9vw) calc(var(--a) * -7vh); }
 #ambiente i { scale: calc(1.02 + var(--g) * .04 + var(--b) * .06); }
 @media (prefers-reduced-motion: reduce) { #ambiente canvas { display: none; } #ambiente b { translate: none; } }
+
+/* ---------- sugestões ao escrever um pedido ---------- */
+.ped-sug { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; max-width: 760px; background: var(--vidro, rgba(255,255,255,.08)); border: 1px solid var(--borda, rgba(255,255,255,.16)); border-radius: 22px; padding: 8px; -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--brilho); }
+.ped-sug[hidden] { display: none; }
+.sug { display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 0; color: inherit; font: inherit; padding: 9px 12px; border-radius: 16px; cursor: pointer; }
+.sug:hover, .sug:focus-visible { background: rgba(255,255,255,.1); outline: none; }
+.sug .ic { width: 18px; height: 18px; flex: none; opacity: .7; }
+.sug .info { flex: 1; min-width: 0; } .sug b { display: block; font-weight: 600; } .sug small { display: block; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sug-tag { font-size: 11.5px; padding: 3px 10px; border-radius: 99px; background: rgba(246,237,224,.16); flex: none; }
+.sug-n { font-size: 12px; color: var(--txt2); padding: 4px 12px; }
