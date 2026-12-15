@@ -201,7 +201,8 @@ function corDe(m) {
     img.src = capa(m);
   });
 }
-const aplicarCor = c => document.documentElement.style.setProperty('--cor', c.join(' '));
+let COR = [232, 131, 58];
+const aplicarCor = c => { COR = c; document.documentElement.style.setProperty('--cor', c.join(' ')); };
 // fundo vivo: a capa da música que toca, muito desfocada, com troca suave entre duas camadas
 let ambN = 0;
 function aplicarAmbiente(m) {
@@ -435,11 +436,68 @@ function fundoLoop(t) {
   AMB.g = suave(AMB.g, ng); AMB.m = suave(AMB.m, nm); AMB.a = suave(AMB.a, na);
   // batida: o grave salta acima da média recente
   AMB.mediaG += (g - AMB.mediaG) * Math.min(1, dt * 2.5);
-  if (toca && g > AMB.mediaG * 1.3 + .05 && g > AMB.pg * .45 && t - AMB.ultB > 230) { AMB.b = 1; AMB.ultB = t; }
+  let bate = false;
+  if (toca && g > AMB.mediaG * 1.3 + .05 && g > AMB.pg * .45 && t - AMB.ultB > 230) { AMB.b = 1; AMB.ultB = t; bate = true; }
   AMB.b = Math.max(0, AMB.b - dt * 5);
   const st = amb.style;
   st.setProperty('--g', AMB.g.toFixed(3)); st.setProperty('--m', AMB.m.toFixed(3)); st.setProperty('--a', AMB.a.toFixed(3)); st.setProperty('--b', AMB.b.toFixed(3));
-  if (toca || AMB.g + AMB.m + AMB.a + AMB.b > .01) fundoRAF = requestAnimationFrame(fundoLoop);
+  fundoDesenhar(dt, toca, bate, t);
+  if (toca || AMB.g + AMB.m + AMB.a + AMB.b > .01 || FV.rings.length) fundoRAF = requestAnimationFrame(fundoLoop);
+}
+
+/* ---- camada de desenho do fundo: ondas a cada batida, partículas e montanhas do espectro ---- */
+const FV = { cv: null, x: null, W: 0, H: 0, rings: [], parts: [], bands: new Float32Array(56), ang: 0 };
+function fundoDesenhar(dt, toca, bate, t) {
+  const amb = $('#ambiente'); if (!amb) return;
+  if (!FV.cv) { FV.cv = amb.querySelector('canvas'); if (!FV.cv) return; FV.x = FV.cv.getContext('2d'); }
+  const esc = innerWidth < 820 ? .4 : .5, W = Math.round(innerWidth * esc), H = Math.round(innerHeight * esc);
+  if (FV.W !== W || FV.H !== H) { FV.W = FV.cv.width = W; FV.H = FV.cv.height = H; FV.parts = []; }
+  const x = FV.x, [r, g, b] = COR, cor = (a, dh = 0) => `rgba(${Math.min(255, r + 40 + dh)},${Math.min(255, g + 30)},${Math.min(255, b + 40 - dh)},${a})`;
+  x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+  // espectro em 56 faixas (graves à esquerda), suavizado: sobe depressa e desce devagar
+  const NB = FV.bands.length;
+  for (let i = 0; i < NB; i++) {
+    let v = 0;
+    if (toca && anFundo) v = (fFundo[Math.floor(Math.pow(i / NB, 1.7) * 210) + 1] + fFundo[Math.floor(Math.pow(i / NB, 1.7) * 210) + 2]) / 510;
+    else if (toca) { const p = i / NB, base = p < .2 ? AMB.g : p < .6 ? AMB.m : AMB.a; v = base * (.6 + .4 * Math.sin(i * 1.9 + t / 170)) * .9; }
+    v = Math.pow(v, 1.5) * 1.35;
+    FV.bands[i] += (v - FV.bands[i]) * (v > FV.bands[i] ? .75 : Math.min(1, dt * 7));
+  }
+  // 1) blob central que respira com os graves
+  const bx = W * .62, by = H * .5, br = H * (.28 + AMB.g * .5 + AMB.b * .14);
+  const gr = x.createRadialGradient(bx, by, 0, bx, by, br); gr.addColorStop(0, cor(.12 + AMB.g * .3 + AMB.b * .18)); gr.addColorStop(1, cor(0));
+  x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  // 2) ondas que saem a cada batida
+  if (bate) { FV.rings.push({ x: W * (.25 + Math.random() * .6), y: H * (.25 + Math.random() * .5), r: 6, a: .38 + AMB.g * .22, w: 1.2 + AMB.g * 3 }); if (FV.rings.length > 7) FV.rings.shift(); }
+  for (let k = FV.rings.length - 1; k >= 0; k--) {
+    const o = FV.rings[k]; o.r += (H * .75 + AMB.g * H * .4) * dt; o.a -= dt * .65;
+    if (o.a <= 0) { FV.rings.splice(k, 1); continue; }
+    x.strokeStyle = cor(o.a, 30); x.lineWidth = o.w; x.beginPath(); x.arc(o.x, o.y, o.r, 0, 6.2832); x.stroke();
+    x.strokeStyle = cor(o.a * .35, -30); x.lineWidth = o.w * .5; x.beginPath(); x.arc(o.x, o.y, o.r * .72, 0, 6.2832); x.stroke();
+  }
+  // 3) partículas que sobem; os médios e agudos aceleram-nas e cada batida dá-lhes um clarão
+  const N = innerWidth < 820 ? 32 : 64;
+  while (FV.parts.length < N) FV.parts.push({ x: Math.random() * W, y: Math.random() * H, v: .2 + Math.random() * .8, r: 1 + Math.random() * 2.6, f: Math.random() * 6.28 });
+  FV.ang += dt * (.4 + AMB.m * 2);
+  for (const p of FV.parts) {
+    p.y -= p.v * H * dt * (.03 + (toca ? AMB.m * .22 + AMB.a * .18 : 0) + AMB.b * .25);
+    p.x += Math.sin(FV.ang + p.f) * W * dt * .012 * (1 + AMB.a * 3);
+    if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+    const rr = p.r * (1 + AMB.b * 1.6 + AMB.a * .8), al = (toca ? .22 : .08) + AMB.a * .35 + AMB.b * .3;
+    x.fillStyle = cor(Math.min(.8, al), p.f * 6 - 18); x.beginPath(); x.arc(p.x, p.y, rr, 0, 6.2832); x.fill();
+  }
+  // 4) montanhas do espectro na base (duas camadas), graves à esquerda
+  for (let k = 0; k < 2; k++) {
+    x.beginPath(); x.moveTo(0, H);
+    for (let i = 0; i < NB; i++) {
+      const px = i / (NB - 1) * W, py = H - FV.bands[i] * H * (.34 - k * .1) - H * .02 - Math.sin(i * .5 + t / 900 + k) * H * .006;
+      x.lineTo(px, py);
+    }
+    x.lineTo(W, H); x.closePath();
+    const lg = x.createLinearGradient(0, H * .55, 0, H); lg.addColorStop(0, cor(.3 - k * .1, k * 40)); lg.addColorStop(1, cor(0));
+    x.fillStyle = lg; x.fill();
+    if (k === 0) { x.strokeStyle = cor(.55); x.lineWidth = 1.5; x.stroke(); }
+  }
 }
 const fundoIniciar = () => { if (!fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
 document.addEventListener('visibilitychange', fundoIniciar);

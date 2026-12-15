@@ -610,3 +610,11 @@ body.tocando #ambiente b:nth-of-type(3) { animation-duration: 15s; }
 #ambiente i { scale: calc(1 + var(--g) * .02 + var(--b) * .035); }
 #ambiente::before { opacity: calc(.72 + var(--g) * .22 + var(--b) * .2); }
 @media (prefers-reduced-motion: reduce) { #ambiente b, #ambiente i { scale: 1; } #ambiente::before { opacity: 1; } }
+
+/* ---------- fundo mais dinâmico: camada de desenho + luzes que também se deslocam com a música ---------- */
+#ambiente canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; mix-blend-mode: screen; }
+#ambiente b:nth-of-type(1) { scale: calc(1 + var(--g) * .55 + var(--b) * .2); translate: calc(var(--g) * 7vw) calc(var(--b) * -4vh); }
+#ambiente b:nth-of-type(2) { scale: calc(1 + var(--m) * .45); translate: calc(var(--m) * -8vw) calc(var(--m) * 6vh); }
+#ambiente b:nth-of-type(3) { scale: calc(1 + var(--a) * .5); translate: calc(var(--a) * 9vw) calc(var(--a) * -7vh); }
+#ambiente i { scale: calc(1.02 + var(--g) * .04 + var(--b) * .06); }
+@media (prefers-reduced-motion: reduce) { #ambiente canvas { display: none; } #ambiente b { translate: none; } }
