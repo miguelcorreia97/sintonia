@@ -1217,13 +1217,15 @@ function agoraLinhas() {
   const L = LETRA.linhas, i = letraAtual(), at = Math.max(i, 0);
   return [-1, 0, 1, 2].map(d => { const k = at + d; if (k < 0 || k >= L.length) return '<p class="d">&nbsp;</p>'; return `<p class="${k === i ? 'on' : k < i ? 'p' : 'd'}">${esc(L[k].x) || '♪'}</p>`; }).join('');
 }
+let AG_LETRA = ls.get('sintonia_ag_letra', false);
 function agoraHtml(m) {
   const t = !audio.paused;
-  return `<div class="agora" data-k="${esc(m.id)}${t ? 1 : 0}">    <div class="ag-corpo"><button class="ag-capa" data-a="abrirNP" aria-label="Abrir o ecrã A tocar"><img src="${capa(m)}" alt=""></button>
+  return `<div class="agora" data-k="${esc(m.id)}${t ? 1 : 0}${AG_LETRA ? 1 : 0}">    <div class="ag-corpo"><button class="ag-capa" data-a="abrirNP" aria-label="Abrir o ecrã A tocar"><img src="${capa(m)}" alt=""></button>
     <div class="ag-dir"><div class="ag-t"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>
-    <div class="ag-meio"><div class="ag-letra" id="ag-letra">${agoraLinhas()}</div>
+    <div class="ag-meio ${AG_LETRA ? '' : 'sem'}">${AG_LETRA ? `<div class="ag-letra" id="ag-letra">${agoraLinhas()}</div>` : ''}
     <div class="ag-bt"><button class="btn-i" data-a="ant" aria-label="Anterior">${ic('ant')}</button><button class="btn-play" data-a="play" aria-label="Tocar ou pausar">${ic(t ? 'pausa' : 'play')}</button><button class="btn-i" data-a="seg" aria-label="Seguinte">${ic('seg')}</button>
-      <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${esc(m.id)}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div></div></div></div></div>`;
+      <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${esc(m.id)}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button>
+      <button class="btn-s peq ag-mostrar" data-a="agLetra">${ic('letra')} ${AG_LETRA ? 'Esconder letra' : 'Mostrar letra'}</button></div></div></div></div>`;
 }
 function agoraAtualizar() {
   const el = document.getElementById('ag-letra'); if (!el) return;
@@ -1233,7 +1235,7 @@ function agoraRedesenhar() {
   const m = atual(); if (ROTA.nome !== 'inicio' || !m) return;
   const w = $('.agora');
   if (!w) { if ($('.flow-w')) rota(); return; }
-  if (w.dataset.k === m.id + (audio.paused ? 0 : 1)) return;
+  if (w.dataset.k === m.id + (audio.paused ? 0 : 1) + (AG_LETRA ? 1 : 0)) return;
   w.outerHTML = agoraHtml(m);
 }
 
@@ -1825,6 +1827,8 @@ const A = {
   editarPerfil: () => mostrarEntrada(true),
   mudarPessoa: async () => { if (SALA.code) await sairSala(true); audio.pause(); ls.set('sintonia_uid', null); EU = null; mostrarEntrada(); },
 };
+/* ação do Início: mostrar ou esconder a letra */
+A.agLetra = () => { AG_LETRA = !AG_LETRA; ls.set('sintonia_ag_letra', AG_LETRA); const w = $('.agora'), m = atual(); if (w && m) w.outerHTML = agoraHtml(m); };
 /* ações da aba Amigos */
 Object.assign(A, {
   plMenu: el => menuPlaylistAmiga(el.dataset.pid),

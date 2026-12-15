@@ -754,3 +754,9 @@ html.leve .ag-corpo { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ag-meio .ag-letra { flex: 1; margin-top: 0; width: auto; min-width: 0; }
 .ag-meio .ag-bt { flex-direction: column; margin-top: 0; gap: 10px; flex: none; }
 @media (max-width: 700px) { .ag-meio { flex-direction: column; } .ag-meio .ag-bt { flex-direction: row; margin-top: 10px; } }
+
+/* letra escondida por defeito: controlos em linha ao lado do botão */
+.ag-meio.sem { margin-top: 20px; }
+.ag-meio.sem .ag-bt { flex-direction: row; flex-wrap: wrap; }
+.ag-mostrar { margin-left: 6px; } .ag-mostrar .ic { width: 16px; height: 16px; margin-right: 4px; }
+@media (max-width: 700px) { .ag-meio.sem .ag-bt { justify-content: center; } }
