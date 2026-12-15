@@ -59,6 +59,14 @@ const PATHS = {
   lixo: ['M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13'],
   pedido: ['M9 18V6l10-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z'],
   visto: ['M5 12.5l4.5 4.5L19 7.5'],
+  brilho: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z'],
+  fones: ['M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5zM20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z'],
+  alvo: ['M20 12a8 8 0 1 1-8-8M16 12a4 4 0 1 1-4-4M12 12l7-7M15 4.5V9h4.5'],
+  gota: ['M12 3.5c3.5 4.2 6 7.2 6 10.3a6 6 0 0 1-12 0c0-3.1 2.5-6.1 6-10.3z'],
+  lua: ['M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'],
+  sol: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6'],
+  raio: ['M13 3L5 13.5h5.5L9.5 21 19 10h-6z'],
+  hoje: ['M4 7h16v13H4zM4 11h16M8 4v4M16 4v4'],
 };
 const ic = (n, cls = '') => { const [d, f] = PATHS[n] || PATHS.pontos; return `<svg class="ic ${f ? 'f' : ''} ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; };
 
@@ -1324,6 +1332,37 @@ function somPreparar() {
     SOM[m.id] = { e: .6 * n('r', a.r) + .4 * n('x', a.x), h: n('h', a.h), t: ((oit - Math.log2(70)) % 1 + 1) % 1 };
   }
 }
+/* Playlists inteligentes (Para ouvir hoje): usam a energia, o brilho e o ritmo medidos em cada música (SOM)
+   e os temas de cada uma (TEMAS: danca, triste, amor, sol), escolhidos à mão a partir das letras e do estilo. */
+const TEMAS = {
+  danca: 'mas-que-nada taj-mahal bebete-vaobora take-it-easy-my-brother-charles balanca-pema oba-la-vem-ela cigana falador-passa-mal deixa-acontecer meu-lugar sera-que-e-amor pe-na-areia sorri-sou-rei eu-te-devoro voce-me-vira-a-cabeca sinais-de-fogo meu-talisma o-descobridor-dos-sete-mares anjo-azul carolina-carol-bela amante-amado menina-mulher-da-pele-preta tenha-fe bom-dia-boa-tarde-boa-noite o-telefone-tocou-novamente me-chamando-de-paixao lembrei-de-nos cabide casinha-de-sape',
+  triste: 'preciso-me-encontrar construcao cotidiano roda-viva onde-anda-voce flor-do-medo nem-um-dia oceano quem-me-dera is-it-a-crime no-hace-falta-version-acustica preciso-dizer-que-te-amo trem-das-onze chove-chuva se eres-tu vive azul eu-sei-que-vou-te-amar que-nem-mare',
+  amor: 'enamorado preciso-dizer-que-te-amo meu-bem-querer eu-sei-que-vou-te-amar um-amor-puro azul eres-tu tiempos-de-amar amor samurai carolina bb-garupa-de-moto-amarela deixa-tudo-como-ta amante-amado nem-um-dia oceano se a-beleza-e-voce-menina garota-de-ipanema magnolia essa-moca-ta-diferente me-chamando-de-paixao voce-me-vira-a-cabeca eu-te-devoro cigana',
+  sol: 'samba-de-verao pe-na-areia sol-do-meu-amanhecer garota-de-ipanema mas-que-nada sorri-sou-rei como-tudo-deve-ser meu-talisma casinha-de-sape magnolia que-nem-mare o-que-e-o-que-e tenha-fe bom-dia-boa-tarde-boa-noite oba-la-vem-ela sera-que-e-amor meu-lugar deixa-acontecer balanca-pema',
+};
+for (const k in TEMAS) TEMAS[k] = new Set(TEMAS[k].split(/\s+/));
+const HUMORES = [
+  { k: 'hoje', nome: 'Para hoje', i: 'hoje' },
+  { k: 'danca', nome: 'Para dançar', i: 'raio', min: .5, f: (t, s) => .5 * s.e + (t.danca ? .5 : 0) - (t.triste ? .35 : 0) - (s.e < .35 ? .3 : 0) },
+  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', min: .5, f: (t, s) => (t.triste ? .6 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .2 : 0) },
+  { k: 'amor', nome: 'Românticas', i: 'cor', min: .5, f: (t, s) => (t.amor ? .5 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .15 : 0) },
+  { k: 'calma', nome: 'Calma', i: 'lua', min: .45, f: (t, s) => .7 * (1 - s.e) + .15 * (1 - s.h) - (t.danca ? .3 : 0) },
+  { k: 'sol', nome: 'Sol e verão', i: 'sol', min: .5, f: (t, s) => (t.sol ? .5 : 0) + .2 * s.h + .3 * s.e },
+];
+const HUM = { k: 'hoje', hoje: [] };
+function humorIds(k, n = 16) {
+  if (k === 'hoje') return HUM.hoje;
+  if (!SOM) somPreparar();
+  const h = HUMORES.find(x => x.k === k); if (!h) return [];
+  return MUS.map(m => {
+    const s = SOM[m.id] || { e: .5, h: .5 }, t = { danca: TEMAS.danca.has(m.id), triste: TEMAS.triste.has(m.id), amor: TEMAS.amor.has(m.id), sol: TEMAS.sol.has(m.id) };
+    return [m.id, h.f(t, s)];
+  }).filter(x => x[1] >= h.min).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+}
+function humorHtml() {
+  const k = HUM.k, h = HUMORES.find(x => x.k === k), ids = humorIds(k), nome = k === 'hoje' ? 'Para ouvir hoje' : h.nome;
+  return { ids, html: ids.length ? carrossel(ids.map((id, i) => cartaoMusica(POR_ID[id], ids, i, nome)).join('')) : '<div class="vazio">Ainda não há músicas assim.</div>', nome };
+}
 const artistasDe = m => (m.a || '').split(/,|&| e | feat\.?| x /i).map(s => s.trim().toLowerCase()).filter(Boolean);
 function sugeridas(n = 9) {
   const hist = EU.recentes.filter(id => POR_ID[id]).slice(0, 8);
@@ -1365,6 +1404,7 @@ ROTAS.inicio = async () => {
   const recentes = EU.recentes.filter(id => POR_ID[id]);
   const top = topoGrupo(5);
   const hojeIds = baralhar(MUS.map(m => m.id), rng('hoje-' + hoje())).slice(0, 14);
+  HUM.hoje = hojeIds; if (!HUMORES.some(x => x.k === HUM.k)) HUM.k = 'hoje';
   const artistas = Object.keys(ARTISTAS).sort((a, b) => ARTISTAS[b].length - ARTISTAS[a].length || a.localeCompare(b, 'pt')).slice(0, 12);
   const albuns = Object.keys(ALBUNS);
   const jogou = EU.quiz.dias[hoje()] != null;
@@ -1380,13 +1420,15 @@ ROTAS.inicio = async () => {
   return `<div class="topo"><h1>${saudacao()}, <span class="nome-brilho">${esc(EU.nome)}</span></h1><a href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU)}</a></div>
   ${hero}
   <div class="sec"><div class="tiles">
-    ${tile('ir', 'linear-gradient(135deg,#7a3b1e,#e8833a)', '♥', 'Músicas de que gostas', 'data-h="#/gostos"')}
-    ${tile('mixGrupo', 'linear-gradient(135deg,#6b2f22,#d4a24c)', '✨', 'Mix do grupo')}
-    ${tile('ir', 'linear-gradient(135deg,#2e4a44,#5e9c8f)', '🎧', 'Ouvir juntos', 'data-h="#/amigos"')}
-    ${tile('ir', 'linear-gradient(135deg,#4b2e5c,#9a74b8)', '🎯', jogou ? `Jogos · quiz feito` : 'Jogos e quiz do dia', 'data-h="#/jogos"')}
+    ${tile('ir', 'linear-gradient(135deg,#7a3b1e,#e8833a)', ic('cor'), 'Músicas de que gostas', 'data-h="#/gostos"')}
+    ${tile('mixGrupo', 'linear-gradient(135deg,#6b2f22,#d4a24c)', ic('brilho'), 'Mix do grupo')}
+    ${tile('ir', 'linear-gradient(135deg,#2e4a44,#5e9c8f)', ic('fones'), 'Ouvir juntos', 'data-h="#/amigos"')}
+    ${tile('ir', 'linear-gradient(135deg,#4b2e5c,#9a74b8)', ic('alvo'), jogou ? `Jogos · quiz feito` : 'Jogos e quiz do dia', 'data-h="#/jogos"')}
   </div></div>
   ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
-  <div class="sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>${carrossel(hojeIds.map((id, i) => cartaoMusica(POR_ID[id], hojeIds, i, 'Para ouvir hoje')).join(''))}</div>
+  <div class="sec" id="hum-sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>
+    <div class="humores">${HUMORES.map(h => `<button class="hum ${h.k === HUM.k ? 'on' : ''}" data-a="humor" data-k="${h.k}">${ic(h.i)}<span>${h.nome}</span></button>`).join('')}</div>
+    <div id="hum-car">${humorHtml().html}</div></div>
   <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>
   ${top.length ? `<div class="sec"><h2>Mais ouvidas do grupo</h2>${listaMusicas(top.map(x => x[0]), 'Mais ouvidas do grupo', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
   ${PLAYLISTS.some(p => p.dono === EU._id) ? `<div class="sec"><h2>As tuas playlists</h2>${carrossel(PLAYLISTS.filter(p => p.dono === EU._id).slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
@@ -1920,6 +1962,13 @@ const A = {
   aleatorioTudo: () => { PL.aleatorio = true; tocarLista(MUS.map(m => m.id), Math.floor(Math.random() * MUS.length), 'Tudo em aleatório'); },
   ouvirCom: el => { const p = perfilDe(el.dataset.u); if (!p?.agora) return; if (p.agora.sala) { location.hash = '#/sala/' + p.agora.sala; return; } tocarLista([p.agora.id, ...radio(POR_ID[p.agora.id], 8)], 0, `Com ${p.nome}`); },
   tocarGostosDe: el => { const p = perfilDe(el.dataset.u); if (p) tocarLista(p.likes, 0, `Gostos de ${p.nome}`); },
+  humor: el => {
+    HUM.k = el.dataset.k; const r = humorHtml();
+    for (const b of $$('.hum')) b.classList.toggle('on', b.dataset.k === HUM.k);
+    const c = $('#hum-car'); if (c) c.innerHTML = r.html;
+    const t = $('#hum-sec h2'); if (t) t.innerHTML = `${HUM.k === 'hoje' ? 'Para ouvir hoje' : esc(r.nome)} <small>${HUM.k === 'hoje' ? `${MUS.length} músicas na biblioteca` : pl(r.ids.length)}</small>${HUM.k === 'hoje' ? '' : `<button class="btn-s peq hum-tocar" data-a="humorTocar">${ic('play')} Ouvir tudo</button>`}`;
+  },
+  humorTocar: () => { const r = humorHtml(); if (r.ids.length) tocarLista(r.ids, 0, r.nome); },
   criarSala: () => criarSala(), criarSalaRapida: () => { fecharNP(); location.hash = '#/amigos'; setTimeout(() => $('#nova-sala')?.focus(), 300); },
   entrarCodigo: () => { const c = $('#cod-sala').value.trim().toUpperCase(); if (c.length < 4) return toast('O código tem 4 letras.'); location.hash = '#/sala/' + c; },
   sairSala: () => sairSala(), partilharSala: () => partilharSala(),

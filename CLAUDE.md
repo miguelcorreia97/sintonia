@@ -113,3 +113,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - Cada pessoa grava no perfil `EU.agora = {id, ts, tocando, pos, sala}` (`marcarAgora`: ao tocar, pausar, mudar de música, saltar no tempo e de 90 s em 90 s a tocar). Gravação imediata (`guardarEu(true)`).
 - **Leituras:** só com o painel aberto E o separador visível, lê o perfil dos outros (1 leitura cada): de 10 em 10 s se alguém está a ouvir, 20 s se está em pausa, 30 s se está desligado. Painel fechado ou separador escondido = 0 leituras. Com 2 pessoas e o painel aberto 10 h por dia dá ≤ 3 600 leituras (limite grátis: 50 000). Não encurtar estes intervalos sem refazer a conta.
 - "Tocando" há mais de 4 min sem sinal conta como desligado; em pausa há mais de 30 min também.
+
+## Playlists inteligentes no Início e ícones (pedido do Miguel, 15/12/2026)
+- Sem emojis nos atalhos do Início: ícones de linha em `PATHS` (`brilho`, `fones`, `alvo`, `gota`, `lua`, `sol`, `raio`, `hoje`). Não voltar a pôr emojis na interface.
+- "Para ouvir hoje" tem botões de estado de espírito (`HUMORES`, `humorIds`, `humorHtml`, ação `A.humor`): Para hoje, Para dançar, Saudade e tristeza, Românticas, Calma, Sol e verão. Cada uma junta a energia/brilho medidos (`SOM`, de `analise.json`) com temas escolhidos à mão em `TEMAS` (danca, triste, amor, sol; ids das músicas). **Quando entram músicas novas, acrescentar os ids a `TEMAS`** (sem tema, só contam pela energia). Não gasta leituras do Firestore.
