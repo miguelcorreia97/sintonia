@@ -11,7 +11,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/a-beleza-e-voce-menina.mp3",
-  "c": null,
+  "c": "musicas/a-beleza-e-voce-menina.jpg",
   "lrc": null,
   "d": 233
  },
@@ -27,7 +27,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/amante-amado.mp3",
-  "c": "capas/amante-amado.jpg",
+  "c": "musicas/amante-amado.jpg",
   "lrc": null,
   "d": 270
  },
@@ -43,7 +43,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/amor.mp3",
-  "c": "capas/amor.jpg",
+  "c": "musicas/amor.jpg",
   "lrc": null,
   "d": 200
  },
@@ -59,7 +59,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/anjo-azul.mp3",
-  "c": "capas/anjo-azul.jpg",
+  "c": "musicas/anjo-azul.jpg",
   "lrc": null,
   "d": 168
  },
@@ -75,7 +75,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/apesar-de-voce.mp3",
-  "c": "capas/apesar-de-voce.jpg",
+  "c": "musicas/apesar-de-voce.jpg",
   "lrc": null,
   "d": 236
  },
@@ -91,7 +91,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/azul.mp3",
-  "c": "capas/azul.jpg",
+  "c": "musicas/azul.jpg",
   "lrc": null,
   "d": 224
  },
@@ -107,7 +107,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/balanca-pema.mp3",
-  "c": "capas/balanca-pema.jpg",
+  "c": "musicas/balanca-pema.jpg",
   "lrc": null,
   "d": 87
  },
@@ -123,7 +123,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/bb-garupa-de-moto-amarela.mp3",
-  "c": "capas/bb-garupa-de-moto-amarela.jpg",
+  "c": "musicas/bb-garupa-de-moto-amarela.jpg",
   "lrc": null,
   "d": 167
  },
@@ -139,7 +139,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/bebete-vaobora.mp3",
-  "c": "capas/bebete-vaobora.jpg",
+  "c": "musicas/bebete-vaobora.jpg",
   "lrc": null,
   "d": 156
  },
@@ -155,7 +155,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/bom-dia-boa-tarde-boa-noite.mp3",
-  "c": "capas/bom-dia-boa-tarde-boa-noite.jpg",
+  "c": "musicas/bom-dia-boa-tarde-boa-noite.jpg",
   "lrc": null,
   "d": 233
  },
@@ -171,7 +171,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/cabide.mp3",
-  "c": "capas/cabide.jpg",
+  "c": "musicas/cabide.jpg",
   "lrc": null,
   "d": 154
  },
@@ -187,7 +187,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/carolina-carol-bela.mp3",
-  "c": "capas/carolina-carol-bela.jpg",
+  "c": "musicas/carolina-carol-bela.jpg",
   "lrc": null,
   "d": 185
  },
@@ -203,7 +203,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/carolina.mp3",
-  "c": "capas/carolina.jpg",
+  "c": "musicas/carolina.jpg",
   "lrc": null,
   "d": 353
  },
@@ -219,7 +219,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/chove-chuva.mp3",
-  "c": "capas/chove-chuva.jpg",
+  "c": "musicas/chove-chuva.jpg",
   "lrc": null,
   "d": 187
  },
@@ -235,7 +235,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/cigana.mp3",
-  "c": "capas/cigana.jpg",
+  "c": "musicas/cigana.jpg",
   "lrc": null,
   "d": 126
  },
@@ -251,7 +251,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/como-tudo-deve-ser.mp3",
-  "c": null,
+  "c": "musicas/como-tudo-deve-ser.jpg",
   "lrc": null,
   "d": 273
  },
@@ -267,7 +267,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/construcao.mp3",
-  "c": "capas/construcao.jpg",
+  "c": "musicas/construcao.jpg",
   "lrc": null,
   "d": 383
  },
@@ -299,7 +299,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/deixa-acontecer.mp3",
-  "c": "capas/deixa-acontecer.jpg",
+  "c": "musicas/deixa-acontecer.jpg",
   "lrc": null,
   "d": 246
  },
@@ -315,7 +315,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/enamorado.mp3",
-  "c": "capas/enamorado.jpg",
+  "c": "musicas/enamorado.jpg",
   "lrc": null,
   "d": 187
  },
@@ -331,7 +331,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/eres-tu.mp3",
-  "c": "capas/eres-tu.jpg",
+  "c": "musicas/eres-tu.jpg",
   "lrc": null,
   "d": 229
  },
@@ -347,7 +347,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/essa-moca-ta-diferente.mp3",
-  "c": "capas/essa-moca-ta-diferente.jpg",
+  "c": "musicas/essa-moca-ta-diferente.jpg",
   "lrc": null,
   "d": 168
  },
@@ -363,7 +363,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/eu-sei-que-vou-te-amar.mp3",
-  "c": "capas/eu-sei-que-vou-te-amar.jpg",
+  "c": "musicas/eu-sei-que-vou-te-amar.jpg",
   "lrc": null,
   "d": 222
  },
@@ -379,7 +379,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/eu-te-devoro.mp3",
-  "c": "capas/eu-te-devoro.jpg",
+  "c": "musicas/eu-te-devoro.jpg",
   "lrc": null,
   "d": 300
  },
@@ -395,7 +395,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/falador-passa-mal.mp3",
-  "c": "capas/falador-passa-mal.jpg",
+  "c": "musicas/falador-passa-mal.jpg",
   "lrc": null,
   "d": 190
  },
@@ -411,7 +411,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/flor-do-medo.mp3",
-  "c": "capas/flor-do-medo.jpg",
+  "c": "musicas/flor-do-medo.jpg",
   "lrc": null,
   "d": 276
  },
@@ -427,7 +427,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/garota-de-ipanema.mp3",
-  "c": "capas/garota-de-ipanema.jpg",
+  "c": "musicas/garota-de-ipanema.jpg",
   "lrc": null,
   "d": 243
  },
@@ -443,7 +443,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/magnolia.mp3",
-  "c": "capas/magnolia.jpg",
+  "c": "musicas/magnolia.jpg",
   "lrc": null,
   "d": 194
  },
@@ -475,7 +475,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/me-chamando-de-paixao.mp3",
-  "c": "capas/me-chamando-de-paixao.jpg",
+  "c": "musicas/me-chamando-de-paixao.jpg",
   "lrc": null,
   "d": 200
  },
@@ -491,7 +491,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/menina-mulher-da-pele-preta.mp3",
-  "c": "capas/menina-mulher-da-pele-preta.jpg",
+  "c": "musicas/menina-mulher-da-pele-preta.jpg",
   "lrc": null,
   "d": 177
  },
@@ -507,7 +507,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/meu-bem-querer.mp3",
-  "c": "capas/meu-bem-querer.jpg",
+  "c": "musicas/meu-bem-querer.jpg",
   "lrc": null,
   "d": 204
  },
@@ -523,7 +523,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/meu-lugar.mp3",
-  "c": "capas/meu-lugar.jpg",
+  "c": "musicas/meu-lugar.jpg",
   "lrc": null,
   "d": 293
  },
@@ -539,7 +539,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/nem-um-dia.mp3",
-  "c": "capas/nem-um-dia.jpg",
+  "c": "musicas/nem-um-dia.jpg",
   "lrc": null,
   "d": 346
  },
@@ -555,7 +555,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/o-descobridor-dos-sete-mares.mp3",
-  "c": null,
+  "c": "musicas/o-descobridor-dos-sete-mares.jpg",
   "lrc": null,
   "d": 265
  },
@@ -571,7 +571,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/o-que-e-o-que-e.mp3",
-  "c": "capas/o-que-e-o-que-e.jpg",
+  "c": "musicas/o-que-e-o-que-e.jpg",
   "lrc": null,
   "d": 261
  },
@@ -587,7 +587,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/o-telefone-tocou-novamente.mp3",
-  "c": "capas/o-telefone-tocou-novamente.jpg",
+  "c": "musicas/o-telefone-tocou-novamente.jpg",
   "lrc": null,
   "d": 229
  },
@@ -603,7 +603,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/oceano.mp3",
-  "c": "capas/oceano.jpg",
+  "c": "musicas/oceano.jpg",
   "lrc": null,
   "d": 297
  },
@@ -619,7 +619,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/onde-anda-voce.mp3",
-  "c": "capas/onde-anda-voce.jpg",
+  "c": "musicas/onde-anda-voce.jpg",
   "lrc": null,
   "d": 168
  },
@@ -635,7 +635,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/pe-na-areia.mp3",
-  "c": "capas/pe-na-areia.jpg",
+  "c": "musicas/pe-na-areia.jpg",
   "lrc": null,
   "d": 219
  },
@@ -651,7 +651,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/preciso-dizer-que-te-amo.mp3",
-  "c": "capas/preciso-dizer-que-te-amo.jpg",
+  "c": "musicas/preciso-dizer-que-te-amo.jpg",
   "lrc": null,
   "d": 282
  },
@@ -667,7 +667,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/preciso-me-encontrar.mp3",
-  "c": "capas/preciso-me-encontrar.jpg",
+  "c": "musicas/preciso-me-encontrar.jpg",
   "lrc": null,
   "d": 181
  },
@@ -683,7 +683,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/que-nem-mare.mp3",
-  "c": "capas/que-nem-mare.jpg",
+  "c": "musicas/que-nem-mare.jpg",
   "lrc": null,
   "d": 237
  },
@@ -699,7 +699,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/roda-viva.mp3",
-  "c": "capas/roda-viva.jpg",
+  "c": "musicas/roda-viva.jpg",
   "lrc": null,
   "d": 233
  },
@@ -715,7 +715,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/samurai.mp3",
-  "c": "capas/samurai.jpg",
+  "c": "musicas/samurai.jpg",
   "lrc": null,
   "d": 289
  },
@@ -731,7 +731,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/se.mp3",
-  "c": "capas/se.jpg",
+  "c": "musicas/se.jpg",
   "lrc": null,
   "d": 292
  },
@@ -747,7 +747,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/sera-que-e-amor.mp3",
-  "c": "capas/sera-que-e-amor.jpg",
+  "c": "musicas/sera-que-e-amor.jpg",
   "lrc": null,
   "d": 274
  },
@@ -763,7 +763,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/sorri-sou-rei.mp3",
-  "c": "capas/sorri-sou-rei.jpg",
+  "c": "musicas/sorri-sou-rei.jpg",
   "lrc": null,
   "d": 334
  },
@@ -779,7 +779,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/taj-mahal.mp3",
-  "c": "capas/taj-mahal.jpg",
+  "c": "musicas/taj-mahal.jpg",
   "lrc": null,
   "d": 187
  },
@@ -795,7 +795,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/take-it-easy-my-brother-charles.mp3",
-  "c": "capas/take-it-easy-my-brother-charles.jpg",
+  "c": "musicas/take-it-easy-my-brother-charles.jpg",
   "lrc": null,
   "d": 156
  },
@@ -827,7 +827,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/trem-das-onze.mp3",
-  "c": "capas/trem-das-onze.jpg",
+  "c": "musicas/trem-das-onze.jpg",
   "lrc": null,
   "d": 185
  },
@@ -843,7 +843,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/voce-me-vira-a-cabeca.mp3",
-  "c": "capas/voce-me-vira-a-cabeca.jpg",
+  "c": "musicas/voce-me-vira-a-cabeca.jpg",
   "lrc": null,
   "d": 288
  }
