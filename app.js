@@ -1101,6 +1101,7 @@ function desenharLado() {
   const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'salas' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
   const minhas = PLAYLISTS.filter(p => p.dono === EU?._id).slice(0, 14);
   $('#lado').innerHTML = `<div class="marca"><i></i>Sintonia</div>${NAV.map(it).join('')}
+    <button class="nav-i" id="malta-nav" data-a="maltaAbrir">${ic('radio')}<span>A ouvir</span><i class="pt"></i></button>
     <div class="lado-t">Playlists</div>
     <a class="lado-pl" href="#/gostos">♥ Músicas de que gostas</a>
     ${minhas.map(p => `<a class="lado-pl" href="#/playlist/${encodeURIComponent(p._id)}">${esc(p.nome)}</a>`).join('')}
@@ -1183,7 +1184,7 @@ function desenharNP() {
     <div class="np-tabs">${[['visual', 'Visual'], ['letra', 'Letra'], ['fila', 'Fila']].map(([k, t]) => `<button class="${NP.tab === k ? 'on' : ''}" data-a="npTab" data-tab="${k}">${t}</button>`).join('')}</div>
     <div class="np-corpo">${corpo}</div>
     <div class="np-pe">
-      <div class="np-tit"><div class="info" style="min-width:0"><h2>${esc(m.t)}</h2><p data-a="ir" data-h="#/artista/${encodeURIComponent(m.artistas[0])}">${esc(m.a)}</p></div>
+      <div class="np-tit"><img class="np-mini" src="${capa(m)}" alt=""><div class="info" style="min-width:0;flex:1"><h2>${esc(m.t)}</h2><p data-a="ir" data-h="#/artista/${encodeURIComponent(m.artistas[0])}">${esc(m.a)}</p></div>
         <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div>
       <div class="np-prog"><input type="range" id="np-range" min="0" max="1000" value="0"><div class="np-tempos"><span id="np-t">0:00</span><span id="np-d">${fmt(m.d)}</span></div></div>
       <div class="np-botoes">
@@ -2012,6 +2013,7 @@ function maltaAtualizar() {
   const bt = $('#malta-bt'), pn = $('#malta'); if (!bt || !pn) return;
   const alguem = EU && maltaOutros().some(p => maltaEstado(p).k === 'toca');
   bt.className = (MALTA.aberto ? 'on ' : '') + (alguem ? 'vivo' : '');
+  const nv = $('#malta-nav'); if (nv) { nv.classList.toggle('on', !!MALTA.aberto); nv.classList.toggle('vivo', !!alguem); }
   bt.innerHTML = `${ic('amigos')}<span>A ouvir</span><i class="pt"></i>`;
   bt.hidden = !EU;
   pn.classList.toggle('on', !!(MALTA.aberto && EU));
@@ -2033,7 +2035,7 @@ function maltaDesenhar(forcar) {
   <p class="ml-nota">Atualiza sozinho enquanto este painel está aberto.</p>`;
   maltaAtualizarBt();
 }
-function maltaAtualizarBt() { const bt = $('#malta-bt'); if (bt) bt.classList.toggle('vivo', !!EU && maltaOutros().some(p => maltaEstado(p).k === 'toca')); }
+function maltaAtualizarBt() { const v = !!EU && maltaOutros().some(p => maltaEstado(p).k === 'toca'); for (const b of $$('#malta-bt, #malta-nav')) b.classList.toggle('vivo', v); }
 function maltaProgresso() { // anda sozinho, sem rede
   for (const c of $$('#malta .mc[data-u]')) {
     const p = perfilDe(c.dataset.u); if (!p) continue; const e = maltaEstado(p); if (e.k !== 'toca') continue;

@@ -819,3 +819,31 @@ body.tocando #ambiente b { opacity: .3; }
 html.leve #malta { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(30, 19, 12, .985); }
 
 @media (max-width: 820px) { #malta-bt { left: 0; } #malta { left: 14px; } }
+
+/* "A ouvir" como item do menu da esquerda (no ecrã grande); o botão flutuante fica só no telemóvel */
+#malta-nav { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+#malta-nav .pt { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+#malta-nav.vivo .pt { background: #7be08f; box-shadow: 0 0 10px #7be08f; animation: mlpulso 1.6s ease-in-out infinite; }
+@media (min-width: 821px) { #malta-bt { display: none; } }
+
+/* capa pequena ao lado do nome da música, no painel de controlos do ecrã "A tocar" */
+.np-tit .np-mini { width: 64px; height: 64px; flex: none; border-radius: 16px; object-fit: cover; box-shadow: 0 8px 22px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .14); }
+.np-tit h2, .np-tit p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 820px) { .np-tit .np-mini { width: 52px; height: 52px; border-radius: 13px; } }
+
+/* ===== Limites de cima e de baixo no telemóvel: nada fica cortado ===== */
+:root { --seg-t: env(safe-area-inset-top, 0px); }
+@supports (height: 100dvh) { html, body, .app { height: 100dvh; } }
+@media (max-width: 820px) {
+  #main { padding-top: calc(var(--seg-t) + 8px); padding-bottom: calc(184px + var(--seg-b)); scroll-padding-top: calc(var(--seg-t) + 8px); scroll-padding-bottom: calc(184px + var(--seg-b)); }
+  #np { height: 100dvh; }
+  #np .np-pe { padding-bottom: max(26px, calc(var(--seg-b) + 14px)); }
+  .np-corpo { min-height: 0; }
+  #folha { max-height: calc(100dvh - var(--seg-t) - 24px); padding-bottom: max(20px, calc(var(--seg-b) + 10px)); }
+  #malta { top: calc(var(--seg-t) + 10px); bottom: calc(160px + var(--seg-b)); }
+  #malta-bt { bottom: auto; top: 30%; }
+  .sinc { padding-top: max(18px, calc(var(--seg-t) + 8px)); padding-bottom: max(18px, calc(var(--seg-b) + 10px)); }
+  .h-palco { height: 100dvh; width: 100vw; }
+  #entrada, .entrada { padding-top: max(20px, calc(var(--seg-t) + 12px)); padding-bottom: max(24px, calc(var(--seg-b) + 16px)); }
+}
+#np.aberto ~ #malta-bt { display: none; }
