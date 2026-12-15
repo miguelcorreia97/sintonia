@@ -299,7 +299,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/cotidiano.mp3",
-  "c": null,
+  "c": "musicas/cotidiano.jpg",
   "lrc": null,
   "d": 168
  },
@@ -990,6 +990,22 @@
   "c": null,
   "lrc": null,
   "d": 169
+ },
+ {
+  "id": "tiempos-de-amar",
+  "t": "Tiempos De Amar",
+  "a": "Emmanuel Cortes, LOS UNIKOS",
+  "al": "Memorias <3",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/tiempos-de-amar.mp3",
+  "c": null,
+  "lrc": null,
+  "d": 207
  },
  {
   "id": "trem-das-onze",
