@@ -1064,7 +1064,7 @@ function sfx(tipo) {
    BINGO MUSICAL: cartela 3x3 de capas, uma música chamada (texto) a cada 10 s, sem tocar música, tocas na capa da música que ouves. Tudo sai da semente (igual nos dois aparelhos).
    Contra o computador é local; a dois só se usa o Firestore para o código (docs `bingo/<CODE>` e `bingo/<CODE>-c`), o lobby e o resultado final.
    ========================================================================= */
-const BG_N = 24, BG_CH = 18, BG_SLOT = 10, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const BG_N = 24, BG_CH = 18, BG_SLOT = 10, BG_SPIN = 2.4, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 let BG = { ativo: false };
 const bgPool = () => { const vistas = new Set(); return MUS.filter(m => { if (m.d <= 40) return false; const k = m.ch || m.c || m.id; if (vistas.has(k)) return false; vistas.add(k); return true; }).map(m => m.id).sort(); }; // capas repetidas só entram uma vez
 function bgMontar(seed, lado) {
@@ -1114,7 +1114,7 @@ async function bgEntrar(code) {
   bgNovo({ modo: 'rede', eu: 'c', codigo: code, seed: d.seed, outro: d.h });
   location.hash = '#/bingo/jogo'; bgComecar();
 }
-function bgParar() { clearTimeout(BG.nT); clearTimeout(BG.pollT); clearTimeout(BG.lobbyT); clearTimeout(BG.jogoT); (BG.pcTs || []).forEach(clearTimeout); BG = { ativo: false }; }
+function bgParar() { clearTimeout(BG.nT); clearTimeout(BG.pollT); clearTimeout(BG.lobbyT); clearTimeout(BG.jogoT); clearTimeout(BG.spT); (BG.tks || []).forEach(clearTimeout); (BG.pcTs || []).forEach(clearTimeout); BG = { ativo: false }; }
 function bgComecar() {
   BG.t0 = Date.now(); bgChamar(0);
   if (BG.modo === 'pc') BG.pc.t.forEach((t, j) => { if (t < Infinity) BG.pcTs.push(setTimeout(() => { if (BG.ativo) { BG.marcasO.add(j); bgDesenhar(); } }, t * 1000)); });
@@ -1138,19 +1138,21 @@ function bgPollarJogo() {
 }
 const bgLinhaDe = set => BG_LINHAS.some(L => L.every(x => set.has(x)));
 function bgMini() {
-  return `<div class="bg-outro"><small>Cartela de ${esc(bgNome())}</small><div class="bg-grelha mini">${BG.cartaO.map((id, j) => `<div class="bg-c ${BG.marcasO.has(j) ? 'on' : ''}"><img src="${esc(capa(POR_ID[id]))}" alt="">${BG.marcasO.has(j) ? `<i class="bg-ok">${ic('visto')}</i>` : ''}</div>`).join('')}</div></div>`;
+  return `<div class="bg-outro"><small>Cartela de ${esc(bgNome())}</small><div class="bg-grelha mini">${BG.cartaO.map((id, j) => `<div class="bg-c ${BG.marcasO.has(j) ? 'on' : ''}"><span class="bg-im"><img src="${esc(capa(POR_ID[id]))}" alt="">${BG.marcasO.has(j) ? `<i class="bg-ok">${ic('visto')}</i>` : ''}</span></div>`).join('')}</div></div>`;
 }
 function bgChamar(i) {
   if (!BG.ativo) return;
   BG.i = i; BG.callT = Date.now();
-  sfx('vira');
+  clearTimeout(BG.spT); (BG.tks || []).forEach(clearTimeout); BG.tks = [0, .15, .3, .5, .75, 1.05, 1.45, 1.9].map(t => setTimeout(() => sfx('vira'), t * 1000));
+  BG.spT = setTimeout(() => { if (BG.ativo && BG.fase === 'jogo') { sfx('ganha'); bgDesenhar(); } }, BG_SPIN * 1000);
   clearTimeout(BG.nT); BG.nT = setTimeout(() => i + 1 < BG_CH ? bgChamar(i + 1) : bgAcabar(), BG_SLOT * 1000);
   bgDesenhar();
 }
 function bgTocar(j) {
   if (!BG.ativo || BG.fase !== 'jogo' || BG.marcas[j] != null) return;
   const id = BG.carta[j], t = (Date.now() - BG.t0) / 1000;
-  if (BG.chamadas.slice(0, BG.i + 1).includes(id)) {
+  const rev = (Date.now() - BG.callT) / 1000 >= BG_SPIN;
+  if (BG.chamadas.slice(0, BG.i + (rev ? 1 : 0)).includes(id)) {
     BG.marcas[j] = t; BG.pts += 2;
     const ok = BG_LINHAS.some(L => L.every(x => BG.marcas[x] != null));
     if (BG.marcas.every(x => x != null)) { BG.bingoT = t; if (BG.linhaT === Infinity) BG.linhaT = t; sfx('vitoria'); toast('Bingo!'); }
@@ -1202,6 +1204,10 @@ function bgPartilhar() {
   else navigator.clipboard?.writeText(link).then(() => toast('Link copiado.'), () => toast(link));
 }
 const bgSeg = t => t === Infinity ? 'não fez' : `aos ${Math.round(t)} s`;
+function bgRoda(dec) {
+  const R = rng(BG.seed + 'roda' + BG.i), outros = baralhar(bgPool().filter(x => x !== BG.chamadas[BG.i]), R).slice(0, 7), ids = [BG.chamadas[BG.i], ...outros];
+  return `<div class="bg-roda"><i class="bg-seta"></i><div class="bg-disco" style="animation-delay:-${dec.toFixed(2)}s">${ids.map((id, k) => `<span class="bg-fat" style="--a:${k * 45}deg"><img src="${esc(capa(POR_ID[id]))}" alt="" style="animation-delay:-${dec.toFixed(2)}s"></span>`).join('')}</div><p>A sortear a próxima música…</p></div>`;
+}
 function bgDesenhar() {
   const el = $('#bg'); if (!el || !BG.ativo) return;
   const sair = `<button class="btn-i" data-a="bgSair" aria-label="Sair">${ic('fechar')}</button>`;
@@ -1211,14 +1217,13 @@ function bgDesenhar() {
     bgPollarLobby(); return;
   }
   const grelha = BG.carta.map((id, j) => { const m = POR_ID[id], mk = BG.marcas[j] != null;
-    return `<button class="bg-c ${mk ? 'on' : ''} ${BG.err === j ? 'erro' : ''}" data-a="bgTocar" data-j="${j}" ${mk ? 'disabled' : ''}><img src="${esc(capa(m))}" alt="">${mk ? `<i class="bg-ok">${ic('visto')}</i>` : ''}</button>`; }).join('');
+    return `<button class="bg-c ${mk ? 'on' : ''} ${BG.err === j ? 'erro' : ''}" data-a="bgTocar" data-j="${j}" ${mk ? 'disabled' : ''}><span class="bg-im"><img src="${esc(capa(m))}" alt="">${mk ? `<i class="bg-ok">${ic('visto')}</i>` : ''}</span><span class="bg-t"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></span></button>`; }).join('');
   if (BG.fase === 'jogo') {
     const dec = Math.min((Date.now() - BG.callT) / 1000, BG_SLOT - .1), marc = BG.marcas.filter(x => x != null).length;
     el.innerHTML = `<div class="tr-topo">${sair}<div class="tr-placar"><span><b>${BG.i + 1}</b> de ${BG_CH}</span><i style="--p:${(BG.i + 1) / BG_CH * 100}%"></i><span><b>${BG.pts}</b> pontos</span></div><span></span></div>
-      <div class="bg-chamada"><small>Música chamada</small><b>${esc(POR_ID[BG.chamadas[BG.i]].t)}</b><span>${esc(POR_ID[BG.chamadas[BG.i]].a)}</span></div>
+      ${dec < BG_SPIN ? bgRoda(dec) : `<div class="bg-chamada pop"><small>Música chamada</small><b>${esc(POR_ID[BG.chamadas[BG.i]].t)}</b><span>${esc(POR_ID[BG.chamadas[BG.i]].a)}</span></div>`}
       <div class="bg-barra"><i style="animation-duration:${BG_SLOT}s;animation-delay:-${dec.toFixed(2)}s"></i></div>
-      <div class="bg-grelha">${grelha}</div>
-      ${bgMini()}
+      <div class="bg-area"><div class="bg-grelha">${grelha}</div>${bgMini()}</div>
       <p class="nota" style="text-align:center">${marc} de 9 marcadas${BG.erros ? ` · ${BG.erros} ${BG.erros === 1 ? 'engano' : 'enganos'}` : ''}. Acertar vale 2 pontos, enganar tira 1.</p>`;
     return;
   }
@@ -1232,62 +1237,71 @@ function bgDesenhar() {
 }
 
 /* =========================================================================
-   GUERRA MUSICAL — cada música é uma carta com 5 números medidos no som.
-   Contra o computador (só no aparelho) ou a dois (docs `trunfo/<código>` do anfitrião e `trunfo/<código>-c` do convidado):
-   só quem escolhe escreve o seu doc, e só se lê o do outro enquanto se espera pela jogada dele (~1 leitura a cada 2,5 s). Ver CLAUDE.md.
+   GUERRA MUSICAL: cada música é uma carta com uma NOTA (1-99, de energia, ritmo, brilho, impacto e duração).
+   Cada um tem uma mão de 3 cartas à vista e escolhe qual jogar; a nota mais alta leva as duas. Notas quase iguais = guerra
+   (cada um joga outra carta e quem ganhar leva tudo). Sem música a tocar, só efeitos sonoros.
+   Contra o computador é local. A dois: docs `trunfo/<CODE>` (anfitrião, semente) e `trunfo/<CODE>-c` (convidado) só para o lobby;
+   as jogadas de cada um vão para `trunfo/<CODE>-hj` e `-cj` (lista de cartas). Só se lê o doc do outro enquanto se espera pela jogada dele.
    ========================================================================= */
-const TR_STATS = [
-  { k: 'e', nome: 'Energia', f: m => Math.round(SOM[m.id].e * 100), txt: v => v },
-  { k: 'r', nome: 'Ritmo', f: m => Math.round(m.an.b), txt: v => v + ' bpm' },
-  { k: 'h', nome: 'Brilho', f: m => Math.round(SOM[m.id].h * 100), txt: v => v },
-  { k: 'x', nome: 'Impacto', f: m => Math.round(m.an.x * 10), txt: v => v },
-  { k: 'd', nome: 'Duração', f: m => Math.round(m.d), txt: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` },
-];
-const TR_N = 12, TR_MAX_PASSOS = 60, TR_VER = 4200;
+const TR_N = 12, TR_MAO = 3, TR_VER = 3800, TR_MAX = 26;
 let TR = { ativo: false };
+const TR_ST = [
+  { k: 'e', w: .3, f: m => SOM[m.id].e }, { k: 'r', w: .2, f: m => m.an.b }, { k: 'h', w: .2, f: m => SOM[m.id].h },
+  { k: 'x', w: .2, f: m => m.an.x }, { k: 'd', w: .1, f: m => m.d },
+];
 const trPool = () => { if (!SOM) somPreparar(); return MUS.filter(m => m.an && m.d > 30 && SOM[m.id]).map(m => m.id).sort(); };
+const trNotas = (() => {
+  let c = null;
+  return () => {
+    if (c) return c;
+    const p = trPool(), mx = {}; for (const s of TR_ST) mx[s.k] = Math.max(...p.map(id => s.f(POR_ID[id]))) || 1;
+    const raw = p.map(id => [id, TR_ST.reduce((a, s) => a + s.w * s.f(POR_ID[id]) / mx[s.k], 0)]).sort((a, b) => a[1] - b[1]);
+    c = {}; raw.forEach(([id], i) => { c[id] = Math.round(45 + 54 * i / Math.max(1, raw.length - 1)); });
+    return c;
+  };
+})();
+const trNota = id => trNotas()[id] || 50;
 function trMao(seed) { const ids = baralhar(trPool(), rng(seed)).slice(0, 2 * TR_N); return { A: ids.slice(0, TR_N), B: ids.slice(TR_N) }; }
-const trVal = (id, k) => TR_STATS.find(s => s.k === k).f(POR_ID[id]);
-const trMax = (() => { let c = null; return k => { if (!c) { c = {}; const p = trPool(); for (const s of TR_STATS) c[s.k] = Math.max(...p.map(id => trVal(id, s.k))); } return c[k]; }; })();
-/* Guerra: ambos viram a carta de cima; a característica de cada passo sai da semente (ninguém escolhe), por isso os dois aparelhos
-   calculam exatamente o mesmo jogo. Valor mais alto leva todas as cartas da mesa. Valores quase iguais (4 %) = guerra:
-   cada um põe até 2 cartas viradas para baixo e vira a seguinte; quem ganhar leva tudo. */
-function trSim(A, B, seed) {
-  let a = [...A], b = [...B], pote = [], guerra = 0; const R = rng(seed + 'k'), passos = [];
-  while (a.length && b.length && passos.length < TR_MAX_PASSOS) {
-    const k = TR_STATS[Math.floor(R() * TR_STATS.length)].k, ca = a.shift(), cb = b.shift(), va = trVal(ca, k), vb = trVal(cb, k);
-    pote.push(ca, cb);
-    const res = Math.abs(va - vb) <= trMax(k) * .04 ? 'e' : va > vb ? 'h' : 'c';
-    const p = { k, ca, cb, va, vb, res, gn: 0 };
-    if (res === 'h') { a.push(...pote); pote = []; } else if (res === 'c') { b.push(...pote); pote = []; }
-    else if (a.length && b.length) { const g = Math.min(2, a.length - 1, b.length - 1); p.gn = g; pote.push(...a.splice(0, g), ...b.splice(0, g)); }
-    p.na = a.length; p.nb = b.length;
+/* Joga todas as jogadas já escolhidas por ambos (ea/eb = cartas jogadas pelo anfitrião e pelo convidado, passo a passo). */
+function trSim(A, B, ea, eb) {
+  const L = { h: { mao: A.slice(0, TR_MAO), ba: A.slice(TR_MAO) }, c: { mao: B.slice(0, TR_MAO), ba: B.slice(TR_MAO) } };
+  const tot = x => x.mao.length + x.ba.length, enche = x => { while (x.mao.length < TR_MAO && x.ba.length) x.mao.push(x.ba.shift()); };
+  let pote = [], fim = false; const passos = [];
+  for (let k = 0; !fim; k++) {
+    const ia = ea[k], ib = eb[k]; if (ia == null || ib == null) break;
+    const h = L.h, c = L.c; if (!h.mao.includes(ia) || !c.mao.includes(ib)) break;
+    h.mao.splice(h.mao.indexOf(ia), 1); c.mao.splice(c.mao.indexOf(ib), 1); pote.push(ia, ib);
+    const na = trNota(ia), nb = trNota(ib), d = na - nb, p = { ia, ib, na, nb, res: Math.abs(d) <= 1 ? 'e' : d > 0 ? 'h' : 'c', semGuerra: false };
+    if (p.res === 'e' && (!h.mao.length || !c.mao.length)) { p.res = tot(h) + h.mao.length >= tot(c) ? 'h' : 'c'; p.semGuerra = true; }
+    if (p.res !== 'e') { L[p.res].ba.push(...pote); pote = []; enche(h); enche(c); }
+    p.pote = pote.length; p.nh = tot(h); p.nc = tot(c);
     passos.push(p);
+    if (p.res !== 'e' && (!tot(h) || !tot(c) || passos.length >= TR_MAX)) fim = true;
   }
-  const na = a.length, nb = b.length;
-  return { passos, venc: na > nb ? 'h' : nb > na ? 'c' : 'e', na, nb };
+  const h = L.h, c = L.c, nh = tot(h), nc = tot(c);
+  return { passos, mao: { h: [...h.mao], c: [...c.mao] }, nh, nc, pote: pote.length, fim, venc: !fim ? null : nh > nc ? 'h' : nc > nh ? 'c' : 'e', k: passos.length };
 }
 const trNome = lado => lado === TR.eu ? 'Tu' : (TR.outro?.nome || 'Outro');
+const trOutroLado = () => TR.eu === 'h' ? 'c' : 'h';
 function trComecarLocal() {
   if (SALA.code) { toast('Sai primeiro da sala para jogar.'); return false; }
-  if (trPool().length < 16) { toast('São precisas pelo menos 16 músicas com análise.'); return false; }
+  if (trPool().length < 2 * TR_N) { toast(`São precisas pelo menos ${2 * TR_N} músicas com análise.`); return false; }
   if (QZ.ativo) quizParar();
+  if (BG.ativo) bgParar();
   if (TR.ativo) trParar();
   return true;
 }
+function trNovo(o) { const { A, B } = trMao(o.seed); TR = { ativo: true, A, B, eh: [], ec: [], vistas: 0, revI: -1, ...o }; }
 function trPc() {
   if (!trComecarLocal()) return;
-  const seed = 'pc-' + Math.random().toString(36).slice(2), { A, B } = trMao(seed);
-    TR = { ativo: true, modo: 'pc', eu: 'h', seed, A, B, sim: trSim(A, B, seed), vistas: 0, virada: false, outro: { nome: 'Computador' }, revI: -1, tocaId: null };
+  trNovo({ modo: 'pc', eu: 'h', seed: 'pc-' + Math.random().toString(36).slice(2), outro: { nome: 'Computador' } });
   location.hash = '#/trunfo/jogo';
 }
 async function trCriar() {
   if (!trComecarLocal()) return;
-  const code = Array.from({ length: 4 }, () => LETRAS_COD[Math.floor(Math.random() * LETRAS_COD.length)]).join('');
-  const seed = Math.random().toString(36).slice(2);
-  const eu = { _id: EU._id, nome: EU.nome, emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor };
-  try { await DB.set('trunfo', code, { seed, h: eu, ts: DB.agora() }); } catch { return toast('Não consegui criar o jogo. Verifica a internet.'); }
-  const { A, B } = trMao(seed);   TR = { ativo: true, modo: 'rede', eu: 'h', codigo: code, seed, A, B, sim: trSim(A, B, seed), vistas: 0, virada: false, outro: null, fase0: 'lobby', revI: -1, tocaId: null, t0: Date.now() };
+  const code = Array.from({ length: 4 }, () => LETRAS_COD[Math.floor(Math.random() * LETRAS_COD.length)]).join(''), seed = Math.random().toString(36).slice(2);
+  try { await DB.set('trunfo', code, { seed, h: { _id: EU._id, nome: EU.nome, capaId: EU.capaId || '', cor: EU.cor }, ts: DB.agora() }); } catch { return toast('Não consegui criar o jogo. Verifica a internet.'); }
+  trNovo({ modo: 'rede', eu: 'h', codigo: code, seed, outro: null, fase0: 'lobby' });
   location.hash = '#/trunfo/jogo';
 }
 async function trEntrar(code) {
@@ -1297,90 +1311,102 @@ async function trEntrar(code) {
   let d = null; try { d = await DB.get('trunfo', code); } catch { /* */ }
   if (!d || !d.seed) return toast(`Não encontrei o jogo ${code}.`);
   if (d.h?._id === EU._id) return toast('Esse jogo é teu. Pede ao outro para entrar com o código.');
-  const eu = { _id: EU._id, nome: EU.nome, emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor };
-  try { await DB.set('trunfo', code + '-c', { c: eu, ts: DB.agora() }); } catch { return toast('Não consegui entrar. Verifica a internet.'); }
-  const { A, B } = trMao(d.seed);
-  TR = { ativo: true, modo: 'rede', eu: 'c', codigo: code, seed: d.seed, A, B, sim: trSim(A, B, d.seed), vistas: 0, virada: false, outro: d.h, revI: -1, tocaId: null, t0: Date.now() };
+  try { await DB.set('trunfo', code + '-c', { c: { _id: EU._id, nome: EU.nome, capaId: EU.capaId || '', cor: EU.cor }, ts: DB.agora() }); } catch { return toast('Não consegui entrar. Verifica a internet.'); }
+  trNovo({ modo: 'rede', eu: 'c', codigo: code, seed: d.seed, outro: d.h });
   location.hash = '#/trunfo/jogo';
 }
-function trParar() { clearTimeout(TR.pollT); clearTimeout(TR.verT);  TR = { ativo: false }; }
-function trVirar() {
-  if (!TR.ativo || !TR.estado || TR.estado.fase !== 'virar') return;
-  TR.virada = true; sfx('vira'); trDesenhar();
+function trParar() { clearTimeout(TR.pollT); clearTimeout(TR.verT); clearTimeout(TR.varT); TR = { ativo: false }; }
+const trMinhas = () => TR.eu === 'h' ? TR.eh : TR.ec, trDeles = () => TR.eu === 'h' ? TR.ec : TR.eh;
+const trDocMeu = () => TR.codigo + (TR.eu === 'h' ? '-hj' : '-cj'), trDocOutro = () => TR.codigo + (TR.eu === 'h' ? '-cj' : '-hj');
+function trIA(sim) {
+  const mao = [...sim.mao[trOutroLado() === 'h' ? 'h' : 'c']].sort((a, b) => trNota(b) - trNota(a)), r = Math.random();
+  return mao[r < .45 ? 0 : r < .8 ? Math.floor(mao.length / 2) : mao.length - 1] || mao[0];
 }
-function trPartilhar() {
-  const link = `${location.origin}${location.pathname}#/trunfo/entrar/${TR.codigo}`;
-  if (navigator.share) navigator.share({ title: 'Sintonia', text: `Joga Supertrunfo musical comigo — código ${TR.codigo}`, url: link }).catch(() => {});
-  else navigator.clipboard?.writeText(link).then(() => toast('Link copiado.'), () => toast(link));
+function trEscolher(id) {
+  const st = TR.estado; if (!TR.ativo || !st || st.fase !== 'escolher' || !st.mao.includes(id)) return;
+  const k = st.sim.k; trMinhas()[k] = id; sfx('vira');
+  if (TR.modo === 'pc') trDeles()[k] = trIA(st.sim);
+  else DB.set('trunfo', trDocMeu(), { e: trMinhas(), ts: DB.agora() }).catch(() => toast('A jogada não chegou ao outro. Verifica a internet.'));
+  trDesenhar();
 }
-const trDocOutro = () => TR.eu === 'h' ? TR.codigo + '-c' : TR.codigo;
-function trPollar() { // só no lobby, à espera de a outra pessoa entrar
+function trPollar() {
   if (TR.pollT || TR.modo !== 'rede') return;
-  const ciclo = async () => {
-    TR.pollT = null;
-    if (!TR.ativo || TR.estado?.fase !== 'lobby') return;
-    const id = TR;
+  const id = TR, ciclo = async () => {
+    TR.pollT = null; const st = TR.estado; if (id !== TR || !TR.ativo || !st || !['esperar', 'lobby'].includes(st.fase)) return;
     try {
-      const o = await DB.get('trunfo', trDocOutro());
-      if (id !== TR || !TR.ativo) return;
-      if (o?.c) { TR.outro = o.c; TR.fase0 = null; trDesenhar(); return; }
+      if (st.fase === 'lobby') { const o = await DB.get('trunfo', TR.codigo + '-c'); if (id === TR && o?.c) { TR.outro = o.c; TR.fase0 = null; trDesenhar(); return; } }
+      else { const o = await DB.get('trunfo', trDocOutro()); if (id === TR && o?.e && o.e.length > (trDeles().length)) { o.e.forEach((x, i) => { trDeles()[i] = x; }); trDesenhar(); return; } }
     } catch { /* sem rede: tenta outra vez */ }
     TR.pollT = setTimeout(ciclo, document.hidden ? 8000 : 2500);
   };
   TR.pollT = setTimeout(ciclo, 1200);
 }
+function trPartilhar() {
+  const link = `${location.origin}${location.pathname}#/trunfo/entrar/${TR.codigo}`;
+  if (navigator.share) navigator.share({ title: 'Sintonia', text: `Joga Guerra musical comigo — código ${TR.codigo}`, url: link }).catch(() => {});
+  else navigator.clipboard?.writeText(link).then(() => toast('Link copiado.'), () => toast(link));
+}
 function trEstado() {
   if (TR.fase0 === 'lobby') return { fase: 'lobby' };
-  const ps = TR.sim.passos, i = TR.vistas, ant = ps[i - 1];
-  const na = ant ? ant.na : TR.A.length, nb = ant ? ant.nb : TR.B.length;
-  if (i >= ps.length) return { fase: 'fim', na, nb };
-  return { fase: TR.virada ? 'revela' : 'virar', p: ps[i], i, na, nb, gn: ant ? ant.gn : 0 };
+  const sim = trSim(TR.A, TR.B, TR.eh, TR.ec), i = TR.vistas, k = sim.k;
+  if (i < sim.passos.length) return { fase: 'revela', sim, p: sim.passos[i], i };
+  if (sim.fim) return { fase: 'fim', sim };
+  const minha = trMinhas()[k], mao = sim.mao[TR.eu].filter(x => x !== minha);
+  return { fase: minha == null ? 'escolher' : 'esperar', sim, mao, minha, k, guerra: sim.pote > 0 };
 }
-const trCarta = (id, o = {}) => {
+/* Cartas */
+const trBarrinhas = m => TR_ST.map(s => { const v = s.f(m), mx = trMaxS(s); return `<u style="--v:${Math.max(8, Math.round(v / mx * 100))}%"></u>`; }).join('');
+const trMaxS = (() => { const c = {}; return s => c[s.k] ||= Math.max(...trPool().map(id => s.f(POR_ID[id]))) || 1; })();
+function trCartaHtml(id, cls = '', extra = '') {
   const m = POR_ID[id]; if (!m) return '';
-  return `<div class="tr-carta ${o.cls || ''}"><div class="tr-capa"><img src="${capa(m)}" alt=""></div><div class="tr-tit"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>
-    <div class="tr-sts">${TR_STATS.map(s => { const v = s.f(m), tag = o.clicavel ? 'button' : 'div';
-      return `<${tag} class="tr-st ${o.hl === s.k ? 'hl' : ''}"><span>${s.nome}</span><i><u style="width:${Math.max(6, Math.round(v / trMax(s.k) * 100))}%"></u></i><b>${s.txt(v)}</b></${tag}>`; }).join('')}</div></div>`;
-};
-const trVerso = (nome, n) => `<div class="tr-carta tr-verso"><div class="tr-logo"><i></i><i></i></div><b>${esc(nome)}</b><small>${n} ${n === 1 ? 'carta' : 'cartas'}</small></div>`;
+  return `<div class="tc ${cls}" ${extra}><div class="tc-f"><img src="${esc(capa(m))}" alt=""><span class="tc-nota">${trNota(id)}</span><div class="tc-i"><b>${esc(m.t)}</b><small>${esc(m.a)}</small><div class="tc-b">${trBarrinhas(m)}</div></div></div></div>`;
+}
+const trVersoHtml = (cls = '') => `<div class="tc verso ${cls}"><div class="tc-f"><div class="tr-logo"><i></i><i></i></div></div></div>`;
+const trLeque = n => `<div class="tr-leque">${Array.from({ length: n }, (_, i) => trVersoHtml('mini')).join('')}</div>`;
 function trDesenhar() {
   const el = $('#tr'); if (!el || !TR.ativo) return;
-  const st = TR.estado = trEstado();
-  clearTimeout(TR.pollT); TR.pollT = null; 
+  const st = TR.estado = trEstado(); clearTimeout(TR.pollT); TR.pollT = null;
+  const sair = `<button class="btn-i" data-a="trSair" aria-label="Sair">${ic('fechar')}</button>`, outroN = esc(trNome(trOutroLado()));
   if (st.fase === 'lobby') {
-    el.innerHTML = `<div class="tr-topo"><button class="btn-i" data-a="trSair" aria-label="Sair">${ic('fechar')}</button><span>Supertrunfo musical</span><span></span></div>
-      <div class="tr-espera"><p class="nota">Diz este código a quem vai jogar contigo:</p><div class="tr-codigo">${esc(TR.codigo)}</div>
-        <button class="btn" data-a="trPartilhar">${ic('partilhar')} Partilhar o link</button><p class="nota" style="margin-top:18px">À espera de alguém entrar…</p></div>`;
+    el.innerHTML = `<div class="tr-topo">${sair}<span>Guerra musical</span><span></span></div><div class="tr-espera"><p class="nota">Diz este código a quem vai jogar contigo:</p><div class="tr-codigo">${esc(TR.codigo)}</div>
+      <button class="btn" data-a="trPartilhar">${ic('partilhar')} Partilhar o link</button><p class="nota" style="margin-top:18px">À espera de alguém entrar…</p></div>`;
     trPollar(); return;
   }
-  const meus = TR.eu === 'h' ? st.na : st.nb, deles = TR.eu === 'h' ? st.nb : st.na, outroN = esc(trNome(TR.eu === 'h' ? 'c' : 'h'));
-  const topo = `<div class="tr-topo"><button class="btn-i" data-a="trSair" aria-label="Sair">${ic('fechar')}</button><div class="tr-placar"><span><b>${meus}</b> tuas</span><i style="--p:${meus / (meus + deles || 1) * 100}%"></i><span><b>${deles}</b> de ${outroN}</span></div><span></span></div>`;
-  if (st.fase === 'virar') {
-    el.innerHTML = `${topo}<p class="tr-msg">${st.gn ? `Guerra! Cada um pôs ${st.gn} ${st.gn === 1 ? 'carta' : 'cartas'} viradas para baixo. Vira a seguinte e quem ganhar leva tudo.` : 'As cartas de cima estão viradas para baixo. O valor mais alto leva as duas.'}</p>
-      <div class="tr-mesa dois">${trVerso('Tu', meus)}${trVerso(outroN, deles)}</div>
-      <div style="text-align:center;margin-top:16px"><button class="btn" data-a="trVirar">Virar as cartas</button></div>`;
+  const ant = st.fase === 'revela' ? st.sim.passos[st.i - 1] : st.sim.passos[st.sim.passos.length - 1];
+  const nh = ant ? ant.nh : TR_N, nc = ant ? ant.nc : TR_N, meus = TR.eu === 'h' ? nh : nc, deles = TR.eu === 'h' ? nc : nh;
+  const topo = `<div class="tr-topo">${sair}<div class="tr-placar"><span><b>${meus}</b> tuas</span><i style="--p:${meus / (meus + deles || 1) * 100}%"></i><span><b>${deles}</b> de ${outroN}</span></div><span></span></div>`;
+  if (st.fase === 'fim') {
+    const venc = st.sim.venc, ganhei = venc === TR.eu, empate = venc === 'e';
+    if (!TR.contado) { TR.contado = true; EU.trunfo.j++; if (ganhei) EU.trunfo.v++; guardarEu(true); sfx(ganhei ? 'vitoria' : empate ? 'vira' : 'derrota'); }
+    el.innerHTML = `${topo}<div class="tr-fim"><div class="big">${empate ? 'Empate' : ganhei ? 'Ganhaste!' : 'Perdeste desta vez'}</div>
+      <p class="nota">${TR.eu === 'h' ? st.sim.nh : st.sim.nc} cartas tuas, ${TR.eu === 'h' ? st.sim.nc : st.sim.nh} de ${outroN} · ${st.sim.passos.length} jogadas</p>
+      <div class="linha-form" style="justify-content:center">${TR.modo === 'pc' ? '<button class="btn" data-a="trPc">Jogar outra vez</button>' : ''}<a class="btn-s" href="#/jogos" data-a="trSair">Voltar aos jogos</a></div></div>`;
     return;
   }
+  const meuLado = TR.eu, outroL = trOutroLado();
+  let centro = '', msg = '', mao = '', poteN = st.fase === 'revela' ? (st.i > 0 ? st.sim.passos[st.i - 1].pote : 0) : st.sim.pote;
   if (st.fase === 'revela') {
-    const r = st.p, meuLado = TR.eu, ganhei = r.res === meuLado, empate = r.res === 'e';
-    const idMeu = meuLado === 'h' ? r.ca : r.cb, idOutro = meuLado === 'h' ? r.cb : r.ca;
-    const s = TR_STATS.find(x => x.k === r.k);
-    const msg = empate ? (r.gn ? `Empate! É guerra: ${r.gn} ${r.gn === 1 ? 'carta' : 'cartas'} de cada lado ficam na mesa.` : 'Empate e já não há cartas para a guerra.') : ganhei ? 'Ganhaste! Levas as cartas da mesa.' : `${outroN} leva as cartas da mesa.`;
+    const r = st.p, idMeu = meuLado === 'h' ? r.ia : r.ib, idOut = meuLado === 'h' ? r.ib : r.ia, ganhei = r.res === meuLado, empate = r.res === 'e';
+    const notaMeu = meuLado === 'h' ? r.na : r.nb, notaOut = meuLado === 'h' ? r.nb : r.na;
     if (TR.revI !== st.i) {
-      TR.revI = st.i; clearTimeout(TR.verT);
+      TR.revI = st.i; clearTimeout(TR.verT); clearTimeout(TR.varT);
       sfx(empate ? 'guerra' : ganhei ? 'ganha' : 'perde');
-      TR.verT = setTimeout(() => { if (!TR.ativo) return; TR.vistas++; TR.virada = false; trDesenhar(); }, TR_VER);
+      TR.varT = setTimeout(() => { $('.tr-centro')?.classList.add(empate ? 'junta' : ganhei ? 'varre-eu' : 'varre-outro'); }, TR_VER - 750);
+      TR.verT = setTimeout(() => { if (!TR.ativo) return; TR.vistas++; trDesenhar(); }, TR_VER);
     }
-    el.innerHTML = `${topo}<p class="tr-msg ${empate ? '' : ganhei ? 'ganhei' : 'perdi'}">Conta: ${s.nome}. ${s.txt(meuLado === 'h' ? r.va : r.vb)} contra ${s.txt(meuLado === 'h' ? r.vb : r.va)}. ${msg}</p>
-      <div class="tr-mesa dois">${trCarta(idMeu, { hl: r.k, cls: empate ? '' : ganhei ? 'venc' : 'perd' })}${trCarta(idOutro, { hl: r.k, cls: empate ? '' : ganhei ? 'perd' : 'venc' })}</div>
-      <div class="tr-barra"><i style="animation-duration:${TR_VER}ms"></i></div><div style="text-align:center"><button class="btn-s" data-a="trCont">Continuar</button></div>`;
-    return;
+    msg = empate ? (r.semGuerra ? 'Empate, mas já não há cartas para a guerra.' : 'Guerra! Notas quase iguais. Cada um joga outra carta e quem ganhar leva tudo.') : ganhei ? 'Ganhaste! Levas as cartas da mesa.' : `${outroN} leva as cartas da mesa.`;
+    centro = `<div class="tr-slot outro">${trCartaHtml(idOut, `vira ${empate ? '' : ganhei ? 'perd' : 'venc'}`)}</div><div class="tr-vs">${empate ? '<em>GUERRA</em>' : `<b>${notaMeu}</b><small>contra</small><b>${notaOut}</b>`}</div><div class="tr-slot eu">${trCartaHtml(idMeu, empate ? '' : ganhei ? 'venc' : 'perd')}</div>`;
+    mao = `<div class="tr-mao vazia"></div>`;
+  } else {
+    msg = st.fase === 'escolher' ? (st.guerra ? 'Guerra! Escolhe outra carta: quem ganhar leva tudo.' : 'A tua vez. Escolhe uma carta para jogar.') : `À espera de ${outroN}…`;
+    centro = `<div class="tr-slot outro">${st.fase === 'esperar' || st.guerra ? trVersoHtml(st.fase === 'esperar' && trDeles()[st.k] != null ? 'pronta' : 'vazio') : '<div class="tr-vazio"></div>'}</div><div class="tr-vs">${st.guerra ? '<em>GUERRA</em>' : ''}</div><div class="tr-slot eu">${st.minha != null ? trCartaHtml(st.minha, 'joga') : '<div class="tr-vazio"></div>'}</div>`;
+    mao = `<div class="tr-mao">${st.mao.map((id, i) => trCartaHtml(id, `mao ${st.fase === 'esperar' ? 'espera' : ''}`, `data-a="trEsc" data-id="${esc(id)}" style="--i:${i};--n:${st.mao.length}"`)).join('')}</div>`;
+    if (st.fase === 'esperar') trPollar();
   }
-  const venc = TR.sim.venc, ganhei = venc === TR.eu, empate = venc === 'e';
-  if (!TR.contado) { TR.contado = true; sfx(ganhei ? 'vitoria' : empate ? 'vira' : 'derrota'); EU.trunfo.j++; if (ganhei) EU.trunfo.v++; guardarEu(true); }
-  el.innerHTML = `${topo}<div class="tr-fim"><div class="big">${empate ? 'Empate' : ganhei ? 'Ganhaste!' : 'Perdeste desta vez'}</div>
-    <p class="nota">${meus} cartas tuas, ${deles} de ${outroN} · ${TR.sim.passos.length} viragens</p>
-    <div class="linha-form" style="justify-content:center">${TR.modo === 'pc' ? '<button class="btn" data-a="trPc">Jogar outra vez</button>' : ''}<a class="btn-s" href="#/jogos" data-a="trSair">Voltar aos jogos</a></div></div>`;
+  const maoOutro = st.fase === 'revela' ? TR_MAO : st.sim.mao[outroL].length - (st.fase === 'esperar' && trDeles()[st.k] != null ? 1 : 0);
+  el.innerHTML = `${topo}<div class="tr-mesa-g"><div class="tr-lado">${trLeque(Math.max(0, Math.min(TR_MAO, maoOutro)))}<small>${outroN}${poteN ? ` · ${poteN} na mesa` : ''}</small></div>
+    <p class="tr-msg ${st.fase === 'revela' ? (st.p.res === meuLado ? 'ganhei' : st.p.res === 'e' ? '' : 'perdi') : ''}">${msg}</p>
+    <div class="tr-centro">${centro}</div>${mao}${st.fase === 'revela' ? '<div class="tr-barra"><i style="animation-duration:' + TR_VER + 'ms"></i></div><div style="text-align:center"><button class="btn-s" data-a="trCont">Continuar</button></div>' : ''}</div>`;
 }
 
 /* =========================================================================
@@ -2147,7 +2173,7 @@ ROTAS.trunfo = (sub, cod) => {
   if (sub === 'jogo') { if (!TR.ativo) { location.hash = '#/trunfo'; return ''; } return '<div class="tr" id="tr"></div>'; }
   const rec = EU.trunfo;
   return `<div class="topo"><h1>Guerra musical</h1></div>
-  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas. Cada música é uma carta com 5 números medidos no som. Em cada ronda os dois viram a carta de cima e o sorteio diz qual número conta: o mais alto leva as duas cartas. Se forem quase iguais, é guerra: cada um põe cartas viradas para baixo, vira outra e quem ganhar leva tudo. Quem ficar com mais cartas vence.</p>
+  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas, mas com as cartas à vista. Cada música tem uma nota de 1 a 99 (energia, ritmo, brilho, impacto e duração). Tens 3 cartas na mão e escolhes qual jogar; a nota mais alta leva as duas cartas. Se as notas forem quase iguais, é guerra: cada um joga outra carta e quem ganhar leva tudo. Quem ficar com mais cartas vence.</p>
     ${rec.j ? `<p class="nota" style="margin:0 0 16px">Já jogaste ${rec.j} ${rec.j === 1 ? 'vez' : 'vezes'} e ganhaste ${rec.v}.</p>` : ''}
     <div class="jogos">
       <button class="c-jogo" data-a="trPc" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Contra o computador</h3><p>12 cartas cada. Joga já, sozinho.</p></div></button>
@@ -2446,8 +2472,8 @@ const A = {
   pedidoApagar: async el => { const p = await DB.get('pedidos', el.dataset.id).catch(() => null); if (!p || p.uid !== EU._id) return; await DB.set('pedidos', el.dataset.id, { ...p, estado: 'apagado' }).catch(() => toast('Não consegui apagar.')); toast('Pedido apagado.'); rota(); },
   quizDia: () => quizComecar('dia'), quizLivre: () => quizComecar('livre'), quizGostos: () => quizComecar('gostos'),
   quizResp: el => quizResponder(el.dataset.id),
-  trPc: () => trPc(), trCriar: () => trCriar(), trEntrar: () => trEntrar($('#tr-cod')?.value), trVirar: () => trVirar(), trPartilhar: () => trPartilhar(),
-  trCont: () => { if (!TR.ativo || TR.estado?.fase !== 'revela') return; clearTimeout(TR.verT); TR.vistas++; TR.virada = false; trDesenhar(); },
+  trPc: () => trPc(), trCriar: () => trCriar(), trEntrar: () => trEntrar($('#tr-cod')?.value), trEsc: el => trEscolher(el.dataset.id), trPartilhar: () => trPartilhar(),
+  trCont: () => { if (!TR.ativo || TR.estado?.fase !== 'revela') return; clearTimeout(TR.verT); clearTimeout(TR.varT); TR.vistas++; trDesenhar(); },
   trSair: () => { if (TR.ativo) trParar(); if (location.hash.startsWith('#/trunfo')) location.hash = '#/jogos'; },
   bgPc: () => bgPc(), bgCriar: () => bgCriar(), bgEntrar: () => bgEntrar($('#bg-cod')?.value), bgPartilhar: () => bgPartilhar(), bgTocar: el => bgTocar(+el.dataset.j),
   bgSair: () => { if (BG.ativo) bgParar(); if (location.hash.startsWith('#/bingo')) location.hash = '#/jogos'; },
