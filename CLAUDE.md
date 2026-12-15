@@ -84,3 +84,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 
 ## Modo leve no telemóvel (pedido do Miguel: "trava muito")
 - `LEVE` (app.js) = ecrã ≤820 px ou tátil → `html.leve`. Nesse modo não corre o fundo a dançar (`fundoIniciar`), nem `calcularEnv`, e o CSS (fim do `estilo.css`) tira `backdrop-filter` dos cartões, desfoques grandes e animações do fundo. O vidro fica só no leitor e no menu. Não voltar a pôr desfoques/`backdrop-filter` em listas ou cartões no telemóvel.
+
+## Letras automáticas (pedido do Miguel: letras enquanto se ouve)
+- `carregarLetra(m)`: 1) Firestore `letras`, 2) `.lrc` ao lado do MP3, 3) `letraDaNet(m)` (LRCLIB, `lrclib.net/api/get` e `/search`, sem chave). Letra com tempos só se a duração bater (±4 s), senão só texto. O resultado vai para o Firestore (`nome: 'LRCLIB'`, 1 gravação por música, serve os dois); sem resultado fica registado 30 dias em `sintonia_sem_letra`.
+- A frase que se está a cantar aparece no leitor no lugar do artista (`letraNaBarra`, `#b-art`). Ao abrir "A tocar" com letra sincronizada, abre logo no separador Letra (1.ª vez por música).

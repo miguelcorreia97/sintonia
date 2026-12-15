@@ -591,9 +591,43 @@ async function carregarLetra(m) {
   let txt = null, por = null;
   try { const d = await DB.get('letras', m.id); if (d && d.lrc) { txt = d.lrc; por = d.nome; } } catch { /* sem rede */ }
   if (!txt && m.lrc) { try { txt = await (await fetch(m.lrc)).text(); } catch { /* sem ficheiro */ } }
+  if (!txt && LETRA.id === m.id) { const r = await letraDaNet(m); if (r) { txt = r; por = 'LRCLIB'; } }
   if (LETRA.id !== m.id) return;
-  Object.assign(LETRA, lerLrc(txt), { por, aCarregar: false });
+  Object.assign(LETRA, lerLrc(txt), { por, aCarregar: false, ib: -2 });
   if (NP.tab === 'letra') desenharNP();
+  letraNaBarra();
+}
+/* Letras automáticas: LRCLIB (base pública, sem chave). Só aceita letra com tempos se a duração bater certo (±4 s),
+   para não ficar fora de sincronia com versões ao vivo. Guarda-se no Firestore (1 gravação, serve a malta toda);
+   quem não tem letra fica registado no aparelho durante 30 dias para não repetir pedidos. */
+async function letraDaNet(m) {
+  const sem = ls.get('sintonia_sem_letra', {});
+  if (sem[m.id] && Date.now() - sem[m.id] < 30 * 864e5) return null;
+  const art = String(m.a).split(/\s*(?:,|&| e | feat\.?| ft\.?)\s*/i)[0], dur = m.d || 0;
+  const url = (p, q) => `https://lrclib.net/api/${p}?` + new URLSearchParams(q);
+  let achou = null;
+  try {
+    const r = await fetch(url('get', { track_name: m.t, artist_name: art, ...(m.al ? { album_name: m.al } : {}), ...(dur ? { duration: Math.round(dur) } : {}) }));
+    if (r.ok) achou = await r.json();
+    if (!achou?.syncedLyrics) {
+      const r2 = await fetch(url('search', { track_name: m.t, artist_name: art }));
+      const lista = r2.ok ? await r2.json() : [];
+      const bom = x => x.syncedLyrics && (!dur || !x.duration || Math.abs(x.duration - dur) <= 4);
+      achou = lista.filter(bom).sort((a, b) => Math.abs((a.duration || 0) - dur) - Math.abs((b.duration || 0) - dur))[0] || achou || lista.find(x => x.plainLyrics && norm(x.trackName || '') === norm(m.t)) || null;
+    }
+  } catch { return null; }
+  const sinc = achou?.syncedLyrics && (!dur || !achou.duration || Math.abs(achou.duration - dur) <= 4);
+  const txt = sinc ? achou.syncedLyrics : (achou?.plainLyrics || null);
+  if (!txt) { sem[m.id] = Date.now(); ls.set('sintonia_sem_letra', sem); return null; }
+  try { await DB.set('letras', m.id, { lrc: txt, uid: 'lrclib', nome: 'LRCLIB', ts: DB.agora() }); } catch { /* fica só neste aparelho */ }
+  return txt;
+}
+/* a frase que está a cantar-se aparece no leitor, no lugar do nome do artista */
+function letraNaBarra() {
+  const e = document.getElementById('b-art'); if (!e) return;
+  const i = LETRA.tempos ? letraAtual() : -1;
+  if (i === LETRA.ib) return; LETRA.ib = i;
+  const m = atual(); e.textContent = i >= 0 && LETRA.linhas[i]?.x ? '♪ ' + LETRA.linhas[i].x : (m ? m.a : '');
 }
 function letraAtual() {
   if (!LETRA.tempos) return -1;
@@ -602,6 +636,7 @@ function letraAtual() {
   return i;
 }
 function seguirLetra() {
+  letraNaBarra();
   if (NP.tab !== 'letra' || !LETRA.tempos) return;
   const i = letraAtual(); if (i === LETRA.i) return;
   LETRA.i = i;
@@ -1008,7 +1043,7 @@ function desenharBarra() {
   b.classList.toggle('a-tocar', tocando);
   const sala = SALA.code ? `<span class="selo-sala" data-a="ir" data-h="#/sala/${SALA.code}">● Sala ${SALA.code}</span>` : '';
   b.innerHTML = `
-    <div class="b-mus" data-a="abrirNP"><img src="${capa(m)}" alt=""><div class="info"><b>${esc(m.t)}</b><small>${tocando ? '<span class="eq"><i></i><i></i><i></i></span> ' : ''}${esc(m.a)}</small></div>
+    <div class="b-mus" data-a="abrirNP"><img src="${capa(m)}" alt=""><div class="info"><b>${esc(m.t)}</b><small>${tocando ? '<span class="eq"><i></i><i></i><i></i></span> ' : ''}<span id="b-art">${esc(m.a)}</span></small></div>
       <button class="btn-i so-pc ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div>
     <div class="b-ctrl so-pc-ctrl"><div class="b-botoes">
       <button class="btn-i so-pc ${PL.aleatorio ? 'on' : ''}" data-a="aleatorio" aria-label="Aleatório">${ic('alea')}</button>
@@ -1024,7 +1059,7 @@ function desenharBarra() {
       <button class="btn-i so-tlm ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${m.id}" style="padding:8px">${ic(gostei(m.id) ? 'corf' : 'cor')}</button>
       <button class="btn-play so-tlm" data-a="play" aria-label="Tocar ou pausar">${ic(tocando ? 'pausa' : 'play')}</button>
     </div><div class="b-mini-prog"><i id="b-mini"></i></div>`;
-  atualizarProgresso();
+  LETRA.ib = -2; atualizarProgresso();
 }
 let arrastar = false;
 function atualizarProgresso() {
@@ -1041,6 +1076,8 @@ const NP = { tab: 'visual' };
 function abrirNP(tab) {
   if (!atual()) return;
   if (tab) NP.tab = tab;
+  else if (LETRA.tempos && NP.vista !== LETRA.id) NP.tab = 'letra'; /* com letra sincronizada, abre logo nela (1.ª vez por música) */
+  NP.vista = LETRA.id;
   $('#np').classList.add('aberto');
   desenharNP(); vizIniciar();
   history.pushState({ np: 1 }, '');
