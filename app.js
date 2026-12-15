@@ -1221,9 +1221,9 @@ function agoraHtml(m) {
   const t = !audio.paused;
   return `<div class="agora" data-k="${esc(m.id)}${t ? 1 : 0}">    <div class="ag-corpo"><button class="ag-capa" data-a="abrirNP" aria-label="Abrir o ecrã A tocar"><img src="${capa(m)}" alt=""></button>
     <div class="ag-dir"><div class="ag-t"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>
-    <div class="ag-letra" id="ag-letra">${agoraLinhas()}</div>
+    <div class="ag-meio"><div class="ag-letra" id="ag-letra">${agoraLinhas()}</div>
     <div class="ag-bt"><button class="btn-i" data-a="ant" aria-label="Anterior">${ic('ant')}</button><button class="btn-play" data-a="play" aria-label="Tocar ou pausar">${ic(t ? 'pausa' : 'play')}</button><button class="btn-i" data-a="seg" aria-label="Seguinte">${ic('seg')}</button>
-      <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${esc(m.id)}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div></div></div></div>`;
+      <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${esc(m.id)}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button></div></div></div></div></div>`;
 }
 function agoraAtualizar() {
   const el = document.getElementById('ag-letra'); if (!el) return;

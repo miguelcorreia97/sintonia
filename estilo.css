@@ -748,3 +748,9 @@ html.leve .ag-corpo { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ag-corpo { box-sizing: border-box; }
 .agora { padding: 6px 32px 14px; box-sizing: border-box; }
 @media (max-width: 820px) { .agora { padding: 6px 18px 12px; } }
+
+/* controlos ao lado da letra (em coluna), em vez de por baixo */
+.ag-meio { display: flex; align-items: center; gap: clamp(20px, 4vw, 56px); width: 100%; margin-top: 14px; }
+.ag-meio .ag-letra { flex: 1; margin-top: 0; width: auto; min-width: 0; }
+.ag-meio .ag-bt { flex-direction: column; margin-top: 0; gap: 10px; flex: none; }
+@media (max-width: 700px) { .ag-meio { flex-direction: column; } .ag-meio .ag-bt { flex-direction: row; margin-top: 10px; } }
