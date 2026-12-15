@@ -847,3 +847,14 @@ html.leve #malta { -webkit-backdrop-filter: none; backdrop-filter: none; backgro
   #entrada, .entrada { padding-top: max(20px, calc(var(--seg-t) + 12px)); padding-bottom: max(24px, calc(var(--seg-b) + 16px)); }
 }
 #np.aberto ~ #malta-bt { display: none; }
+
+/* painel "A ouvir" mais pequeno: só tem a altura da informação */
+#malta { bottom: auto; width: min(284px, calc(100vw - 28px)); max-height: calc(100dvh - 140px); border-radius: 26px; }
+.ml-topo { padding: 14px 14px 4px 18px; font-size: 15px; }
+.ml-corpo { flex: 0 1 auto; gap: 8px; padding: 4px 10px 10px; }
+.mc { padding: 11px; border-radius: 20px; }
+.mc-m { margin-top: 9px; gap: 10px; } .mc-m img { width: 48px; height: 48px; border-radius: 13px; }
+.mc-m b { font-size: 14px; } .mc-m small { font-size: 12px; }
+.mc-prog { margin-top: 9px; } .mc-bt { margin-top: 9px; } .mc-bt .btn { padding: 8px 12px; font-size: 13px; }
+.ml-nota { padding: 2px 18px 12px; }
+@media (max-width: 820px) { #malta { bottom: auto; max-height: calc(100dvh - 260px - var(--seg-b)); } }
