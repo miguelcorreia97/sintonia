@@ -451,6 +451,7 @@ function fundoLoop(t) {
 /* ---- camada de desenho do fundo: um brilho que respira com os graves e uma onda suave a cada batida ---- */
 const FV = { cv: null, x: null, W: 0, H: 0, rings: [] };
 function fundoDesenhar(dt, toca, bate, t) {
+  return; /* desligado: o Miguel quer o fundo clean, só com as luzes suaves */
   const amb = $('#ambiente'); if (!amb) return;
   if (!FV.cv) { FV.cv = amb.querySelector('canvas'); if (!FV.cv) return; FV.x = FV.cv.getContext('2d'); }
   const esc = innerWidth < 820 ? .4 : .5, W = Math.round(innerWidth * esc), H = Math.round(innerHeight * esc);
