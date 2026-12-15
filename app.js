@@ -2424,47 +2424,105 @@ ROTAS.wrapped = async () => {
 };
 ROTAS.wrapped.depois = () => { mostrarSlide(0); };
 function montarWrapped() {
-  const ps = PERFIS.filter(p => p.seg > 0 || Object.keys(p.plays || {}).length);
+  const ps = PERFIS.filter(p => p.nome && (p.seg > 0 || Object.keys(p.plays || {}).length));
+  const tocadas = p => Object.entries(p.plays || {}).filter(([id]) => POR_ID[id]);
+  const somaV = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  const nivelMedio = pl => { let n = 0, w = 0; for (const [id, k] of pl) { w += k; n += k * (NIVEL[id] ?? 3); } return w ? n / w : 0; };
+  const temaTop = pl => { const c = {}; for (const [id, k] of pl) for (const t of (TAGSET[id] || [])) c[t] = (c[t] || 0) + k; return Object.entries(c).sort((a, b) => b[1] - a[1])[0]; };
+  const energiaTxt = n => n < 2.4 ? 'calmo e sentido' : n < 3.4 ? 'equilibrado' : 'animado e dançável';
   const top = topoGrupo(5);
-  const meus = Object.entries(EU.plays).filter(([id]) => POR_ID[id]).sort((a, b) => b[1] - a[1]);
-  const meuArt = Object.entries(EU.artSeg).sort((a, b) => b[1] - a[1])[0];
+  const meus = tocadas(EU).sort((a, b) => b[1] - a[1]);
+  const meusArt = Object.entries(EU.artSeg || {}).sort((a, b) => b[1] - a[1]).filter(x => ARTISTAS[x[0]]);
   const ouvintes = [...ps].sort((a, b) => b.seg - a.seg);
   const totalSeg = ps.reduce((s, p) => s + p.seg, 0);
-  const quem = {}; for (const p of ps) for (const id of Object.keys(p.plays || {})) if (POR_ID[id]) (quem[id] ||= []).push(p);
-  const comum = Object.entries(quem).sort((a, b) => b[1].length - a[1].length || (b[1].reduce((s, p) => s + p.plays[b[0]], 0) - a[1].reduce((s, p) => s + p.plays[a[0]], 0)))[0];
-  const rei = PERFIS.filter(p => p.quiz?.melhor).sort((a, b) => b.quiz.melhor - a.quiz.melhor)[0];
+  const todasPl = ps.flatMap(p => tocadas(p));
+  const totalPlays = todasPl.reduce((s, x) => s + x[1], 0);
+  const grupoPl = {}; for (const [id, k] of todasPl) grupoPl[id] = (grupoPl[id] || 0) + k;
+  const ouvidasGrupo = Object.keys(grupoPl).length;
+  const quem = {}; for (const p of ps) for (const [id] of tocadas(p)) (quem[id] ||= []).push(p);
+  const comum = Object.entries(quem).sort((a, b) => b[1].length - a[1].length || ((grupoPl[b[0]] || 0) - (grupoPl[a[0]] || 0)))[0];
+  const artG = {}; for (const p of ps) for (const [a, s] of Object.entries(p.artSeg || {})) if (ARTISTAS[a]) artG[a] = (artG[a] || 0) + s;
+  const artGrupo = Object.entries(artG).sort((a, b) => b[1] - a[1]);
   const abaixo = ps.filter(p => p.seg < EU.seg).length;
   const S = [];
-  const bg = (a, b) => `background:linear-gradient(160deg,${a},${b})`;
-  S.push({ bg: bg('#e8833a', '#3a1608'), html: `<div class="pq">Sintonia · ${new Date().getFullYear()}</div><h2>O som do grupo</h2><p style="font-size:18px;opacity:.85">${ps.length} pessoas, ${numPT(minutos(totalSeg))} minutos de música. Vamos a isto.</p>` });
-  if (!meus.length && !top.length) { S.push({ bg: bg('#3a2d23', '#120d0a'), html: `<h2>Ainda há pouca música ouvida…</h2><p style="font-size:18px;opacity:.85">Ouçam umas quantas músicas e voltem cá. O Wrapped vai-se enchendo sozinho.</p><a class="btn" href="#/inicio">Ir ouvir</a>` }); return S; }
-  S.push({ bg: bg('#5e9c8f', '#0f2421'), html: `<div class="pq">Tu ouviste</div><div class="num" data-contar="${minutos(EU.seg)}">0</div><h2>minutos de música</h2>${ps.length > 1 ? `<p style="font-size:18px;opacity:.85">${abaixo ? `Mais do que ${Math.round(abaixo / Math.max(1, ps.length - 1) * 100)}% do grupo.` : 'Ainda há quem ouça mais do que tu. Bora recuperar!'}</p>` : ''}` });
-  if (meus[0]) { const m = POR_ID[meus[0][0]]; S.push({ bg: bg('#9a74b8', '#1d1026'), capa: m, html: `<div class="pq">A tua música do ano</div><img class="capa-h" src="${capa(m)}" alt=""><h2>${esc(m.t)}</h2><p style="font-size:18px;opacity:.85">${esc(m.a)} · ouviste-a ${meus[0][1]} vezes</p><button class="btn" data-a="tocarId" data-id="${m.id}">${ic('play')} Tocar</button>` }); }
-  if (meuArt) S.push({ bg: bg('#c9563c', '#2a0d07'), html: `<div class="pq">O teu artista</div><img class="capa-h" style="border-radius:50%" src="${capaArtista(meuArt[0])}" alt=""><h2>${esc(meuArt[0])}</h2><p style="font-size:18px;opacity:.85">${numPT(minutos(meuArt[1]))} minutos juntos.</p>` });
-  if (meus.length > 1) S.push({ bg: bg('#8a6a4f', '#1c130c'), html: `<div class="pq">O teu top 5</div><div class="h-top">${meus.slice(0, 5).map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
-  if (top.length) S.push({ bg: bg('#d4a24c', '#2b1c06'), html: `<div class="pq">O top 5 do grupo</div><div class="h-top">${top.map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
-  if (ouvintes.length > 1) S.push({ bg: bg('#6b8fc2', '#0e1626'), html: `<div class="pq">Quem não larga os auscultadores</div>${avatar(ouvintes[0], 'g')}<h2>${esc(ouvintes[0].nome)}</h2><p style="font-size:18px;opacity:.85">${numPT(minutos(ouvintes[0].seg))} minutos. ${ouvintes[1] ? `Logo a seguir: ${esc(ouvintes[1].nome)} (${numPT(minutos(ouvintes[1].seg))}).` : ''}</p>` });
-  if (comum && comum[1].length > 1) { const m = POR_ID[comum[0]]; S.push({ bg: bg('#c26b8f', '#2a0f1b'), html: `<div class="pq">A música que vos une</div><img class="capa-h" src="${capa(m)}" alt=""><h2>${esc(m.t)}</h2><p style="font-size:18px;opacity:.85">Ouvida por ${comum[1].map(p => esc(p.nome)).join(', ')}.</p>` }); }
-  if (rei) S.push({ bg: bg('#8fae6b', '#141f0c'), html: `<div class="pq">Rei do quiz</div>${avatar(rei, 'g')}<h2>${esc(rei.nome)}</h2><p style="font-size:18px;opacity:.85">Recorde de ${numPT(rei.quiz.melhor)} pontos no “Adivinha a música”.</p><button class="btn-s" data-a="quizLivre">Tentar bater</button>` });
+  const bg = (a, b) => `linear-gradient(160deg,${a},${b})`;
+  const rowsTop = lista => `<div class="h-top">${lista.map(([id, n], i) => `<div style="--i:${i}"><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small>${esc(POR_ID[id].a)}</small></span><b class="v"><span data-contar="${n}" data-atraso="${.5 + i * .12}">0</span>×</b></div>`).join('')}</div>`;
+  const barras = (itens, fmt = v => numPT(v), suf = '') => { const mx = Math.max(1, ...itens.map(x => x.v)); return `<div class="h-barras-l">${itens.map((x, i) => `<div class="hb" style="--i:${i}"><span class="hb-l">${x.l}</span><span class="hb-t"><i style="--w:${Math.max(6, x.v / mx * 100).toFixed(1)}%;--d:${.45 + i * .15}s"></i></span><b><span data-contar="${x.v}" data-atraso="${.45 + i * .15}">0</span>${suf}</b></div>`).join('')}</div>`; };
+  const anel = (pct, centro, leg) => `<div class="h-anel"><svg viewBox="0 0 120 120"><circle class="f" cx="60" cy="60" r="52"/><circle class="v" cx="60" cy="60" r="52" style="--o:${(327 * (1 - Math.min(1, pct / 100))).toFixed(1)}"/></svg><div><b>${centro}</b><small>${leg}</small></div></div>`;
+  const tag = t => `<div class="pq">${t}</div>`;
+  const sub = t => `<p class="h-sub">${t}</p>`;
+
+  S.push({ bg: bg('#e8833a', '#3a1608'), fx: 'eq', html: `${tag('Sintonia · ' + new Date().getFullYear())}<h2>O som do grupo</h2><div class="num" data-contar="${minutos(totalSeg)}">0</div><h2 style="font-size:26px">minutos de música</h2>${sub(`${ps.length} ${ps.length === 1 ? 'pessoa' : 'pessoas'}, ${numPT(totalPlays)} reproduções. Vamos a isto.`)}` });
+  if (!meus.length && !top.length) { S.push({ bg: bg('#3a2d23', '#120d0a'), html: `<h2>Ainda há pouca música ouvida…</h2>${sub('Ouçam umas quantas músicas e voltem cá. O Wrapped vai-se enchendo sozinho.')}<a class="btn" href="#/inicio">Ir ouvir</a>` }); return S; }
+
+  /* --- tu --- */
+  const horas = EU.seg / 3600;
+  S.push({ bg: bg('#5e9c8f', '#0f2421'), fx: 'ondas', html: `${tag('Tu')}<h2>Ouviste</h2><div class="num" data-contar="${minutos(EU.seg)}">0</div><h2 style="font-size:28px">minutos de música</h2>${sub(horas >= 1 ? `São ${horas.toFixed(1).replace('.', ',')} horas, mais ou menos ${numPT(Math.max(1, Math.round(minutos(EU.seg) / 45)))} álbuns inteiros.` : 'É só o começo.')}${ps.length > 1 ? sub(abaixo ? `Mais do que ${Math.round(abaixo / Math.max(1, ps.length - 1) * 100)}% do grupo.` : 'Ainda há quem ouça mais do que tu. Bora recuperar!') : ''}` });
+  S.push({ bg: bg('#6a8fb8', '#0d1a2b'), html: `${tag('Tu')}<h2>A tua coleção</h2><div class="h-duo"><div><div class="num m" data-contar="${meus.length}">0</div><small>músicas diferentes</small></div><div><div class="num m" data-contar="${somaV(EU.plays)}" data-atraso=".5">0</div><small>reproduções</small></div></div>${anel(MUS.length ? meus.length / MUS.length * 100 : 0, Math.round(meus.length / Math.max(1, MUS.length) * 100) + '%', `das ${MUS.length} músicas do site`)}` , dur: 7000 });
+  if (meus[0]) { const m = POR_ID[meus[0][0]]; S.push({ bg: bg('#9a74b8', '#1d1026'), capa: m, fx: 'vinil', html: `${tag('A tua música do ano')}<div class="h-vinil"><img src="${capa(m)}" alt=""><i></i></div><h2>${esc(m.t)}</h2>${sub(`${esc(m.a)} · ouviste-a <b data-contar="${meus[0][1]}">0</b> vezes`)}<button class="btn" data-a="tocarId" data-id="${m.id}">${ic('play')} Tocar</button>`, dur: 7500 }); }
+  if (meus.length > 1) S.push({ bg: bg('#8a6a4f', '#1c130c'), html: `${tag('O teu top 5')}${rowsTop(meus.slice(0, 5))}`, dur: 8000 });
+  if (meusArt[0]) S.push({ bg: bg('#c9563c', '#2a0d07'), fx: 'pulsos', html: `${tag('O teu artista')}<div class="h-art"><img src="${capaArtista(meusArt[0][0])}" alt=""></div><h2>${esc(meusArt[0][0])}</h2>${sub(`${numPT(minutos(meusArt[0][1]))} minutos juntos.`)}${meusArt.length > 2 ? barras(meusArt.slice(1, 4).map(x => ({ l: esc(x[0]), v: minutos(x[1]) })), undefined, ' min') : ''}`, dur: 7500 });
+  const meuTema = temaTop(meus), meuNivel = nivelMedio(meus);
+  if (meuTema || meuNivel) S.push({ bg: bg('#d06a8a', '#2b0c18'), html: `${tag('O teu som')}${meuTema ? `<h2>${esc(TAG_NOME[meuTema[0]] || meuTema[0])}</h2>${sub('é o tema que mais ouviste nas letras.')}` : ''}${meuNivel ? `<div class="h-medidor"><i style="--w:${((meuNivel - 1) / 4 * 100).toFixed(0)}%"></i><span>calmo</span><span>dançável</span></div>${sub(`A tua música é ${energiaTxt(meuNivel)}.`)}` : ''}`, dur: 7000 });
+  const jg = p => ({ q: p.quiz?.melhor || 0, b: p.bingo || { v: 0, j: 0 }, g: p.trunfo || { v: 0, j: 0 } });
+  const eJ = jg(EU);
+  S.push({ bg: bg('#7a8f4a', '#151c08'), html: `${tag('Tu')}<h2>Gostos e jogos</h2><div class="h-grelha"><div><b data-contar="${EU.likes.length}">0</b><small>gostos</small></div><div><b data-contar="${EU.playlists.length}" data-atraso=".5">0</b><small>playlists</small></div><div><b data-contar="${eJ.q}" data-atraso=".6">0</b><small>recorde no quiz</small></div><div><b><span data-contar="${eJ.b.v}" data-atraso=".7">0</span>/${eJ.b.j}</b><small>vitórias no bingo</small></div><div><b><span data-contar="${eJ.g.v}" data-atraso=".8">0</span>/${eJ.g.j}</b><small>vitórias na guerra</small></div></div>`, dur: 7000 });
+
+  /* --- grupo --- */
+  S.push({ bg: bg('#2f2a4a', '#0a0814'), fx: 'brilhos', html: `${tag('Agora')}<h2 style="font-size:54px">E o grupo todo?</h2>`, dur: 3200 });
+  S.push({ bg: bg('#d4a24c', '#2b1c06'), html: `${tag('O grupo')}<h2>Juntos ouviram</h2><div class="h-duo"><div><div class="num m" data-contar="${minutos(totalSeg)}">0</div><small>minutos</small></div><div><div class="num m" data-contar="${totalPlays}" data-atraso=".4">0</div><small>reproduções</small></div></div>${anel(MUS.length ? ouvidasGrupo / MUS.length * 100 : 0, `${ouvidasGrupo}/${MUS.length}`, 'músicas já ouvidas')}`, dur: 7000 });
+  if (top.length) S.push({ bg: bg('#c98a3a', '#2a1704'), html: `${tag('O top 5 do grupo')}${rowsTop(top)}`, dur: 8000 });
+  if (artGrupo[0]) S.push({ bg: bg('#b0523a', '#260c06'), fx: 'pulsos', html: `${tag('O artista do grupo')}<div class="h-art"><img src="${capaArtista(artGrupo[0][0])}" alt=""></div><h2>${esc(artGrupo[0][0])}</h2>${artGrupo.length > 2 ? barras(artGrupo.slice(0, 4).map(x => ({ l: esc(x[0]), v: minutos(x[1]) })), undefined, ' min') : sub(`${numPT(minutos(artGrupo[0][1]))} minutos.`)}`, dur: 7500 });
+  if (ouvintes.length > 1) {
+    S.push({ bg: bg('#6b8fc2', '#0e1626'), fx: 'ondas', html: `${tag('Quem não larga os auscultadores')}<div style="align-self:center">${avatar(ouvintes[0], 'g')}</div><h2>${esc(ouvintes[0].nome)}</h2>${barras(ouvintes.slice(0, 5).map(p => ({ l: esc(p.nome), v: minutos(p.seg) })), undefined, ' min')}`, dur: 7500 });
+    const num1 = ps.map(p => [p, tocadas(p).sort((a, b) => b[1] - a[1])[0]]).filter(x => x[1]);
+    if (num1.length > 1) S.push({ bg: bg('#8a6aa8', '#170f22'), html: `${tag('A música de cada um')}<div class="h-top">${num1.map(([p, [id, n]], i) => `<div style="--i:${i}">${avatar(p, 'p')}<span class="info"><b>${esc(p.nome)}</b><small>${esc(POR_ID[id].t)} · ${esc(POR_ID[id].a)}</small></span><img src="${capa(POR_ID[id])}" alt=""></div>`).join('')}</div>`, dur: 7500 });
+    const outros = ps.filter(p => p._id !== EU._id).map(p => ({ p, s: sintoniaCom(p) }));
+    if (outros.length) S.push({ bg: bg('#c26b8f', '#2a0f1b'), fx: 'coracoes', html: `${tag('Sintonia')}<h2>Quanto se parecem os vossos gostos</h2><div class="h-aneis">${outros.slice(0, 3).map(({ p, s }) => `<div>${anel(s.pct, s.pct + '%', esc(p.nome))}</div>`).join('')}</div>${sub(`${outros[0].s.com.length} músicas em comum com ${esc(outros[0].p.nome)}.`)}`, dur: 7500 });
+  }
+  if (comum && comum[1].length > 1) { const m = POR_ID[comum[0]]; S.push({ bg: bg('#c26b8f', '#2a0f1b'), capa: m, fx: 'vinil', html: `${tag('A música que vos une')}<div class="h-vinil"><img src="${capa(m)}" alt=""><i></i></div><h2>${esc(m.t)}</h2>${sub(`Ouvida por ${comum[1].map(p => esc(p.nome)).join(', ')}.`)}`, dur: 7000 }); }
+  const gPl = Object.entries(grupoPl), gNivel = nivelMedio(gPl), gTema = temaTop(gPl);
+  if (gNivel) S.push({ bg: bg('#4f9a8f', '#0b211e'), html: `${tag('O ambiente do grupo')}${gTema ? `<h2>${esc(TAG_NOME[gTema[0]] || gTema[0])}</h2>${sub('é o tema que mais passa nas vossas letras.')}` : ''}<div class="h-medidor"><i style="--w:${((gNivel - 1) / 4 * 100).toFixed(0)}%"></i><span>calmo</span><span>dançável</span></div>${sub(`O som do grupo é ${energiaTxt(gNivel)}.`)}`, dur: 7000 });
+  /* campeões */
+  const camp = [], maxPor = (f, tit, fmt) => { const l = ps.map(p => [p, f(p)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]); if (l.length && (l.length === 1 || l[0][1] > l[1][1])) camp.push({ p: l[0][0], tit, txt: fmt(l[0][1]) }); };
+  maxPor(p => p.quiz?.melhor || 0, 'Rei do quiz', v => `${numPT(v)} pontos`);
+  maxPor(p => (p.bingo?.v || 0) + (p.trunfo?.v || 0), 'Campeão dos jogos', v => `${v} ${v === 1 ? 'vitória' : 'vitórias'}`);
+  maxPor(p => tocadas(p).length, 'O explorador', v => `${v} músicas diferentes`);
+  maxPor(p => p.likes?.length || 0, 'O coração generoso', v => `${v} gostos`);
+  if (ps.length > 1 && camp.length) S.push({ bg: bg('#8fae6b', '#141f0c'), fx: 'confete', html: `${tag('Os prémios')}<div class="h-premios">${camp.map((c, i) => `<div style="--i:${i}">${avatar(c.p, 'p')}<span class="info"><small>${c.tit}</small><b>${esc(c.p.nome)}</b><small>${c.txt}</small></span></div>`).join('')}</div><button class="btn-s" data-a="quizLivre">Tentar bater o quiz</button>`, dur: 8000 });
   const ids = top.map(x => x[0]);
-  S.push({ bg: bg('#e8833a', '#120d0a'), html: `<div class="pq">Fim</div><h2>Obrigado por ouvires connosco.</h2>${ids.length ? `<button class="btn" data-a="mixGrupo">${ic('play')} Tocar o mix do grupo</button>` : ''}<a class="btn-s" href="#/inicio">Voltar ao início</a>` });
+  S.push({ bg: bg('#e8833a', '#120d0a'), fx: 'confete', html: `${tag('Fim')}<h2>Obrigado por ouvires connosco.</h2>${ids.length ? `<button class="btn" data-a="mixGrupo">${ic('play')} Tocar o mix do grupo</button>` : ''}<a class="btn-s" href="#/inicio">Voltar ao início</a>`, dur: 12000 });
   return S;
 }
 const DUR_SLIDE = 6500;
+const HFX = {
+  eq: () => `<div class="fx-eq">${Array.from({ length: 22 }, (_, i) => `<i style="--d:${(i * .37 % 1.1).toFixed(2)}s;--h:${30 + (i * 53 % 60)}%"></i>`).join('')}</div>`,
+  ondas: () => `<div class="fx-ondas"><i></i><i></i><i></i></div>`,
+  pulsos: () => `<div class="fx-pulsos"><i></i><i></i><i></i></div>`,
+  brilhos: () => `<div class="fx-brilhos">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 % 100)}%;--y:${(i * 61 % 100)}%;--d:${(i * .23 % 2.4).toFixed(2)}s;--s:${4 + (i % 4) * 3}px"></i>`).join('')}</div>`,
+  coracoes: () => `<div class="fx-sobe">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 43 % 100)}%;--d:${(i * .5 % 5).toFixed(2)}s;--t:${5 + i % 4}s"></i>`).join('')}</div>`,
+  confete: () => `<div class="fx-confete">${Array.from({ length: 40 }, (_, i) => `<i style="--x:${(i * 29 % 100)}%;--d:${(i * .13 % 2.6).toFixed(2)}s;--c:${['#f7c27a', '#e8665a', '#f2e8da', '#8fd19e', '#9a74b8'][i % 5]};--r:${(i * 47) % 360}deg"></i>`).join('')}</div>`,
+  vinil: () => '',
+};
 function mostrarSlide(i) {
   const palco = $('#h-palco'); if (!palco) return;
   HIST.i = Math.max(0, Math.min(i, HIST.slides.length - 1)); HIST.decorrido = 0; HIST.t0 = performance.now();
-  const s = HIST.slides[HIST.i];
-  palco.innerHTML = `<div class="h-barras">${HIST.slides.map((_, k) => `<i><b style="width:${k < HIST.i ? 100 : 0}%"></b></i>`).join('')}</div>
+  const s = HIST.slides[HIST.i], dur = s.dur || DUR_SLIDE;
+  palco.innerHTML = `<div class="h-bg" style="background:${s.bg}"></div>${s.capa ? `<div class="h-capa-bg" style="background-image:url('${esc(capa(s.capa))}')"></div>` : ''}<div class="h-deco"><i></i><i></i></div>${s.fx && HFX[s.fx] ? HFX[s.fx]() : ''}
+    <div class="h-barras">${HIST.slides.map((_, k) => `<i><b style="width:${k < HIST.i ? 100 : 0}%"></b></i>`).join('')}</div>
     <a class="btn-i h-fechar" href="#/jogos" aria-label="Fechar">${ic('fechar')}</a>
     <div class="h-toque e" data-a="hAnt"></div><div class="h-toque d" data-a="hSeg"></div>
-    <div class="h-slide" style="${s.bg}">${s.html}</div>`;
-  const n = palco.querySelector('[data-contar]');
-  if (n) { const alvo = +n.dataset.contar, t0 = performance.now(); const f = () => { const p = Math.min(1, (performance.now() - t0) / 1400); n.textContent = numPT(Math.round(alvo * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    <div class="h-slide">${s.html}</div>`;
+  [...palco.querySelector('.h-slide').children].forEach((c, k) => { c.style.animationDelay = (k * .14).toFixed(2) + 's'; });
+  palco.querySelectorAll('[data-contar]').forEach(n => {
+    const alvo = +n.dataset.contar, atraso = (+n.dataset.atraso || .25) * 1000, t0 = performance.now() + atraso;
+    const f = () => { const p = Math.max(0, Math.min(1, (performance.now() - t0) / 1500)); n.textContent = numPT(Math.round(alvo * (1 - Math.pow(1 - p, 3)))); if (p < 1 && n.isConnected) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
   cancelAnimationFrame(HIST.raf);
   const passo = () => {
     if (ROTA.nome !== 'wrapped') return;
-    const p = Math.min(1, (performance.now() - HIST.t0) / DUR_SLIDE);
+    const p = Math.min(1, (performance.now() - HIST.t0) / dur);
     const b = $$('.h-barras b')[HIST.i]; if (b) b.style.width = p * 100 + '%';
     if (p >= 1) { if (HIST.i < HIST.slides.length - 1) return mostrarSlide(HIST.i + 1); return; }
     HIST.raf = requestAnimationFrame(passo);

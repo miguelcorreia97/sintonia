@@ -1098,3 +1098,69 @@ body:has(#np.aberto) .app { visibility: hidden; }
 .bg-susp b { animation: bgBatida 1s ease-in-out infinite; }
 .bg-roda.susp .bg-seta { border-top-color: #e8665a; }
 @media (prefers-reduced-motion: reduce) { .bg-roda.susp .bg-disco { animation: none !important; } .bg-susp b { animation: none; } }
+
+/* ---------- wrapped: animações e blocos novos ---------- */
+.h-bg { position: absolute; inset: 0; animation: hFundo .9s ease-out both; }
+@keyframes hFundo { from { opacity: 0; transform: scale(1.08); } }
+.h-capa-bg { position: absolute; inset: -30px; background-size: cover; background-position: center; filter: blur(46px) saturate(1.4); opacity: .42; animation: hDeriva 14s ease-in-out infinite alternate; }
+.h-deco i { position: absolute; width: 360px; height: 360px; border-radius: 50%; filter: blur(70px); opacity: .32; background: radial-gradient(circle, rgba(255, 220, 170, .9), transparent 70%); animation: hDeriva 11s ease-in-out infinite alternate; }
+.h-deco i:first-child { top: -120px; left: -100px; } .h-deco i:last-child { bottom: -140px; right: -120px; animation-duration: 15s; animation-direction: alternate-reverse; background: radial-gradient(circle, rgba(232, 102, 90, .9), transparent 70%); }
+@keyframes hDeriva { from { transform: translate(0, 0) scale(1); } to { transform: translate(40px, 30px) scale(1.15); } }
+.h-slide { z-index: 2; }
+.h-sub { margin: 0; font-size: 17px; line-height: 1.4; opacity: .88; }
+.h-slide .num.m { font-size: 64px; }
+.h-slide .h-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.h-duo small { display: block; opacity: .8; margin-top: 4px; }
+.h-top > div { animation: hLinha .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.35s + var(--i) * .12s); }
+@keyframes hLinha { from { opacity: 0; transform: translateX(-34px); } }
+.h-top .info { flex: 1; min-width: 0; }
+.h-top .info small { color: var(--txt); opacity: .8; }
+.h-top b.v { font-family: var(--serif); font-size: 22px; color: var(--ac2); white-space: nowrap; }
+/* barras que crescem */
+.h-barras-l { display: grid; gap: 10px; }
+.hb { display: grid; grid-template-columns: minmax(70px, 28%) 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+.hb-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.hb-t { height: 12px; border-radius: 8px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.hb-t i { display: block; height: 100%; width: var(--w); border-radius: 8px; background: linear-gradient(90deg, #f7c27a, #e8665a); transform-origin: left; animation: hBarra 1.1s cubic-bezier(.2, .8, .2, 1) var(--d) both; }
+@keyframes hBarra { from { transform: scaleX(0); } }
+/* anel */
+.h-anel { position: relative; width: 150px; height: 150px; align-self: center; display: grid; place-items: center; }
+.h-anel svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.h-anel circle { fill: none; stroke-width: 9; } .h-anel .f { stroke: rgba(255, 255, 255, .16); }
+.h-anel .v { stroke: #f7c27a; stroke-linecap: round; stroke-dasharray: 327; stroke-dashoffset: var(--o); animation: hAnel 1.6s cubic-bezier(.2, .8, .2, 1) .4s both; filter: drop-shadow(0 0 8px rgba(247, 194, 122, .6)); }
+@keyframes hAnel { from { stroke-dashoffset: 327; } }
+.h-anel > div { text-align: center; display: grid; } .h-anel b { font: 700 28px var(--serif); } .h-anel small { font-size: 11px; opacity: .85; max-width: 90px; margin: 0 auto; }
+.h-aneis { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; } .h-aneis .h-anel { width: 128px; height: 128px; }
+/* vinil e artista */
+.h-vinil { position: relative; width: 230px; height: 230px; align-self: center; }
+.h-vinil img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); position: relative; z-index: 1; }
+.h-vinil i { position: absolute; top: 6%; right: -22%; width: 88%; height: 88%; border-radius: 50%; background: repeating-radial-gradient(circle, #151010 0 3px, #241a18 3px 5px); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); animation: hGira 3.2s linear infinite; }
+.h-vinil i::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: #e8833a; }
+@keyframes hGira { to { rotate: 360deg; } }
+.h-art { align-self: center; width: 190px; height: 190px; border-radius: 50%; padding: 6px; background: conic-gradient(#f7c27a, #e8665a, #f7c27a); animation: hGira 9s linear infinite; }
+.h-art img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; animation: hGira 9s linear infinite reverse; }
+.h-grelha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.h-grelha div { background: rgba(255, 255, 255, .1); border-radius: 16px; padding: 14px; animation: hEntra .6s both; }
+.h-grelha b { display: block; font: 600 36px var(--serif); } .h-grelha small { opacity: .85; }
+.h-medidor { position: relative; height: 14px; border-radius: 10px; background: linear-gradient(90deg, #6aa8d8, #f7c27a, #e8665a); margin: 8px 0 24px; }
+.h-medidor i { position: absolute; top: -7px; left: var(--w); width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(0, 0, 0, .25), 0 0 20px rgba(255, 255, 255, .8); animation: hMedidor 1.8s cubic-bezier(.2, .8, .2, 1) .5s both; }
+@keyframes hMedidor { from { left: 0; } }
+.h-medidor span { position: absolute; top: 20px; font-size: 11px; opacity: .85; text-transform: uppercase; letter-spacing: .1em; } .h-medidor span:nth-of-type(1) { left: 0; } .h-medidor span:nth-of-type(2) { right: 0; }
+.h-premios { display: grid; gap: 10px; }
+.h-premios > div { display: flex; align-items: center; gap: 12px; background: rgba(0, 0, 0, .22); border-radius: 16px; padding: 10px 12px; animation: hLinha .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.35s + var(--i) * .18s); }
+.h-premios .info { display: grid; } .h-premios .info small:first-child { text-transform: uppercase; letter-spacing: .12em; font-size: 10px; color: var(--ac2); font-weight: 700; } .h-premios .info b { font-size: 18px; }
+/* efeitos de fundo */
+.fx-eq { position: absolute; left: 0; right: 0; bottom: 0; height: 36%; display: flex; align-items: flex-end; gap: 4px; padding: 0 12px; opacity: .35; z-index: 1; }
+.fx-eq i { flex: 1; height: var(--h); border-radius: 6px 6px 0 0; background: linear-gradient(180deg, #f7c27a, transparent); transform-origin: bottom; animation: hEq 1.1s ease-in-out var(--d) infinite alternate; }
+@keyframes hEq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+.fx-ondas i, .fx-pulsos i { position: absolute; left: 50%; top: 42%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); animation: hOnda 4.2s ease-out infinite; z-index: 1; }
+.fx-ondas i:nth-child(2), .fx-pulsos i:nth-child(2) { animation-delay: 1.4s; } .fx-ondas i:nth-child(3), .fx-pulsos i:nth-child(3) { animation-delay: 2.8s; }
+@keyframes hOnda { from { transform: scale(.4); opacity: .8; } to { transform: scale(5); opacity: 0; } }
+.fx-brilhos i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; box-shadow: 0 0 12px #fff; animation: hBrilho 2.4s ease-in-out var(--d) infinite; z-index: 1; }
+@keyframes hBrilho { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.2); } }
+.fx-sobe i { position: absolute; bottom: -30px; left: var(--x); width: 22px; height: 22px; background: rgba(255, 140, 160, .6); transform: rotate(45deg); border-radius: 4px; animation: hSobe var(--t) ease-in var(--d) infinite; z-index: 1; }
+.fx-sobe i::before, .fx-sobe i::after { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: inherit; } .fx-sobe i::before { left: -11px; } .fx-sobe i::after { top: -11px; }
+@keyframes hSobe { to { transform: translateY(-110vh) rotate(45deg); opacity: 0; } }
+.fx-confete i { position: absolute; top: -20px; left: var(--x); width: 9px; height: 16px; background: var(--c); rotate: var(--r); animation: hCai 3.6s linear var(--d) infinite; z-index: 3; pointer-events: none; }
+@keyframes hCai { to { transform: translateY(105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .h-bg, .h-capa-bg, .h-deco i, .h-vinil i, .h-art, .h-art img, .fx-eq i, .fx-ondas i, .fx-pulsos i, .fx-brilhos i, .fx-sobe i, .fx-confete i, .h-top > div, .hb-t i, .h-medidor i { animation: none !important; } .fx-confete, .fx-sobe { display: none; } }
