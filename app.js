@@ -280,6 +280,7 @@ function carregar(m, pos = 0, tocar = true) {
     ouvidoSeg = 0; contado = false; ultT = null;
     corDe(m).then(c => { if (carregadoId === m.id) aplicarCor(c); });
     aplicarAmbiente(m);
+    calcularEnv(m);
     carregarLetra(m);
     sessaoMedia(m);
   }
@@ -374,7 +375,7 @@ function marcarAgora() {
 }
 setInterval(() => { if (!audio.paused && !QZ.ativo) marcarAgora(); }, 90000);
 
-audio.addEventListener('play', () => { document.body.classList.add('tocando'); desenharBarra(); desenharNP(); marcarAgora(); });
+audio.addEventListener('play', () => { document.body.classList.add('tocando'); fundoIniciar(); desenharBarra(); desenharNP(); marcarAgora(); });
 audio.addEventListener('pause', () => { document.body.classList.remove('tocando'); desenharBarra(); desenharNP(); marcarAgora(); if (SALA.anf) salaPublicar(); });
 audio.addEventListener('playing', () => { if (SALA.anf) salaPublicar(); });
 audio.addEventListener('seeked', () => { if (SALA.anf && !audio.paused) salaPublicar(); });
@@ -393,6 +394,71 @@ function sessaoMedia(m) {
 }
 
 /* =========================================================================
+   FUNDO QUE DANÇA COM A MÚSICA
+   Lê graves, médios e agudos da música que está mesmo a tocar (analisador de áudio) e mexe as luzes do fundo ao ritmo.
+   Não faz pedidos à rede. No iPhone (onde o analisador não pode ser ligado) calcula-se uma vez por música um "mapa" das batidas
+   a partir do ficheiro e segue-se o tempo da música. Pára sozinho em pausa, com o separador escondido ou com "reduzir movimento".
+   ========================================================================= */
+let anFundo = null, fFundo = null, ENV = null, fundoRAF = null, fundoT = 0;
+const REDUZ = matchMedia('(prefers-reduced-motion: reduce)');
+const AMB = { g: 0, m: 0, a: 0, b: 0, pg: .05, pm: .05, pa: .05, ug: 0, um: 0, ua: 0, dg: .01, dm: .01, da: .01, mediaG: 0, ultB: 0 };
+function fundoLoop(t) {
+  fundoRAF = null;
+  const amb = $('#ambiente'); if (!amb || REDUZ.matches || document.hidden) return;
+  const dt = Math.min(.05, Math.max(.001, ((t || performance.now()) - (fundoT || t - 16)) / 1000)); fundoT = t || performance.now();
+  const toca = !audio.paused;
+  let g = 0, m = 0, a = 0;
+  if (toca) {
+    if (anFundo) {
+      anFundo.getByteFrequencyData(fFundo);
+      const med = (i0, i1) => { let z = 0; for (let i = i0; i < i1; i++) z += fFundo[i]; return z / ((i1 - i0) * 255); };
+      g = med(1, 7); m = med(7, 47); a = med(47, 230);
+    } else if (ENV) {
+      const i = Math.min(Math.floor(audio.currentTime * 50), ENV.length / 3 - 1) * 3;
+      if (i >= 0) { g = ENV[i]; m = ENV[i + 1]; a = ENV[i + 2]; }
+    } else { const s = performance.now() / 1000; g = .25 + .2 * Math.sin(s * 2.4); m = .2 + .1 * Math.sin(s * 1.3); a = .15 + .1 * Math.sin(s * 3.1); }
+  }
+  // cada faixa é medida contra o seu próprio nível recente: o que mexe é o que sobe acima da média (batidas, ataques), não o volume parado
+  const norm1 = (k, x) => {
+    AMB['p' + k] = Math.max(AMB['p' + k] * (1 - dt * .15), x, .04);          // máximo recente (a descer devagar)
+    AMB['u' + k] += (x - AMB['u' + k]) * Math.min(1, dt * 3);                  // média recente (≈0,3 s)
+    const dev = Math.max(0, x - AMB['u' + k]);
+    AMB['d' + k] = Math.max(AMB['d' + k] * (1 - dt * .3), dev, .006);        // maior salto recente
+    return Math.min(1, .8 * Math.pow(dev / AMB['d' + k], .8) + .2 * Math.pow(x / AMB['p' + k], 3));
+  };
+  const ng = norm1('g', g), nm = norm1('m', m), na = norm1('a', a);
+  const suave = (v, x) => v + (x - v) * (x > v ? .65 : Math.min(1, dt * 6)); // sobe depressa, desce devagar
+  AMB.g = suave(AMB.g, ng); AMB.m = suave(AMB.m, nm); AMB.a = suave(AMB.a, na);
+  // batida: o grave salta acima da média recente
+  AMB.mediaG += (g - AMB.mediaG) * Math.min(1, dt * 2.5);
+  if (toca && g > AMB.mediaG * 1.3 + .05 && g > AMB.pg * .45 && t - AMB.ultB > 230) { AMB.b = 1; AMB.ultB = t; }
+  AMB.b = Math.max(0, AMB.b - dt * 5);
+  const st = amb.style;
+  st.setProperty('--g', AMB.g.toFixed(3)); st.setProperty('--m', AMB.m.toFixed(3)); st.setProperty('--a', AMB.a.toFixed(3)); st.setProperty('--b', AMB.b.toFixed(3));
+  if (toca || AMB.g + AMB.m + AMB.a + AMB.b > .01) fundoRAF = requestAnimationFrame(fundoLoop);
+}
+const fundoIniciar = () => { if (!fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
+document.addEventListener('visibilitychange', fundoIniciar);
+async function calcularEnv(m) {
+  ENV = null;
+  if (!IS_IOS || REDUZ.matches) return;
+  try {
+    const buf = await (await fetch(m.f)).arrayBuffer();
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const d = await ac.decodeAudioData(buf); try { ac.close(); } catch { /* */ }
+    if (carregadoId !== m.id) return;
+    const x = d.getChannelData(0), sr = d.sampleRate, N = Math.floor(d.duration * 50), hop = Math.floor(sr / 50), out = new Float32Array(N * 3);
+    const k1 = 1 - Math.exp(-2 * Math.PI * 200 / sr), k2 = 1 - Math.exp(-2 * Math.PI * 2000 / sr); let l1 = 0, l2 = 0;
+    for (let i = 0; i < N; i++) {
+      let eg = 0, em = 0, ea = 0;
+      for (let j = 0, p = i * hop; j < hop; j++, p++) { const v = x[p]; l1 += (v - l1) * k1; l2 += (v - l2) * k2; const mm = l2 - l1, aa = v - l2; eg += l1 * l1; em += mm * mm; ea += aa * aa; }
+      out[i * 3] = Math.sqrt(eg / hop); out[i * 3 + 1] = Math.sqrt(em / hop); out[i * 3 + 2] = Math.sqrt(ea / hop);
+    }
+    ENV = out;
+  } catch (e) { console.warn('mapa de batidas', e); ENV = null; }
+}
+
+/* =========================================================================
    VISUALIZADOR
    ========================================================================= */
 let actx = null, analisador = null, freq = null, falso = new Float32Array(96);
@@ -404,6 +470,8 @@ function ligarAnalisador() {
     analisador = actx.createAnalyser(); analisador.fftSize = 256; analisador.smoothingTimeConstant = .82;
     src.connect(analisador); analisador.connect(actx.destination);
     freq = new Uint8Array(analisador.frequencyBinCount);
+    anFundo = actx.createAnalyser(); anFundo.fftSize = 1024; anFundo.smoothingTimeConstant = .3; // mais fino nos graves (≈43 Hz por faixa) e mais rápido, para apanhar as batidas
+    src.connect(anFundo); fFundo = new Uint8Array(anFundo.frequencyBinCount);
   } catch (e) { console.warn('visualizador', e); analisador = null; }
 }
 function espectro() {

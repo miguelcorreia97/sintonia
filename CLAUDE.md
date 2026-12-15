@@ -51,6 +51,9 @@ https://miguelcorreia97.github.io/sintonia/
 - Leitor em pílula flutuante (`#barra`, fixo em baixo); no telemóvel o menu `#navb` também é uma pílula e o leitor fica por cima dele.
 - Botões principais claros (creme) em vez de laranja; o laranja fica para "gosto"/ativo. Não voltar ao visual cheio de verde/preto do Spotify.
 - Ecrã "A tocar": fundo com a capa desfocada e painel de controlos em vidro.
+- Fundo que dança com a música (pedido do Miguel, sincronizado): `fundoLoop` (app.js) lê um 2.º analisador (`anFundo`, fftSize 1024) e põe `--g` (graves), `--m`, `--a` e `--b` (batida) no `#ambiente`;
+  o CSS usa-os em `scale` das luzes e na opacidade dos brilhos. Só corre com música a tocar, separador visível e sem "reduzir movimento"; não faz pedidos à rede.
+  No iPhone (sem analisador) `calcularEnv` descarrega o MP3 uma vez e calcula um mapa de graves/médios/agudos a 50 por segundo, seguido por `audio.currentTime` (NÃO testado num iPhone real).
 
 ## Cuidados com o iPhone
 - Não ligar `createMediaElementSource` às músicas no iPhone (`IS_IOS`): a música desaparece. O visualizador
