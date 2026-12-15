@@ -138,3 +138,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 ## Foto de perfil = capa de música (pedido do Miguel, 15/12/2026)
 - `avatar()` mostra a capa escolhida (`perfil.capaId`) num quadrado arredondado (`.av`, border-radius 24 %); sem capa mostra a inicial do nome (sem emojis). Escolha no ecrã de entrada/editar perfil (`.capas-av`, ação `entCapa`). `capaId` também vai nas mensagens/sala.
 - Capas geradas (sem imagem no MP3): o nome do artista é reduzido para caber no quadrado no telemóvel (`capa()`).
+
+## Guerra musical e cartela do outro no Bingo (pedidos do Miguel, 15/12/2026)
+- Jogos → "Guerra musical" (`#/trunfo`, `TR_*`/`tr*`): como a Guerra das cartas, 12 cartas cada, os dois viram a carta de cima e a característica (energia, ritmo, brilho, impacto, duração) sai da semente; mais alto leva as cartas da mesa, quase iguais (4 %) = guerra (2 cartas viradas). Só efeitos sonoros, sem tocar músicas. Sem leituras durante o jogo (só lobby). Recuperado depois de o Miguel pedir "falta o jogo da guerra".
+- Bingo: mostra a cartela do outro (`bgMini`): do computador (marca ao seu ritmo, `bgPcSim.t`) ou da outra pessoa (docs `bingo/<CODE>-hm` / `-cm` com as marcas; lê a cada 3 s, 8 s com o separador escondido, só durante o jogo: ~60 leituras por jogo).
