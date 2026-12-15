@@ -131,10 +131,9 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - O site tem 127 músicas: 67 em `musicas/` e 60 no armazém `sintonia-musicas-2` (ficheiros com o id no nome, 128 kbps, etiquetas só de título e artista, sem capas por agora). Cada música nova já tem entrada em `TAGS` (menos instrumentais) e `NIVEL`.
 - As playlists da Clara juntam as músicas pelo título + 1.º artista (`idsDaPlaylist`, que agora ignora parênteses). Por isso o título e o artista do MP3 têm de coincidir com a lista dela. `perfis-iniciais.json` já tem as encontradas em `musicas`; restam 81 em `faltam`.
 
-## Supertrunfo musical (pedido do Miguel, 15/12/2026; regras da Guerra das cartas)
-- Jogos → "Supertrunfo musical" (`#/trunfo`, `TR_*`/`tr*` em app.js). Cada música é uma carta com 5 valores (Energia, Ritmo, Brilho, Impacto, Duração, de `SOM`/`an`/`m.d`). 12 cartas cada.
-- Como a Guerra: os dois viram a carta de cima, a característica de cada viragem sai da semente (ninguém escolhe) e o valor mais alto leva todas as cartas da mesa. Valores a menos de 4 % = guerra: cada um põe até 2 cartas viradas e vira a seguinte; quem ganhar leva tudo. Máx. 60 viragens; ganha quem tiver mais cartas.
-- `trSim(A, B, seed)` calcula o jogo todo de uma vez e é igual nos dois aparelhos: no modo a dois só se usa o Firestore para o código (docs `trunfo/<CODE>` e `trunfo/<CODE>-c`, só o lobby lê, a cada 2,5 s até o outro entrar). Sem leituras durante o jogo. Contra o computador é tudo local. Resultado em `EU.trunfo {v,j}`.
+## Bingo musical (pedido do Miguel, 15/12/2026; substitui o Supertrunfo, que foi retirado)
+- Jogos → "Bingo musical" (`#/bingo`, código `BG_*`/`bg*` em app.js). **Não toca música** (pedido do Miguel: nos jogos só efeitos sonoros, `sfx()`; a música que estava a tocar continua). Cartela 3x3 de capas; a cada 10 s é chamada uma música (título e artista em texto) e toca-se na capa dela. Acertar +2, enganar -1; linha e bingo contam pelo tempo. Capas repetidas só entram uma vez (`bgPool`).
+- Tudo sai da semente (igual nos dois aparelhos). Contra o computador é local. A dois: docs `bingo/<CODE>` e `bingo/<CODE>-c` só para o código, o lobby (lê a cada 2,5 s até entrar) e o resultado final (lê a cada 3 s até aparecer, máx. 60 vezes). Sem leituras durante o jogo. Resultado em `EU.bingo {v,j}`.
 
 ## Foto de perfil = capa de música (pedido do Miguel, 15/12/2026)
 - `avatar()` mostra a capa escolhida (`perfil.capaId`) num quadrado arredondado (`.av`, border-radius 24 %); sem capa mostra a inicial do nome (sem emojis). Escolha no ecrã de entrada/editar perfil (`.capas-av`, ação `entCapa`). `capaId` também vai nas mensagens/sala.
