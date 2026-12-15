@@ -1333,25 +1333,57 @@ function somPreparar() {
     SOM[m.id] = { e: .6 * n('r', a.r) + .4 * n('x', a.x), h: n('h', a.h), t: ((oit - Math.log2(70)) % 1 + 1) % 1 };
   }
 }
-/* Playlists inteligentes (Para ouvir hoje): usam a energia, o brilho e o ritmo medidos em cada música (SOM)
-   e os temas de cada uma (TEMAS: danca, triste, amor, sol), escolhidos à mão a partir das letras e do estilo. */
-const TEMAS = {
-  danca: '',
-  triste: 'preciso-dizer-que-te-amo preciso-me-encontrar is-it-a-crime onde-anda-voce nem-um-dia oceano eu-sei-que-vou-te-amar quem-me-dera no-hace-falta-version-acustica construcao cotidiano',
-  amor: 'enamorado preciso-dizer-que-te-amo meu-bem-querer eu-sei-que-vou-te-amar um-amor-puro azul eres-tu tiempos-de-amar amor samurai carolina bb-garupa-de-moto-amarela deixa-tudo-como-ta amante-amado nem-um-dia oceano a-beleza-e-voce-menina garota-de-ipanema magnolia essa-moca-ta-diferente me-chamando-de-paixao voce-me-vira-a-cabeca eu-te-devoro cigana menina-mulher-da-pele-preta oba-la-vem-ela sera-que-e-amor sinais-de-fogo que-nem-mare vive flor-do-medo se is-it-a-crime o-descobridor-dos-sete-mares o-telefone-tocou-novamente deixa-acontecer cabide meu-talisma',
-  sol: 'samba-de-verao pe-na-areia sol-do-meu-amanhecer garota-de-ipanema mas-que-nada sorri-sou-rei como-tudo-deve-ser meu-talisma casinha-de-sape magnolia que-nem-mare o-que-e-o-que-e tenha-fe bom-dia-boa-tarde-boa-noite oba-la-vem-ela meu-lugar deixa-acontecer balanca-pema carolina-carol-bela take-it-easy-my-brother-charles taj-mahal bebete-vaobora anjo-azul',
+/* Playlists inteligentes (Playlists para ouvir): usam a energia, o brilho e o ritmo medidos em cada música (SOM),
+   o nível de animação escolhido à mão (NIVEL) e os TEMAS de cada música, tirados da leitura das letras (15/12/2026).
+   Temas: saudade (ausência, falta de alguém), dor (amor que faz sofrer, ciúme, amor não correspondido), declaracao (a dizer "amo-te"),
+   desejo (paixão, sedução), casal (amor a dois, cumplicidade, dia a dia), encanto (admirar alguém à primeira vista),
+   esperanca (fé, ânimo, dias melhores), pensar (vida, sociedade, protesto), praia (mar, sol, verão), humor (brincadeira, provocação),
+   festa (samba, bailarico), es (cantadas em espanhol). Música nova: acrescentar o id aqui e em NIVEL. */
+const TAGS = {
+  'a-beleza-e-voce-menina': 'encanto declaracao praia', 'amante-amado': 'desejo declaracao', 'amor': 'declaracao desejo es',
+  'anjo-azul': 'declaracao encanto', 'apesar-de-voce': 'pensar esperanca', 'azul': 'declaracao encanto praia',
+  'balanca-pema': 'festa humor desejo', 'bb-garupa-de-moto-amarela': 'casal declaracao', 'bebete-vaobora': 'casal humor festa',
+  'bom-dia-boa-tarde-boa-noite': 'declaracao casal', 'cabide': 'desejo humor', 'carolina-carol-bela': 'encanto dor',
+  'carolina': 'desejo encanto declaracao', 'casinha-de-sape': 'dor saudade', 'chove-chuva': 'declaracao esperanca',
+  'cigana': 'desejo encanto', 'como-tudo-deve-ser': 'esperanca casal praia', 'construcao': 'pensar',
+  'cotidiano': 'casal pensar', 'deixa-tudo-como-ta': 'casal', 'deixa-acontecer': 'casal declaracao',
+  'enamorado': 'declaracao es', 'eres-tu': 'desejo declaracao es', 'essa-moca-ta-diferente': 'humor pensar',
+  'eu-sei-que-vou-te-amar': 'saudade declaracao', 'eu-te-devoro': 'desejo', 'falador-passa-mal': 'humor festa',
+  'flor-do-medo': 'desejo', 'garota-de-ipanema': 'encanto praia saudade', 'is-it-a-crime': 'saudade dor',
+  'lembrei-de-nos': 'casal desejo', 'magnolia': 'encanto esperanca', 'mas-que-nada': 'festa',
+  'me-chamando-de-paixao': 'desejo declaracao', 'menina-mulher-da-pele-preta': 'desejo encanto', 'meu-talisma': 'casal declaracao humor',
+  'meu-bem-querer': 'declaracao dor', 'meu-lugar': 'festa esperanca', 'nem-um-dia': 'saudade declaracao',
+  'no-hace-falta-version-acustica': 'desejo declaracao es', 'o-descobridor-dos-sete-mares': 'praia esperanca', 'o-que-e-o-que-e': 'esperanca pensar',
+  'o-telefone-tocou-novamente': 'saudade declaracao esperanca', 'oba-la-vem-ela': 'encanto', 'oceano': 'saudade dor declaracao',
+  'onde-anda-voce': 'saudade desejo', 'pe-na-areia': 'casal praia festa', 'preciso-dizer-que-te-amo': 'declaracao dor',
+  'preciso-me-encontrar': 'pensar esperanca', 'que-nem-mare': 'saudade declaracao praia', 'quem-me-dera': 'saudade dor',
+  'roda-viva': 'pensar', 'samba-de-verao': 'praia encanto', 'samurai': 'dor desejo',
+  'se': 'desejo', 'sera-que-e-amor': 'declaracao desejo encanto', 'sinais-de-fogo': 'saudade desejo',
+  'sol-do-meu-amanhecer': 'declaracao praia esperanca', 'sorri-sou-rei': 'esperanca declaracao', 'taj-mahal': 'declaracao festa',
+  'take-it-easy-my-brother-charles': 'pensar esperanca festa', 'tenha-fe': 'esperanca praia', 'tiempos-de-amar': 'declaracao desejo es',
+  'trem-das-onze': 'humor', 'um-amor-puro': 'declaracao', 'vive': 'dor pensar',
+  'voce-me-vira-a-cabeca': 'dor desejo',
 };
-for (const k in TEMAS) TEMAS[k] = new Set(TEMAS[k].split(/\s+/));
+const TAGSET = Object.fromEntries(Object.entries(TAGS).map(([k, v]) => [k, new Set(v.split(' '))]));
+const TAG_NOME = { saudade: 'saudade', dor: 'dor de amor', declaracao: 'declaração', desejo: 'desejo', casal: 'a dois', encanto: 'encanto', esperanca: 'esperança', pensar: 'reflexão', praia: 'praia e verão', humor: 'humor', festa: 'festa', es: 'em espanhol' };
 /* NIVEL: quão animada é cada música, escolhido à mão (1 = muito calma, 2 = suave, 3 = média, 4 = animada, 5 = para dançar sem parar).
    Manda nas playlists; a energia medida só desempata. Música nova sem nível entra como 3. */
 const NIVEL = Object.fromEntries('enamorado:2 samba-de-verao:2 preciso-dizer-que-te-amo:1 preciso-me-encontrar:2 magnolia:2 menina-mulher-da-pele-preta:4 azul:1 meu-bem-querer:2 garota-de-ipanema:2 is-it-a-crime:1 oba-la-vem-ela:4 onde-anda-voce:2 eres-tu:1 cigana:3 tiempos-de-amar:3 trem-das-onze:3 bb-garupa-de-moto-amarela:2 nem-um-dia:3 bom-dia-boa-tarde-boa-noite:4 deixa-tudo-como-ta:3 o-descobridor-dos-sete-mares:3 o-que-e-o-que-e:3 oceano:2 anjo-azul:4 vive:2 pe-na-areia:4 se:2 sera-que-e-amor:4 samurai:3 voce-me-vira-a-cabeca:4 amante-amado:3 cabide:3 um-amor-puro:2 tenha-fe:4 eu-te-devoro:4 que-nem-mare:2 a-beleza-e-voce-menina:3 balanca-pema:5 sinais-de-fogo:3 roda-viva:3 apesar-de-voce:3 chove-chuva:3 deixa-acontecer:4 meu-lugar:4 carolina-carol-bela:4 construcao:3 eu-sei-que-vou-te-amar:2 flor-do-medo:2 quem-me-dera:2 taj-mahal:5 cotidiano:3 bebete-vaobora:5 essa-moca-ta-diferente:3 falador-passa-mal:5 carolina:3 no-hace-falta-version-acustica:2 sol-do-meu-amanhecer:3 me-chamando-de-paixao:4 o-telefone-tocou-novamente:4 como-tudo-deve-ser:3 amor:2 take-it-easy-my-brother-charles:5 sorri-sou-rei:3 casinha-de-sape:3 mas-que-nada:5 lembrei-de-nos:4 meu-talisma:4'.split(/\s+/).map(x => { const [k, v] = x.split(':'); return [k, +v]; }));
 const HUMORES = [
   { k: 'hoje', nome: 'Para hoje', i: 'hoje', desc: 'Uma mistura nova todos os dias, escolhida ao acaso na biblioteca.' },
   { k: 'danca', nome: 'Para dançar', i: 'raio', desc: 'Só músicas animadas e para mexer: nível 4 e 5 de energia.', min: 0, f: (t, s) => t.n >= 4 ? t.n * .2 + .3 * s.e : -1 },
-  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', desc: 'Letras de saudade, amor perdido e melancolia (só músicas que falam disso, não só lentas).', min: 0, f: (t, s) => t.triste && t.n <= 3 ? .5 + (3 - t.n) * .15 + .2 * (1 - s.e) : -1 },
-  { k: 'amor', nome: 'Românticas', i: 'cor', desc: 'Canções de amor, das mais suaves às mais apaixonadas.', min: 0, f: (t, s) => t.amor && t.n <= 3 ? .5 + (3 - t.n) * .12 + .2 * (1 - s.e) : -1 },
+  { k: 'saudade', nome: 'Saudade e ausência', i: 'gota', tag: 'saudade', desc: 'Letras sobre sentir a falta de alguém: a ausência, a espera, as noites sem essa pessoa.', min: 0, f: (t, s) => t.tag && t.n <= 3 ? .5 + (3 - t.n) * .15 + .2 * (1 - s.e) : -1 },
+  { k: 'dor', nome: 'Coração partido', i: 'corf', tag: 'dor', desc: 'Amor que faz sofrer: ciúme, amor não correspondido, medo de perder, a dor de amar demais.', min: 0, f: (t, s) => t.tag && t.n <= 3 ? .5 + (3 - t.n) * .15 + .2 * (1 - s.e) : -1 },
+  { k: 'declaracao', nome: 'Declarações de amor', i: 'cor', tag: 'declaracao', desc: 'Canções feitas para dizer "amo-te": juras, promessas e amor sem medo.', min: 0, f: (t, s) => t.tag && t.n <= 3 ? .5 + (3 - t.n) * .12 + .2 * (1 - s.e) : -1 },
+  { k: 'desejo', nome: 'Desejo e sedução', i: 'brilho', tag: 'desejo', desc: 'Paixão, olhares e vontade de estar perto: as mais quentes e provocadoras.', min: 0, f: (t, s) => t.tag && t.n >= 2 && t.n <= 4 ? .4 + .2 * t.n + .2 * s.e : -1 },
+  { k: 'casal', nome: 'A dois', i: 'fones', tag: 'casal', desc: 'Amor do dia a dia: cumplicidade, namoro, rotina e viver a vida juntos.', min: 0, f: (t, s) => t.tag ? .4 + .1 * t.n + .2 * s.h : -1 },
+  { k: 'encanto', nome: 'Primeiro olhar', i: 'alvo', tag: 'encanto', desc: 'Ficar rendido a alguém que passa: admirar de longe, o encanto e a beleza do outro.', min: 0, f: (t, s) => t.tag ? .4 + .1 * (5 - t.n) + .2 * s.h : -1 },
+  { k: 'esperanca', nome: 'Fé e esperança', i: 'sol', tag: 'esperanca', desc: 'Letras que dão ânimo: acreditar, agradecer, deixar o tempo resolver e esperar um dia melhor.', min: 0, f: (t, s) => t.tag ? .4 + .1 * t.n + .3 * s.h : -1 },
+  { k: 'pensar', nome: 'Para pensar na vida', i: 'lua', tag: 'pensar', desc: 'Músicas com mensagem: sociedade, trabalho, liberdade, tempo e sentido da vida.', min: 0, f: (t, s) => t.tag ? .5 + .2 * (1 - s.e) : -1 },
+  { k: 'praia', nome: 'Sol, mar e verão', i: 'sol', tag: 'praia', desc: 'Praia, maresia e boa disposição: o mar e o sol nas letras e no som.', min: 0, f: (t, s) => t.tag ? .3 + .1 * t.n + .3 * s.h : -1 },
   { k: 'calma', nome: 'Calma', i: 'lua', desc: 'Só as mais tranquilas e suaves, nenhuma agitada.', min: 0, f: (t, s) => t.n <= 2 ? (3 - t.n) * .25 + .3 * (1 - s.e) : -1 },
-  { k: 'sol', nome: 'Sol e verão', i: 'sol', desc: 'Músicas luminosas, de praia, sol e boa disposição.', min: 0, f: (t, s) => t.sol && t.n >= 2 ? .3 + .1 * t.n + .3 * s.h : -1 },
+  { k: 'humor', nome: 'Com sorriso', i: 'brilho', tag: 'humor', desc: 'Letras com graça: provocações, histórias do dia a dia e malandragem.', min: 0, f: (t, s) => t.tag ? .4 + .1 * t.n + .2 * s.e : -1 },
+  { k: 'es', nome: 'Em espanhol', i: 'cor', tag: 'es', desc: 'Cantadas em espanhol: declarações e serenatas latinas.', min: 0, f: (t, s) => t.tag ? .5 + .2 * (1 - s.e) : -1 },
 ];
 const HUM = { k: 'hoje', hoje: [] };
 function humorIds(k, n = 16) {
@@ -1359,10 +1391,12 @@ function humorIds(k, n = 16) {
   if (!SOM) somPreparar();
   const h = HUMORES.find(x => x.k === k); if (!h) return [];
   return MUS.map(m => {
-    const s = SOM[m.id] || { e: .5, h: .5 }, t = { n: NIVEL[m.id] || 3, danca: TEMAS.danca.has(m.id), triste: TEMAS.triste.has(m.id), amor: TEMAS.amor.has(m.id), sol: TEMAS.sol.has(m.id) };
+    const s = SOM[m.id] || { e: .5, h: .5 }, t = { n: NIVEL[m.id] || 3, tag: !h.tag || (TAGSET[m.id] && TAGSET[m.id].has(h.tag)) };
     return [m.id, h.f(t, s)];
   }).filter(x => x[1] >= h.min).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
 }
+/* Temas de uma música em texto (os da playlist primeiro), para mostrar na lista */
+const temasTxt = (id, tag) => { const t = [...(TAGSET[id] || [])].sort((a, b) => (b === tag) - (a === tag)).slice(0, 2); return t.map(x => TAG_NOME[x]).join(' · '); };
 const HSALTA = new Set(ls.get('sintonia_hum_salta', []));
 const hSk = (k, id) => `${k}:${id}`;
 function humorHtml() {
@@ -1373,7 +1407,7 @@ function humorHtml() {
   let n = -1;
   const linhas = ids.map(id => {
     const m = POR_ID[id], sk = HSALTA.has(hSk(k, id)); if (!sk) n++;
-    const l = linhaMusica(m, sk ? 0 : n, lk, { num: true, semAcao: sk }).replace(/<span class="num">\d+<\/span>/, `<span class="num">${ids.indexOf(id) + 1}</span>`).replace('<div class="linha ', `<div class="linha ${sk ? 'salta ' : ''}`);
+    const l = linhaMusica(m, sk ? 0 : n, lk, { num: true, semAcao: sk, extra: temasTxt(id, h && h.tag) }).replace(/<span class="num">\d+<\/span>/, `<span class="num">${ids.indexOf(id) + 1}</span>`).replace('<div class="linha ', `<div class="linha ${sk ? 'salta ' : ''}`);
     return l.replace(/(<button class="btn-i" data-a="menu")/, `<button class="btn-i hum-mudo ${sk ? 'on' : ''}" data-a="humorSalta" data-k="${k}" data-id="${esc(id)}" aria-label="${sk ? 'Voltar a incluir' : 'Silenciar: passar esta música sem tocar'}" title="${sk ? 'Voltar a incluir na playlist' : 'Passar esta música sem tocar'}">${ic('mudo')}</button>$1`);
   }).join('');
   const salt = ids.length - bons.length;
