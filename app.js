@@ -74,7 +74,8 @@ const DB = (() => {
   const tempo = s => Date.parse(String(s).replace(/(\.\d{3})\d+/, '$1'));
   async function pedir(metodo, u, corpo) {
     const t0 = performance.now(), w0 = Date.now();
-    const r = await fetch(u, { method: metodo, headers: corpo ? { 'Content-Type': 'application/json' } : undefined, body: corpo ? JSON.stringify(corpo) : undefined, cache: 'no-store' });
+    const txt = corpo ? JSON.stringify(corpo) : undefined;
+    const r = await fetch(u, { method: metodo, headers: corpo ? { 'Content-Type': 'application/json' } : undefined, body: txt, cache: 'no-store', keepalive: !!txt && txt.length < 60000 });
     if (r.status === 404) return null;
     if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
     const j = await r.json();
@@ -93,12 +94,20 @@ const DB = (() => {
     async get(col, id) { const o = ls.get(LK, {})[col]?.[id]; return o ? { ...o, _id: id } : null; },
     async set(col, id, o) { const d = ls.get(LK, {}); (d[col] ||= {})[id] = { ...o, _id: undefined }; ls.set(LK, d); return o; },
     async add(col, o) { const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); await local.set(col, id, o); return id; },
+    async novos(col, ts) { return (await local.list(col, { limite: 200 })).filter(o => (o.ts || 0) > ts).sort((a, b) => a.ts - b.ts); },
     async list(col, { limite = 50 } = {}) { return Object.entries(ls.get(LK, {})[col] || {}).map(([id, o]) => ({ ...o, _id: id })).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, limite); },
   };
   const nuvem = {
     async get(col, id) { const j = await pedir('GET', url(`${col}/${encodeURIComponent(id)}`)); return j ? dec(j) : null; },
     async set(col, id, o) { const c = { ...o }; delete c._id; await pedir('PATCH', url(`${col}/${encodeURIComponent(id)}`), enc(c)); return o; },
     async add(col, o) { const j = await pedir('POST', url(col), enc(o)); return decodeURIComponent(j.name.split('/').pop()); },
+    // Só as mensagens mais recentes que `ts` (o Firestore cobra por cada documento lido, por isso nunca se relê a conversa toda).
+    async novos(col, ts) {
+      const seg = col.split('/'), id = seg.pop();
+      const pai = seg.length ? `${BASE}/${PRE}${seg.join('/')}` : BASE;
+      const j = await pedir('POST', `${pai}:runQuery${fsc.chave ? '?key=' + fsc.chave : ''}`, { structuredQuery: { from: [{ collectionId: id }], where: { fieldFilter: { field: { fieldPath: 'ts' }, op: 'GREATER_THAN', value: { integerValue: String(Math.round(ts)) } } }, orderBy: [{ field: { fieldPath: 'ts' }, direction: 'ASCENDING' }], limit: 60 } });
+      return (Array.isArray(j) ? j : []).filter(x => x.document).map(x => dec(x.document)).filter(Boolean);
+    },
     async list(col, { limite = 50 } = {}) {
       const j = await pedir('GET', url(col, `pageSize=${limite}&orderBy=${encodeURIComponent('ts desc')}`));
       return ((j && j.documents) || []).map(dec).filter(Boolean);
@@ -113,7 +122,7 @@ const DB = (() => {
       catch (e) { console.warn('Sem acesso ao Firestore, a guardar só neste aparelho.', e); modo = 'local'; }
     },
   };
-  for (const k of ['get', 'set', 'add', 'list']) api[k] = (...a) => (modo === 'nuvem' ? nuvem : local)[k](...a);
+  for (const k of ['get', 'set', 'add', 'list', 'novos']) api[k] = (...a) => (modo === 'nuvem' ? nuvem : local)[k](...a);
   return api;
 })();
 
@@ -199,7 +208,7 @@ let EU = null, PERFIS = [];
 const EMOJIS = ['🎧', '🎸', '🥁', '🎷', '🎺', '🎹', '🪩', '🌴', '🌙', '☀️', '🔥', '🌊', '🦜', '🐆', '🍉', '⚽', '🍷', '✨'];
 const CORES_AV = ['#e8833a', '#c9563c', '#d4a24c', '#8fae6b', '#5e9c8f', '#6b8fc2', '#9a74b8', '#c26b8f', '#b08968', '#e0b994'];
 function normPerfil(p) {
-  p.likes ||= []; p.plays ||= {}; p.seg ||= 0; p.recentes ||= []; p.artSeg ||= {};
+  p.likes ||= []; p.playlists ||= []; p.plays ||= {}; p.seg ||= 0; p.recentes ||= []; p.artSeg ||= {};
   p.quiz ||= {}; p.quiz.melhor ||= 0; p.quiz.jogos ||= 0; p.quiz.dias ||= {};
   return p;
 }
@@ -207,6 +216,7 @@ async function carregarPerfis() {
   try { PERFIS = (await DB.list('perfis', { limite: 100 })).map(normPerfil); } catch (e) { console.warn(e); }
   const i = EU ? PERFIS.findIndex(p => p._id === EU._id) : -1;
   if (i >= 0) PERFIS[i] = EU;
+  montarPlaylists();
   return PERFIS;
 }
 let guardarT = null;
@@ -538,7 +548,7 @@ async function guardarLetra(lrc) {
 /* =========================================================================
    SALAS — ouvir juntos em tempo real
    ========================================================================= */
-const SALA = { code: null, doc: null, anf: false, loop: null, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: 0, tab: 'chat', ocupado: false, bloqueado: false };
+const SALA = { code: null, doc: null, anf: false, loop: null, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: 0, ultTs: null, pAt: 0, gAt: 0, escondido: null, tab: 'chat', ocupado: false, bloqueado: false };
 const LETRAS_COD = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const REACOES = ['🔥', '❤️', '😂', '🕺', '👏', '😮', '🥹', '🎶'];
 async function criarSala() {
@@ -561,7 +571,7 @@ async function entrarSala(code) {
   let doc = null;
   try { doc = await DB.get('salas', code); } catch { /* sem rede */ }
   if (!doc) { toast(`Não encontrei a sala ${code}.`); if (ROTA.nome === 'sala') location.hash = '#/salas'; return; }
-  Object.assign(SALA, { code, doc, anf: doc.anf === EU._id, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: DB.agora(), bloqueado: false });
+  Object.assign(SALA, { code, doc, anf: doc.anf === EU._id, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: DB.agora(), ultTs: null, pAt: 0, gAt: 0, escondido: null, bloqueado: false });
   await presenca();
   enviarMsg({ tipo: 'sistema', texto: `${EU.nome} entrou na sala` });
   if (SALA.anf) {
@@ -569,18 +579,37 @@ async function entrarSala(code) {
     const pos = doc.tocando ? (DB.agora() - doc.inicio) / 1000 : doc.pos;
     carregar(atual(), Math.max(0, pos || 0), !!doc.tocando);
   }
-  clearInterval(SALA.loop);
-  SALA.loop = setInterval(salaCiclo, 1500);
+  agendarSala();
   salaCiclo();
   desenharBarra(); marcarAgora();
   if (ROTA.nome === 'sala') desenharSala(true);
 }
+/* Ritmo da sala: rápido quando estás a olhar, lento com o separador escondido, quase parado se está tudo em pausa.
+   Quem fecha o site não gasta nada, e quem o deixa escondido e em pausa durante 15 min sai da sala sozinho. */
+let ULT_ATIV = Date.now();
+['pointerdown', 'keydown', 'touchstart'].forEach(e => document.addEventListener(e, () => { ULT_ATIV = Date.now(); }, { passive: true }));
+function atrasoSala() {
+  const tocando = !audio.paused;
+  if (document.hidden) return tocando ? 6000 : 20000;
+  if (!tocando && Date.now() - ULT_ATIV > 180000) return 15000;
+  return ROTA.nome === 'sala' || tocando ? 2000 : 4000;
+}
+function agendarSala() {
+  clearTimeout(SALA.loop);
+  if (!SALA.code) return;
+  SALA.loop = setTimeout(async () => { await salaCiclo(); agendarSala(); }, atrasoSala());
+}
 async function presenca(ts) {
   if (!SALA.code) return;
+  SALA.pAt = Date.now();
   try { await DB.set(`salas/${SALA.code}/gente`, EU._id, { nome: EU.nome, emoji: EU.emoji, cor: EU.cor, ts: ts ?? DB.agora(), entrou: SALA.entrou }); } catch { /* sem rede */ }
 }
 async function salaCiclo() {
   if (!SALA.code || SALA.ocupado) return;
+  if (document.hidden && audio.paused) {
+    SALA.escondido ??= Date.now();
+    if (Date.now() - SALA.escondido > 15 * 60000) { sairSala(true); toast('Saíste da sala por estares parado há muito tempo.'); return; }
+  } else SALA.escondido = null;
   SALA.ocupado = true;
   const code = SALA.code;
   try {
@@ -592,12 +621,13 @@ async function salaCiclo() {
     const eraAnf = SALA.anf;
     SALA.anf = doc.anf === EU._id;
     if (SALA.anf && !eraAnf) { PL.fila = [...doc.fila]; PL.idx = doc.idx; toast('Agora és tu quem controla a música.'); }
-    if (SALA.tick % 6 === 1) await presenca();
-    const msgs = await DB.list(`salas/${code}/msgs`, { limite: 40 });
+    if (Date.now() - SALA.pAt > 20000) await presenca();
+    const msgs = SALA.ultTs == null ? (await DB.list(`salas/${code}/msgs`, { limite: 20 })).reverse() : await DB.novos(`salas/${code}/msgs`, SALA.ultTs - 8000);
     if (SALA.code !== code) return;
-    novasMsgs(msgs.reverse());
-    if (SALA.tick % 3 === 1) SALA.gente = (await DB.list(`salas/${code}/gente`, { limite: 40 })).filter(g => DB.agora() - g.ts < 35000);
-    if (SALA.anf) { processarPedidos(); if (DB.agora() - (doc.ts || 0) > 15000) salaPublicar(); }
+    SALA.ultTs = Math.max(SALA.ultTs ?? SALA.entrou, ...msgs.map(m => m.ts || 0));
+    novasMsgs(msgs);
+    if (Date.now() - SALA.gAt > 10000) { SALA.gAt = Date.now(); SALA.gente = (await DB.list(`salas/${code}/gente`, { limite: 20 })).filter(g => DB.agora() - g.ts < 75000); }
+    if (SALA.anf) { processarPedidos(); if (DB.agora() - (doc.ts || 0) > 25000) salaPublicar(); }
     else { verificarAnfitriao(); aplicarSala(); }
     if (ROTA.nome === 'sala') desenharSala();
     desenharBarra();
@@ -676,7 +706,7 @@ function aplicarSala() {
 }
 function verificarAnfitriao() {
   const d = SALA.doc;
-  if (SALA.gente.some(g => g._id === d.anf) || DB.agora() - (d.ts || 0) < 30000) return;
+  if (SALA.gente.some(g => g._id === d.anf) || DB.agora() - (d.ts || 0) < 60000) return;
   const vivos = SALA.gente.filter(g => g._id !== d.anf).sort((a, b) => (a.entrou || 0) - (b.entrou || 0) || a._id.localeCompare(b._id));
   if (vivos[0] && vivos[0]._id === EU._id) {
     SALA.anf = true; PL.fila = [...d.fila]; PL.idx = d.idx;
@@ -693,7 +723,7 @@ function passarControlo(uid) {
 }
 async function sairSala(semNavegar) {
   const code = SALA.code; if (!code) return;
-  clearInterval(SALA.loop);
+  clearTimeout(SALA.loop);
   await enviarMsg({ tipo: 'sistema', texto: `${EU.nome} saiu da sala` });
   await presenca(0);
   if (SALA.anf) {
@@ -802,52 +832,47 @@ function menuMusica(id, ctx = {}) {
     ${m.artistas.map(a => `<button class="f-op" data-a="ir" data-h="#/artista/${encodeURIComponent(a)}">${ic('estrela')}Ir para ${esc(a)}</button>`).join('')}
     ${m.ak && ALBUNS[m.ak] ? `<button class="f-op" data-a="ir" data-h="#/album/${encodeURIComponent(m.ak)}">${ic('disco')}Ir para o álbum</button>` : ''}`);
 }
+/* As playlists ficam DENTRO do perfil de cada pessoa (EU.playlists), na base de dados, e não no aparelho.
+   Cada pessoa só altera as suas; as dos outros veem-se e ouvem-se, mas não se mexem. */
 let PLAYLISTS = [];
-async function carregarPlaylists() { try { PLAYLISTS = (await DB.list('playlists', { limite: 100 })).filter(p => !p.apagada && p.nome); } catch { /* sem rede */ } return PLAYLISTS; }
-const minhaPl = p => p.dono === EU._id || p.colab;
-async function escolherPlaylist(id) {
-  abrirFolha(`<div class="f-corpo"><h3>Adicionar a…</h3></div><div class="vazio">A carregar…</div>`);
-  await carregarPlaylists();
-  const pls = PLAYLISTS.filter(minhaPl);
+function montarPlaylists() {
+  PLAYLISTS = [];
+  for (const pf of PERFIS) for (const l of (pf.playlists || [])) PLAYLISTS.push({ _id: `${pf._id}.${l.id}`, lid: l.id, dono: pf._id, donoNome: pf.nome, nome: l.nome, desc: l.desc || '', musicas: (l.musicas || []).map(id => ({ id })), ts: l.ts || 0 });
+  PLAYLISTS.sort((a, b) => (a.dono === EU?._id ? 0 : 1) - (b.dono === EU?._id ? 0 : 1) || b.ts - a.ts);
+  return PLAYLISTS;
+}
+const carregarPlaylists = async () => { await carregarPerfis(); return PLAYLISTS; };
+function escolherPlaylist(id) {
   abrirFolha(`<div class="f-corpo"><h3>Adicionar a…</h3></div>
     <button class="f-op" data-a="novaPlaylist" data-id="${esc(id)}">${ic('mais')}Nova playlist</button>
-    ${pls.map(p => `<button class="f-op" data-a="addPlaylist" data-pl="${esc(p._id)}" data-id="${esc(id)}">${ic('bib')}<span class="info"><b>${esc(p.nome)}</b><small>${pl(p.musicas.length)}${p.colab ? ' · colaborativa' : ''}</small></span></button>`).join('')}`);
+    ${EU.playlists.map(l => `<button class="f-op" data-a="addPlaylist" data-pl="${esc(l.id)}" data-id="${esc(id)}">${ic('bib')}<span class="info"><b>${esc(l.nome)}</b><small>${pl(l.musicas.length)}</small></span></button>`).join('')}`);
 }
 function formNovaPlaylist(id) {
   abrirFolha(`<div class="f-corpo"><h3>Nova playlist</h3>
     <input class="campo" id="pl-nome" maxlength="60" placeholder="Nome da playlist">
     <input class="campo" id="pl-desc" maxlength="140" placeholder="Descrição (opcional)">
-    <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="pl-colab" checked> Colaborativa (toda a malta pode adicionar músicas)</label>
     <button class="btn" data-a="criarPlaylist" data-id="${esc(id || '')}" style="align-self:flex-start">Criar</button></div>`);
   setTimeout(() => $('#pl-nome')?.focus(), 250);
 }
-async function criarPlaylist(primeira) {
+function criarPlaylist(primeira) {
   const nome = $('#pl-nome').value.trim(); if (!nome) return toast('Dá um nome à playlist.');
-  const id = slug(nome).slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6);
-  const p = { nome, desc: $('#pl-desc').value.trim(), colab: $('#pl-colab').checked, dono: EU._id, donoNome: EU.nome, musicas: primeira ? [{ id: primeira, uid: EU._id, nome: EU.nome }] : [], ts: DB.agora() };
-  try { await DB.set('playlists', id, p); } catch { return toast('Não consegui criar a playlist.'); }
-  fecharFolha(); toast('Playlist criada.');
-  await carregarPlaylists(); desenharLado();
-  location.hash = '#/playlist/' + id;
+  const l = { id: slug(nome).slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6), nome, desc: $('#pl-desc').value.trim(), musicas: primeira ? [primeira] : [], ts: DB.agora() };
+  EU.playlists.unshift(l); guardarEu(true); montarPlaylists();
+  fecharFolha(); toast('Playlist criada no teu perfil.'); desenharLado();
+  location.hash = '#/playlist/' + encodeURIComponent(`${EU._id}.${l.id}`);
 }
-async function addPlaylist(plId, id) {
+function addPlaylist(lid, id) {
   fecharFolha();
-  try {
-    const p = await DB.get('playlists', plId); if (!p) return;
-    if (p.musicas.some(x => x.id === id)) return toast('Essa música já está na playlist.');
-    p.musicas.push({ id, uid: EU._id, nome: EU.nome }); p.ts = DB.agora();
-    await DB.set('playlists', plId, p);
-    toast(`Adicionada a “${p.nome}”.`);
-    if (ROTA.nome === 'playlist' && ROTA.args[0] === plId) rota();
-  } catch { toast('Não consegui adicionar. Tenta outra vez.'); }
+  const l = EU.playlists.find(x => x.id === lid); if (!l) return;
+  if (l.musicas.includes(id)) return toast('Essa música já está na playlist.');
+  l.musicas.push(id); l.ts = DB.agora(); guardarEu(true); montarPlaylists();
+  toast(`Adicionada a “${l.nome}”.`);
+  if (ROTA.nome === 'playlist') rota();
 }
-async function tirarPlaylist(plId, id) {
+function tirarPlaylist(lid, id) {
   fecharFolha();
-  const p = await DB.get('playlists', plId).catch(() => null); if (!p) return;
-  const item = p.musicas.find(x => x.id === id);
-  if (p.dono !== EU._id && item?.uid !== EU._id) return toast('Só quem adicionou (ou o dono) pode tirar.');
-  p.musicas = p.musicas.filter(x => x.id !== id); p.ts = DB.agora();
-  await DB.set('playlists', plId, p).catch(() => toast('Não consegui guardar.'));
+  const l = EU.playlists.find(x => x.id === lid); if (!l) return;
+  l.musicas = l.musicas.filter(x => x !== id); l.ts = DB.agora(); guardarEu(true); montarPlaylists();
   rota();
 }
 
@@ -857,7 +882,7 @@ async function tirarPlaylist(plId, id) {
 const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos']];
 function desenharLado() {
   const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'salas' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
-  const minhas = PLAYLISTS.slice(0, 14);
+  const minhas = PLAYLISTS.filter(p => p.dono === EU?._id).slice(0, 14);
   $('#lado').innerHTML = `<div class="marca"><i></i>Sintonia</div>${NAV.map(it).join('')}
     <div class="lado-t">Playlists</div>
     <a class="lado-pl" href="#/gostos">♥ Músicas de que gostas</a>
@@ -975,7 +1000,7 @@ function cartaoMusica(m, ids, i, fonte) { const k = regLista(ids, fonte); return
 function cartaoArtista(a) { return `<a class="cartao red" href="#/artista/${encodeURIComponent(a)}"><img src="${capaArtista(a)}" alt="" loading="lazy"><b>${esc(a)}</b><small>Artista</small></a>`; }
 function cartaoAlbum(k) { const [a, al] = k.split('|'); const m = POR_ID[ALBUNS[k][0]]; return `<a class="cartao" href="#/album/${encodeURIComponent(k)}"><img src="${capa(m)}" alt="" loading="lazy"><b>${esc(al)}</b><small>${esc(a)}</small></a>`; }
 function mosaico(ids, cls = '') { const cs = [...new Set(ids.filter(id => POR_ID[id]).map(id => capa(POR_ID[id])))].slice(0, 4); if (cs.length < 4) return `<div class="mosaico um ${cls}">${cs[0] ? `<img src="${cs[0]}" alt="">` : ''}</div>`; return `<div class="mosaico ${cls}">${cs.map(c => `<img src="${c}" alt="">`).join('')}</div>`; }
-function cartaoPlaylist(p) { const ids = p.musicas.map(x => x.id); return `<a class="cartao" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(ids)}<b>${esc(p.nome)}</b><small>de ${esc(p.donoNome || '?')}${p.colab ? ' · colaborativa' : ''}</small></a>`; }
+function cartaoPlaylist(p) { const ids = p.musicas.map(x => x.id); return `<a class="cartao" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(ids)}<b>${esc(p.nome)}</b><small>de ${esc(p.donoNome || '?')}</small></a>`; }
 const carrossel = (html) => `<div class="carrossel">${html}</div>`;
 
 /* =========================================================================
@@ -1019,7 +1044,7 @@ function mixGrupo() { const top = topoGrupo(25).map(x => x[0]); return [...new S
 function amigosAOuvir() { return PERFIS.filter(p => p._id !== EU._id && p.agora && p.agora.tocando && POR_ID[p.agora.id] && DB.agora() - p.agora.ts < 4 * 60000); }
 
 ROTAS.inicio = async () => {
-  await Promise.all([carregarPerfis(), carregarPlaylists()]);
+  await carregarPerfis();
   desenharLado();
   const amigos = amigosAOuvir();
   const recentes = EU.recentes.filter(id => POR_ID[id]);
@@ -1051,7 +1076,7 @@ ROTAS.inicio = async () => {
   <div class="sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>${carrossel(hojeIds.map((id, i) => cartaoMusica(POR_ID[id], hojeIds, i, 'Para ouvir hoje')).join(''))}</div>
   <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>
   ${top.length ? `<div class="sec"><h2>Mais ouvidas pela malta</h2>${listaMusicas(top.map(x => x[0]), 'Mais ouvidas pela malta', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
-  ${PLAYLISTS.length ? `<div class="sec"><h2>Playlists da malta</h2>${carrossel(PLAYLISTS.slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
+  ${PLAYLISTS.length ? `<div class="sec"><h2>Playlists</h2>${carrossel(PLAYLISTS.slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
   ${albuns.length ? `<div class="sec"><h2>Álbuns completos</h2>${carrossel(albuns.slice(0, 12).map(cartaoAlbum).join(''))}</div>` : ''}`;
 };
 
@@ -1081,14 +1106,14 @@ function desenharRes() {
 
 let BIB_TAB = 'playlists';
 ROTAS.biblioteca = async () => {
-  await carregarPlaylists();
+  await carregarPerfis();
   const minhas = PLAYLISTS.filter(p => p.dono === EU._id), outras = PLAYLISTS.filter(p => p.dono !== EU._id);
   const t = BIB_TAB;
   let corpo = '';
   if (t === 'playlists') corpo = `<div class="lista">
       <a class="linha" href="#/gostos"><span class="capa-p" style="display:grid;place-items:center;background:linear-gradient(135deg,#7a3b1e,#e8833a)">♥</span><div class="info"><b>Músicas de que gostas</b><small>${pl(EU.likes.length)}</small></div></a>
-      ${[...minhas, ...outras].map(p => `<a class="linha" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(p.musicas.map(x => x.id), 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>Playlist · ${esc(p.donoNome || '')} · ${pl(p.musicas.length)}${p.colab ? ' · colaborativa' : ''}</small></div></a>`).join('')}
-      <button class="linha" data-a="novaPlaylist"><span class="capa-p" style="display:grid;place-items:center;background:var(--sup2)">${ic('mais')}</span><div class="info" style="text-align:left"><b>Criar playlist</b><small>Sozinho ou com a malta</small></div></button></div>`;
+      ${[...minhas, ...outras].map(p => `<a class="linha" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(p.musicas.map(x => x.id), 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>Playlist · ${esc(p.donoNome || '')} · ${pl(p.musicas.length)}</small></div></a>`).join('')}
+      <button class="linha" data-a="novaPlaylist"><span class="capa-p" style="display:grid;place-items:center;background:var(--sup2)">${ic('mais')}</span><div class="info" style="text-align:left"><b>Criar playlist</b><small>Fica guardada no teu perfil</small></div></button></div>`;
   else if (t === 'artistas') corpo = `<div class="lista">${Object.keys(ARTISTAS).sort((a, b) => a.localeCompare(b, 'pt')).map(a => `<a class="linha" href="#/artista/${encodeURIComponent(a)}"><img class="capa-p" style="border-radius:50%" src="${capaArtista(a)}" alt="" loading="lazy"><div class="info"><b>${esc(a)}</b><small>${pl(ARTISTAS[a].length)}</small></div></a>`).join('')}</div>`;
   else if (!Object.keys(ALBUNS).length) corpo = `<div class="vazio">Ainda não há álbuns completos.<br>Quando tiveres todas as faixas de um álbum, ele aparece aqui.</div>`;
   else corpo = `<div class="lista">${Object.keys(ALBUNS).sort((a, b) => a.split('|')[1].localeCompare(b.split('|')[1], 'pt')).map(k => { const [a, al] = k.split('|'); return `<a class="linha" href="#/album/${encodeURIComponent(k)}"><img class="capa-p" src="${capa(POR_ID[ALBUNS[k][0]])}" alt="" loading="lazy"><div class="info"><b>${esc(al)}</b><small>${esc(a)} · ${pl(ALBUNS[k].length)}</small></div></a>`; }).join('')}</div>`;
@@ -1128,15 +1153,16 @@ ROTAS.album = k => {
   return cabecalho({ img: capa(m), tipo: 'Álbum', titulo: al, sub: `<a href="#/artista/${encodeURIComponent(a)}">${esc(a)}</a>${m.ano ? ` · ${m.ano}` : ''} · ${pl(ids.length)} · ${minutos(dur)} min` })
     + botoesTocar(ids, al) + `<div class="sec">${listaMusicas(ids, al, { num: true })}</div>`;
 };
-ROTAS.playlist = async id => {
-  const p = await DB.get('playlists', id).catch(() => null);
+ROTAS.playlist = async pid => {
+  await carregarPerfis();
+  const p = PLAYLISTS.find(x => x._id === pid);
   if (!p) return `<div class="vazio">Esta playlist não existe (ou foi apagada).</div>`;
   const ids = p.musicas.map(x => x.id).filter(x => POR_ID[x]);
-  const quem = [...new Set(p.musicas.map(x => x.nome))];
   const dono = p.dono === EU._id;
-  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: p.colab ? 'Playlist colaborativa' : 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}de ${esc(p.donoNome)}${quem.length > 1 ? ` · com ${esc(quem.filter(n => n !== p.donoNome).join(', '))}` : ''} · ${pl(ids.length)}` })
-    + (ids.length ? botoesTocar(ids, p.nome, dono ? `<button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(id)}">Apagar</button>` : '') : (dono ? `<div class="acoes"><button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(id)}">Apagar</button></div>` : ''))
-    + `<div class="sec">${listaMusicas(p.musicas.filter(x => POR_ID[x.id]).map(x => x.id), p.nome, { num: true, pl: id, extras: p.musicas.filter(x => POR_ID[x.id]).map(x => `por ${esc(x.nome)}`), vazio: p.colab || dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`;
+  const apagar = dono ? `<button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(p.lid)}">Apagar</button>` : '';
+  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}${dono ? 'no teu perfil' : `de ${esc(p.donoNome)} · só podes ouvir`} · ${pl(ids.length)}` })
+    + (ids.length ? botoesTocar(ids, p.nome, apagar) : (dono ? `<div class="acoes">${apagar}</div>` : ''))
+    + `<div class="sec">${listaMusicas(ids, p.nome, { num: true, pl: dono ? p.lid : undefined, vazio: dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`;
 };
 
 ROTAS.salas = async () => {
@@ -1308,7 +1334,7 @@ function pararHistorias() { cancelAnimationFrame(HIST.raf); }
 
 /* ---------- perfil ---------- */
 ROTAS.perfil = async uid => {
-  await Promise.all([carregarPerfis(), carregarPlaylists()]);
+  await carregarPerfis();
   const p = perfilDe(uid); if (!p) return `<div class="vazio">Pessoa não encontrada.</div>`;
   const eu = p._id === EU._id;
   const top = Object.entries(p.plays || {}).filter(([id]) => POR_ID[id]).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -1380,7 +1406,7 @@ const A = {
   ir: el => { fecharFolha(); if ($('#np').classList.contains('aberto')) fecharNP(); location.hash = el.dataset.h; },
   novaPlaylist: el => formNovaPlaylist(el.dataset.id), criarPlaylist: el => criarPlaylist(el.dataset.id),
   addPlaylist: el => addPlaylist(el.dataset.pl, el.dataset.id), tirarPlaylist: el => tirarPlaylist(el.dataset.pl, el.dataset.id),
-  apagarPlaylist: async el => { if (!confirm('Apagar esta playlist? Não dá para desfazer.')) return; const p = await DB.get('playlists', el.dataset.pl).catch(() => null); if (!p) return; await DB.set('playlists', el.dataset.pl, { ...p, musicas: [], apagada: true, nome: p.nome, ts: 1 }).catch(() => {}); toast('Playlist apagada.'); await carregarPlaylists(); location.hash = '#/biblioteca'; },
+  apagarPlaylist: el => { if (!confirm('Apagar esta playlist? Não dá para desfazer.')) return; EU.playlists = EU.playlists.filter(x => x.id !== el.dataset.pl); guardarEu(true); montarPlaylists(); desenharLado(); toast('Playlist apagada.'); location.hash = '#/biblioteca'; },
   filtro: el => { PESQ.f = el.dataset.f; $$('.chip').forEach(c => c.classList.toggle('on', c === el)); desenharRes(); },
   bibTab: el => { BIB_TAB = el.dataset.t; rota(); },
   mixGrupo: () => tocarLista(mixGrupo(), 0, 'Mix da malta'),
@@ -1437,8 +1463,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') procurar(audio.currentTime + 5); else if (e.key === 'ArrowLeft') procurar(audio.currentTime - 5);
   else if (e.key === 'Escape') { fecharFolha(); if ($('#np').classList.contains('aberto')) history.back(); }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && SALA.code) salaCiclo(); });
-window.addEventListener('pagehide', () => { if (EU) DB.set('perfis', EU._id, EU).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (SALA.code) { if (!document.hidden) salaCiclo(); agendarSala(); } });
+window.addEventListener('pagehide', () => { if (EU) { if (EU.agora) EU.agora.tocando = false; DB.set('perfis', EU._id, EU).catch(() => {}); } });
 
 /* =========================================================================
    ARRANQUE
@@ -1456,5 +1482,5 @@ window.addEventListener('pagehide', () => { if (EU) DB.set('perfis', EU._id, EU)
   }
   if (!EU) { desenharLado(); mostrarEntrada(); }
   setInterval(() => { if (EU) ls.set('sintonia_eu_copia', EU); }, 15000);
-  if (DB.modo === 'local' && CFG.firestore?.projeto) setTimeout(() => toast('Sem ligação à malta: por agora fica tudo guardado só neste aparelho.'), 1200);
+  if (DB.modo === 'local' && CFG.firestore?.projeto) setTimeout(() => toast('Sem ligação à base de dados: o que fizeres NÃO fica guardado no teu perfil, só neste aparelho.'), 1200);
 })();

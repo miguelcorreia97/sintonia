@@ -9,10 +9,14 @@ const PORTA = +(process.argv[2] || 8765);
 const docs = new Map(); // caminho -> {fields, createTime, updateTime}
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.lrc': 'text/plain; charset=utf-8' };
 let n = 0;
+const LEITURAS = { pedidos: 0, docs: 0 };
 const PREF = '/v1/projects/teste/databases/(default)/documents/';
 
 function fsResposta(req, res, u) {
-  const rel = decodeURIComponent(u.pathname.slice(PREF.length));
+  let rel = decodeURIComponent(u.pathname.slice(PREF.length));
+  const consulta = rel.endsWith(':runQuery');
+  if (consulta) rel = rel.slice(0, -9);
+  LEITURAS.pedidos++;
   const seg = rel.split('/');
   const ehDoc = seg.length % 2 === 0;
   const nome = p => `projects/teste/databases/(default)/documents/${p}`;
@@ -21,6 +25,16 @@ function fsResposta(req, res, u) {
   req.on('data', c => corpo += c);
   req.on('end', () => {
     const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(o)); };
+    if (consulta && req.method === 'POST') {
+      const q = JSON.parse(corpo || '{}').structuredQuery, col = q.from[0].collectionId;
+      const minimo = +(q.where?.fieldFilter?.value?.integerValue ?? -Infinity);
+      const lista = [...docs.entries()].filter(([k]) => k.startsWith(rel + '/' + col + '/') && k.split('/').length === rel.split('/').length + 2)
+        .filter(([, d]) => +d.fields.ts.integerValue > minimo).map(([k, d]) => ({ name: nome(k), ...d }))
+        .sort((a, b) => +a.fields.ts.integerValue - +b.fields.ts.integerValue).slice(0, q.limit || 50);
+      LEITURAS.docs += lista.length;
+      return json(200, lista.length ? lista.map(document => ({ document, readTime: agora() })) : [{ readTime: agora() }]);
+    }
+    if (req.method === 'GET' && !ehDoc) LEITURAS.docs += 0;
     if (req.method === 'GET' && ehDoc) { const d = docs.get(rel); return d ? json(200, { name: nome(rel), ...d }) : json(404, { error: { code: 404 } }); }
     if (req.method === 'PATCH' && ehDoc) {
       const b = JSON.parse(corpo || '{}'); const t = agora(); const antes = docs.get(rel);
@@ -47,6 +61,7 @@ function fsResposta(req, res, u) {
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,PATCH,POST', 'Access-Control-Allow-Headers': 'Content-Type' }); return res.end(); }
+  if (u.pathname === '/__leituras') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(LEITURAS)); }
   if (u.pathname.startsWith(PREF)) return fsResposta(req, res, u);
   if (u.pathname === '/config.js') {
     res.writeHead(200, { 'Content-Type': 'text/javascript' });

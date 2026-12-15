@@ -12,7 +12,7 @@ https://miguelcorreia97.github.io/sintonia/
 - `musicas/`: MP3 (+ `.lrc`/`.jpg` opcionais com o mesmo nome). `scripts/catalogo.mjs` lê as etiquetas e gera
   `musicas.json` e `capas/`. O workflow `.github/workflows/publicar.yml` faz isto e publica o site a cada push.
 - Dados partilhados no Firestore do projeto `meualbum-ace50` (o mesmo do Meu Álbum), via API REST, em coleções com o
-  prefixo `sintonia_`: `perfis`, `playlists`, `letras`, `salas` (+ subcoleções `gente` e `msgs`), `sistema`.
+  prefixo `sintonia_`: `perfis`, `letras`, `salas` (+ subcoleções `gente` e `msgs`), `sistema`.
   Cada documento guarda só dois campos: `json` (texto com o objeto) e `ts` (número, para ordenar).
   Sem acesso ao Firestore, o site passa a guardar tudo em `localStorage` (modo "Só neste aparelho").
 
@@ -23,6 +23,14 @@ https://miguelcorreia97.github.io/sintonia/
   `salaPublicar`, `aplicarSala`), quiz (`QZ`), Wrapped (`montarWrapped`), ecrãs (`ROTAS.*`), cliques (`A.*`).
 - Salas: só o anfitrião (`doc.anf`) escreve o estado da sala; os outros leem a cada 1,5 s e acertam a posição
   se a diferença passar 1,5 s. Pedidos de músicas chegam como mensagens `tipo: 'pedido'`.
+
+## Só duas pessoas (Miguel e Clara) e poupar a quota do Firebase
+- Estatísticas, gostos e **playlists ficam dentro do perfil** na base de dados (`EU.playlists`, `EU.likes`, `EU.plays`, `EU.seg`),
+  nunca só no aparelho. Cada pessoa só grava o seu perfil (sem conflitos); as playlists do outro veem-se e ouvem-se, não se editam.
+- O Firestore gratuito dá 50 000 leituras e 20 000 gravações por dia, e cobra **por documento lido**. Por isso a sala só lê mensagens novas
+  (`DB.novos`, consulta com `ts` maior que o último visto) e nunca a conversa inteira. Ritmo em `atrasoSala()`: 2 s a olhar, 6 s escondido a tocar,
+  20 s escondido em pausa; escondido e em pausa 15 min → sai da sala sozinho. Fora da sala não há leituras em segundo plano.
+- Não acrescentar `setInterval`/polling novo sem contar as leituras que gera.
 
 ## Álbuns e início (pedido do Miguel)
 - Só se mostram músicas soltas. Um álbum só existe em `ALBUNS` se estiverem todas as faixas 1..N (etiquetas "faixa n de N",

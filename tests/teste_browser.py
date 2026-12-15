@@ -109,6 +109,15 @@ async def main():
         ta = await ana.evaluate('audio.currentTime'); tb = await bruno.evaluate('audio.currentTime')
         ia = await ana.evaluate('carregadoId'); ib = await bruno.evaluate('carregadoId')
         print('SINCRONIA mesma música', ia == ib, ia, '| diferença (s)', round(abs(ta - tb), 2), '| bruno paused', await bruno.evaluate('audio.paused'))
+        import urllib.request
+        def lei(): return json.load(urllib.request.urlopen(URL + '__leituras'))
+        l0 = lei(); await ana.wait_for_timeout(20000); l1 = lei()
+        print('PEDIDOS à base de dados em 20 s com 2 pessoas na sala:', l1['pedidos'] - l0['pedidos'], '| documentos lidos:', l1['docs'] - l0['docs'])
+        # separador escondido: ritmo mais lento
+        await bruno.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
+        print('atraso da sala escondida (a tocar):', await bruno.evaluate('atrasoSala()'))
+        await bruno.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'))")
+        print('atraso da sala visível:', await bruno.evaluate('atrasoSala()'))
         # chat, reação, pedido
         await bruno.fill('#s-txt', 'Que som! 🔥'); await bruno.press('#s-txt', 'Enter')
         await bruno.click('[data-a=reagir] >> nth=0')
