@@ -33,13 +33,13 @@ async def main():
         ana = await novo(b, 'Miguel')
         await foto(ana, '01-inicio-pc')
         # início: sem álbuns incompletos, hero "começa por aqui", tocar uma música
-        print('álbuns visíveis (esperado 0):', await ana.evaluate('Object.keys(ALBUNS).length'), '| texto hero:', (await ana.inner_text('.hero'))[:40].replace(chr(10), ' '))
+        print('álbuns visíveis (esperado 0):', await ana.evaluate('Object.keys(ALBUNS).length'), '| texto hero:', (await ana.inner_text('.flow-w'))[:40].replace(chr(10), ' '))
         assert 'Álbuns' not in await ana.inner_text('#main'), 'não devia mostrar álbuns'
         await ana.click('.carrossel .cartao >> nth=0')
         await ana.wait_for_timeout(2500)
         print('a tocar, t=', round(await ana.evaluate('audio.currentTime'), 2), 'paused', await ana.evaluate('audio.paused'))
         await ana.goto(URL + '#/artista/Jorge Ben Jor'); await ana.wait_for_selector('.cab h1'); await foto(ana, '02-artista-pc')
-        await ana.goto(URL + '#/inicio'); await ana.wait_for_selector('.hero'); await foto(ana, '02b-inicio-com-hero')
+        await ana.goto(URL + '#/inicio'); await ana.wait_for_selector('.flow .fc.c'); await foto(ana, '02b-inicio-com-hero')
         # regra dos álbuns completos
         r = await ana.evaluate("""() => {
           const t = MUS.slice(0, 3); const velho = t.map(m => [m.al, m.aa, m.n, m.de, m.ak]);

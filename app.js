@@ -202,6 +202,14 @@ function corDe(m) {
   });
 }
 const aplicarCor = c => document.documentElement.style.setProperty('--cor', c.join(' '));
+// fundo vivo: a capa da música que toca, muito desfocada, com troca suave entre duas camadas
+let ambN = 0;
+function aplicarAmbiente(m) {
+  const cam = $$('#ambiente i'); if (!m || cam.length < 2) return;
+  ambN = 1 - ambN;
+  cam[ambN].style.backgroundImage = `url("${capa(m).replace(/"/g, '%22')}")`;
+  cam[ambN].classList.add('on'); cam[1 - ambN].classList.remove('on');
+}
 
 /* =========================================================================
    PERFIL
@@ -271,6 +279,7 @@ function carregar(m, pos = 0, tocar = true) {
     audio.src = m.f; carregadoId = m.id;
     ouvidoSeg = 0; contado = false; ultT = null;
     corDe(m).then(c => { if (carregadoId === m.id) aplicarCor(c); });
+    aplicarAmbiente(m);
     carregarLetra(m);
     sessaoMedia(m);
   }
@@ -974,6 +983,7 @@ function desenharNP() {
       <div class="np-extra"><div class="modos">${[['orbita', 'Órbita'], ['barras', 'Barras'], ['onda', 'Onda']].map(([k, t]) => `<button class="${vizModo === k ? 'on' : ''}" data-a="vizModo" data-m="${k}">${t}</button>`).join('')}</div>
         ${SALA.code ? `<button class="btn-s peq" data-a="ir" data-h="#/sala/${SALA.code}">${ic('sala')} Sala</button>` : `<button class="btn-s peq" data-a="criarSalaRapida">${ic('sala')} Ouvir juntos</button>`}</div>
     </div>`;
+  const fnp = np.querySelector('.fundo'); if (fnp) fnp.style.backgroundImage = `url("${capa(m).replace(/"/g, '%22')}")`;
   LETRA.i = -2; atualizarProgresso();
   if (NP.tab === 'letra') setTimeout(seguirLetra, 50);
 }
@@ -1026,7 +1036,7 @@ function animarEntrada() {
   if (!('IntersectionObserver' in window)) return;
   ioRev?.disconnect();
   ioRev = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); ioRev.unobserve(e.target); } }), { threshold: .04 });
-  $$('#main > .topo, #main > .hero, #main > .sec, #main > .cab, #main > .acoes, #main > .perfil-cab').forEach((el, i) => {
+  $$('#main > .topo, #main > .flow-w, #main > .sec, #main > .cab, #main > .acoes, #main > .perfil-cab').forEach((el, i) => {
     el.classList.add('rev'); el.style.setProperty('--d', Math.min(i, 5) * 70 + 'ms'); ioRev.observe(el);
   });
 }
@@ -1041,6 +1051,22 @@ function topoGrupo(n = 20) {
 function mixGrupo() { const top = topoGrupo(25).map(x => x[0]); return [...new Set([...baralhar(top), ...baralhar(MUS.map(m => m.id))])].slice(0, 30); }
 function amigosAOuvir() { return PERFIS.filter(p => p._id !== EU._id && p.agora && p.agora.tocando && POR_ID[p.agora.id] && DB.agora() - p.agora.ts < 4 * 60000); }
 
+const FLOW = { i: 0, ids: [], fonte: '', moveu: false, ult: 0, roda: 0 };
+function flowPos() {
+  const w = $('.flow'); if (!w) return;
+  const fw = w.clientWidth < 600 ? 206 : 270; w.style.setProperty('--fw', fw + 'px');
+  $$('.fc', w).forEach((c, i) => {
+    const d = i - FLOW.i, ad = Math.abs(d), sg = Math.sign(d);
+    const x = ad ? sg * (fw * .6 + (ad - 1) * fw * .3) : 0;
+    c.style.transform = `translateX(${x}px) translateZ(${-ad * 90}px) rotateY(${ad ? -sg * 38 : 0}deg)`;
+    c.style.opacity = ad > 3 ? 0 : 1 - ad * .1;
+    c.style.zIndex = 20 - ad; c.style.pointerEvents = ad > 3 ? 'none' : '';
+    c.classList.toggle('c', !ad);
+  });
+  $$('.flow-dots i').forEach((p, i) => p.classList.toggle('on', i === FLOW.i));
+}
+function flowIr(i) { FLOW.i = Math.max(0, Math.min(FLOW.ids.length - 1, i)); flowPos(); }
+
 ROTAS.inicio = async () => {
   await carregarPerfis();
   desenharLado();
@@ -1052,16 +1078,13 @@ ROTAS.inicio = async () => {
   const albuns = Object.keys(ALBUNS);
   const jogou = EU.quiz.dias[hoje()] != null;
   const tile = (a, cor, emoji, txt, extra = '') => `<button class="tile" data-a="${a}" ${extra}><span class="tq" style="background:${cor}">${emoji}</span><span>${txt}</span></button>`;
-  let hero;
-  if (recentes.length) {
-    const m = POR_ID[recentes[0]], k = regLista(recentes, 'Ouvido recentemente');
-    hero = `<div class="hero"><img class="hero-capa" src="${capa(m)}" alt=""><div class="hero-txt"><div class="tipo">Continua a ouvir</div><h2>${esc(m.t)}</h2><p>${esc(m.a)}</p>
-      <div class="hero-bt"><button class="btn-grande pulsa" data-a="tocar" data-l="${k}" data-i="0" aria-label="Tocar">${ic('play')}</button><button class="btn-s peq" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div></div>`;
-  } else {
-    const tres = baralhar(MUS.map(m => m.id), rng('colagem-' + hoje())).slice(0, 3);
-    hero = `<div class="hero"><div class="colagem">${tres.map(id => `<img src="${capa(POR_ID[id])}" alt="">`).join('')}</div><div class="hero-txt"><div class="tipo">Começa por aqui</div><h2>Ainda não ouviste nada</h2><p>Escolhe uma música lá em baixo ou deixa a Sintonia surpreender-te.</p>
-      <div class="hero-bt"><button class="btn pulsa-b" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div></div>`;
-  }
+  // carrossel 3D: o que ouviste há pouco + sugestões do dia
+  const flowIds = [...new Set([...recentes.slice(0, 4), ...hojeIds])].slice(0, 9);
+  FLOW.ids = flowIds; FLOW.i = 0; FLOW.fonte = recentes.length ? 'Para ti' : 'Para ouvir hoje';
+  const hero = flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${recentes.length ? 'Continua a ouvir' : 'Começa por aqui'}</div>
+    <div class="flow">${flowIds.map((id, i) => { const m = POR_ID[id]; return `<div class="fc" role="button" tabindex="0" data-a="flowCard" data-i="${i}"><img src="${capa(m)}" alt=""><span class="fplay">${ic('play')}</span><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>`; }).join('')}</div>
+    <div class="flow-nav"><button class="btn-i" data-a="flowMov" data-d="-1" aria-label="Anterior">${ic('ant')}</button><div class="flow-dots">${flowIds.map(() => '<i></i>').join('')}</div><button class="btn-i" data-a="flowMov" data-d="1" aria-label="Seguinte">${ic('seg')}</button></div>
+    <div class="flow-bt"><button class="btn pulsa-b" data-a="flowCard" data-i="-1">${ic('play')} Ouvir</button><button class="btn-s" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div>` : '';
   return `<div class="topo"><h1>${saudacao()}, <span class="nome-brilho">${esc(EU.nome)}</span></h1><a href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU)}</a></div>
   ${hero}
   <div class="sec"><div class="tiles">
@@ -1077,6 +1100,25 @@ ROTAS.inicio = async () => {
   ${PLAYLISTS.length ? `<div class="sec"><h2>Playlists</h2>${carrossel(PLAYLISTS.slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
   ${albuns.length ? `<div class="sec"><h2>Álbuns completos</h2>${carrossel(albuns.slice(0, 12).map(cartaoAlbum).join(''))}</div>` : ''}`;
 };
+
+ROTAS.inicio.depois = () => {
+  const w = $('.flow'); if (!w) return;
+  flowPos();
+  let x0 = null;
+  w.addEventListener('pointerdown', e => { x0 = e.clientX; FLOW.moveu = false; });
+  w.addEventListener('pointermove', e => {
+    if (x0 == null) return; const dx = e.clientX - x0;
+    if (Math.abs(dx) > 14) FLOW.moveu = true;
+    if (Math.abs(dx) > 52) { flowIr(FLOW.i + (dx < 0 ? 1 : -1)); x0 = e.clientX; FLOW.ult = Date.now(); }
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) w.addEventListener(ev, () => { x0 = null; });
+  w.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 8) return;
+    e.preventDefault();
+    if (Date.now() - FLOW.roda > 320) { FLOW.roda = Date.now(); flowIr(FLOW.i + Math.sign(e.deltaX)); }
+  }, { passive: false });
+};
+addEventListener('resize', () => { if (ROTA.nome === 'inicio') flowPos(); });
 
 let PESQ = { q: '', f: 'tudo' };
 ROTAS.pesquisa = () => `<div class="topo"><h1>Pesquisar</h1></div>
@@ -1425,6 +1467,12 @@ async function entrarComo(p) {
    AÇÕES (cliques)
    ========================================================================= */
 const A = {
+  flowCard: el => {
+    if (FLOW.moveu || Date.now() - FLOW.ult < 350) return;
+    const i = +el.dataset.i;
+    if (i < 0 || i === FLOW.i) tocarLista(FLOW.ids, FLOW.i, FLOW.fonte); else flowIr(i);
+  },
+  flowMov: el => flowIr(FLOW.i + +el.dataset.d),
   tocar: el => { const L = LISTAS[el.dataset.l]; if (L) tocarLista(L.ids, +el.dataset.i || 0, L.fonte); },
   tocarId: el => tocarLista([el.dataset.id, ...radio(POR_ID[el.dataset.id], 8)], 0, 'Rádio · ' + (POR_ID[el.dataset.id]?.t || '')),
   tocarAleatorio: el => { const L = LISTAS[el.dataset.l]; if (!L) return; PL.aleatorio = true; tocarLista(L.ids, Math.floor(Math.random() * L.ids.length), L.fonte); },

@@ -40,10 +40,17 @@ https://miguelcorreia97.github.io/sintonia/
 ## Álbuns e início (pedido do Miguel)
 - Só se mostram músicas soltas. Um álbum só existe em `ALBUNS` se estiverem todas as faixas 1..N (etiquetas "faixa n de N",
   campos `n`, `de`, `dk` do `musicas.json`; ver `montarAlbuns`). Não voltar a mostrar álbuns incompletos.
-- O início tem de ser simples e arrumado: cartão grande (continuar a ouvir / começar), 4 atalhos, amigos a ouvir, músicas do dia,
+- O início tem de ser simples e arrumado: carrossel 3D de capas (continuar a ouvir / começar; `flowPos`, `flowIr`, classes `.flow`/`.fc`), 4 atalhos, amigos a ouvir, músicas do dia,
   artistas, e só depois o que depende de dados (mais ouvidas, playlists, álbuns completos).
 - Animações: entrada ao fazer scroll (`animarEntrada`, classe `rev`), cartões a subir, coração com pulo, fundo com deriva lenta.
   Respeitar `prefers-reduced-motion`.
+
+## Visual (pedido do Miguel: menos Spotify, mais "vidro")
+- Estilo de vidro (como o visionOS): painéis translúcidos com `backdrop-filter`, bordas claras, cantos muito redondos, letra DM Sans em tudo.
+- Fundo vivo `#ambiente` (2 camadas em `index.html`): `aplicarAmbiente(m)` mete a capa da música a tocar muito desfocada, com troca suave; `--cor` dá os brilhos.
+- Leitor em pílula flutuante (`#barra`, fixo em baixo); no telemóvel o menu `#navb` também é uma pílula e o leitor fica por cima dele.
+- Botões principais claros (creme) em vez de laranja; o laranja fica para "gosto"/ativo. Não voltar ao visual cheio de verde/preto do Spotify.
+- Ecrã "A tocar": fundo com a capa desfocada e painel de controlos em vidro.
 
 ## Cuidados com o iPhone
 - Não ligar `createMediaElementSource` às músicas no iPhone (`IS_IOS`): a música desaparece. O visualizador
