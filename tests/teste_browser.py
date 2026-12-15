@@ -2,7 +2,7 @@ import asyncio, json, sys, os
 from playwright.async_api import async_playwright
 
 URL = 'http://localhost:8765/'
-OUT = 'tests/capturas'
+OUT = '/home/claude/capturas'
 os.makedirs(OUT, exist_ok=True)
 erros = []
 
@@ -32,14 +32,25 @@ async def main():
         b = await pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--autoplay-policy=no-user-gesture-required'])
         ana = await novo(b, 'Miguel')
         await foto(ana, '01-inicio-pc')
-        # tocar a partir de um álbum
-        await ana.click('.carrossel .cartao >> nth=0')  # album
-        await ana.wait_for_selector('.cab h1')
-        await ana.click('.btn-grande')
+        # início: sem álbuns incompletos, hero "começa por aqui", tocar uma música
+        print('álbuns visíveis (esperado 0):', await ana.evaluate('Object.keys(ALBUNS).length'), '| texto hero:', (await ana.inner_text('.hero'))[:40].replace(chr(10), ' '))
+        assert 'Álbuns' not in await ana.inner_text('#main'), 'não devia mostrar álbuns'
+        await ana.click('.carrossel .cartao >> nth=0')
         await ana.wait_for_timeout(2500)
-        t = await ana.evaluate('audio.currentTime')
-        print('a tocar, t=', round(t, 2), 'paused', await ana.evaluate('audio.paused'))
-        await foto(ana, '02-album-pc')
+        print('a tocar, t=', round(await ana.evaluate('audio.currentTime'), 2), 'paused', await ana.evaluate('audio.paused'))
+        await ana.goto(URL + '#/artista/Jorge Ben Jor'); await ana.wait_for_selector('.cab h1'); await foto(ana, '02-artista-pc')
+        await ana.goto(URL + '#/inicio'); await ana.wait_for_selector('.hero'); await foto(ana, '02b-inicio-com-hero')
+        # regra dos álbuns completos
+        r = await ana.evaluate("""() => {
+          const t = MUS.slice(0, 3); const velho = t.map(m => [m.al, m.aa, m.n, m.de, m.ak]);
+          t.forEach((m, i) => { m.al = 'Teste'; m.aa = 'Alguém'; m.ak = 'Alguém|Teste'; m.n = i + 1; m.de = 4; });
+          montarAlbuns(); const faltam = Object.keys(ALBUNS).length;
+          const m4 = MUS[3]; const v4 = [m4.al, m4.aa, m4.n, m4.de, m4.ak]; Object.assign(m4, { al: 'Teste', aa: 'Alguém', ak: 'Alguém|Teste', n: 4, de: 4 });
+          montarAlbuns(); const completo = Object.keys(ALBUNS).length;
+          t.forEach((m, i) => { [m.al, m.aa, m.n, m.de, m.ak] = velho[i]; }); [m4.al, m4.aa, m4.n, m4.de, m4.ak] = v4; montarAlbuns();
+          return [faltam, completo, Object.keys(ALBUNS).length]; }""")
+        print('álbum com 3 de 4 faixas / com 4 de 4 / depois de repor:', r)
+        assert r == [0, 1, 0], r
         # gosto + abrir ecrã a tocar
         await ana.click('#barra [data-a=gosto] >> nth=0')
         await ana.click('#barra .b-mus img')

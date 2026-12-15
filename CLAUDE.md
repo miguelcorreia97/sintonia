@@ -24,6 +24,14 @@ https://miguelcorreia97.github.io/sintonia/
 - Salas: só o anfitrião (`doc.anf`) escreve o estado da sala; os outros leem a cada 1,5 s e acertam a posição
   se a diferença passar 1,5 s. Pedidos de músicas chegam como mensagens `tipo: 'pedido'`.
 
+## Álbuns e início (pedido do Miguel)
+- Só se mostram músicas soltas. Um álbum só existe em `ALBUNS` se estiverem todas as faixas 1..N (etiquetas "faixa n de N",
+  campos `n`, `de`, `dk` do `musicas.json`; ver `montarAlbuns`). Não voltar a mostrar álbuns incompletos.
+- O início tem de ser simples e arrumado: cartão grande (continuar a ouvir / começar), 4 atalhos, amigos a ouvir, músicas do dia,
+  artistas, e só depois o que depende de dados (mais ouvidas, playlists, álbuns completos).
+- Animações: entrada ao fazer scroll (`animarEntrada`, classe `rev`), cartões a subir, coração com pulo, fundo com deriva lenta.
+  Respeitar `prefers-reduced-motion`.
+
 ## Cuidados com o iPhone
 - Não ligar `createMediaElementSource` às músicas no iPhone (`IS_IOS`): a música desaparece. O visualizador
   usa então um espectro simulado.

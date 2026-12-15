@@ -122,6 +122,24 @@ const DB = (() => {
    ========================================================================= */
 let MUS = [], POR_ID = {}, ARTISTAS = {}, ALBUNS = {};
 const separarArtistas = a => String(a || '').split(/\s*(?:&|,|\bfeat\.?|\bft\.?|\bx\b|\se\s)\s*/i).map(s => s.trim()).filter(Boolean);
+/* Um álbum só aparece quando TODAS as faixas estão cá: cada MP3 diz "faixa n de N" nas etiquetas,
+   e só se contam os álbuns em que existem as faixas 1 a N (em cada disco). */
+function montarAlbuns() {
+  for (const k of Object.keys(ALBUNS)) delete ALBUNS[k];
+  const grupos = {};
+  for (const m of MUS) if (m.ak) (grupos[m.ak] ||= []).push(m);
+  for (const [k, ms] of Object.entries(grupos)) {
+    const discos = {};
+    for (const m of ms) (discos[m.dk || 1] ||= []).push(m);
+    const completo = Object.values(discos).every(d => {
+      const de = d[0].de; if (!de || de < 2) return false;
+      const ns = new Set(d.map(x => x.n));
+      for (let i = 1; i <= de; i++) if (!ns.has(i)) return false;
+      return true;
+    });
+    if (completo) ALBUNS[k] = [...ms].sort((a, b) => (a.dk || 1) - (b.dk || 1) || a.n - b.n).map(x => x.id);
+  }
+}
 async function carregarCatalogo() {
   const r = await fetch('musicas.json', { cache: 'no-cache' });
   MUS = await r.json();
@@ -130,9 +148,10 @@ async function carregarCatalogo() {
     m.artistas = separarArtistas(m.a);
     if (!m.artistas.length) m.artistas = [m.a];
     m.chave = norm(`${m.t} ${m.a} ${m.al}`);
+    m.ak = m.al ? `${m.aa || m.artistas[0]}|${m.al}` : null;
     for (const a of m.artistas) (ARTISTAS[a] ||= []).push(m.id);
-    if (m.al) (ALBUNS[`${m.artistas[0]}|${m.al}`] ||= []).push(m.id);
   }
+  montarAlbuns();
 }
 const CAPAS_GER = {};
 function capa(m) {
@@ -209,6 +228,7 @@ function alternarGosto(id) {
   guardarEu();
   toast(ja ? 'Removida das tuas músicas.' : 'Guardada nas músicas de que gostas.');
   atualizarCoracoes();
+  if (!ja) $$(`[data-a=gosto][data-id="${id}"] .ic`).forEach(e => e.classList.add('pop'));
 }
 
 /* =========================================================================
@@ -780,7 +800,7 @@ function menuMusica(id, ctx = {}) {
     ${ctx.pl ? op('tirarPlaylist', 'lixo', 'Tirar desta playlist', `data-pl="${esc(ctx.pl)}"`) : ''}
     ${op('radioDe', 'radio', 'Rádio a partir desta')}
     ${m.artistas.map(a => `<button class="f-op" data-a="ir" data-h="#/artista/${encodeURIComponent(a)}">${ic('estrela')}Ir para ${esc(a)}</button>`).join('')}
-    ${m.al ? `<button class="f-op" data-a="ir" data-h="#/album/${encodeURIComponent(m.artistas[0] + '|' + m.al)}">${ic('disco')}Ir para o álbum</button>` : ''}`);
+    ${m.ak && ALBUNS[m.ak] ? `<button class="f-op" data-a="ir" data-h="#/album/${encodeURIComponent(m.ak)}">${ic('disco')}Ir para o álbum</button>` : ''}`);
 }
 let PLAYLISTS = [];
 async function carregarPlaylists() { try { PLAYLISTS = (await DB.list('playlists', { limite: 100 })).filter(p => !p.apagada && p.nome); } catch { /* sem rede */ } return PLAYLISTS; }
@@ -975,8 +995,17 @@ async function rota() {
   const n = ++rotaN, main = $('#main');
   const html = await ROTAS[nome](...ROTA.args);
   if (n !== rotaN) return;
-  if (html != null) { main.innerHTML = html; main.scrollTop = 0; }
+  if (html != null) { main.innerHTML = html; main.scrollTop = 0; animarEntrada(); }
   if (ROTAS[nome].depois) ROTAS[nome].depois(...ROTA.args);
+}
+let ioRev = null;
+function animarEntrada() {
+  if (!('IntersectionObserver' in window)) return;
+  ioRev?.disconnect();
+  ioRev = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); ioRev.unobserve(e.target); } }), { threshold: .04 });
+  $$('#main > .topo, #main > .hero, #main > .sec, #main > .cab, #main > .acoes, #main > .perfil-cab').forEach((el, i) => {
+    el.classList.add('rev'); el.style.setProperty('--d', Math.min(i, 5) * 70 + 'ms'); ioRev.observe(el);
+  });
 }
 window.addEventListener('hashchange', rota);
 
@@ -994,26 +1023,36 @@ ROTAS.inicio = async () => {
   desenharLado();
   const amigos = amigosAOuvir();
   const recentes = EU.recentes.filter(id => POR_ID[id]);
-  const top = topoGrupo(10);
-  const albuns = baralhar(Object.keys(ALBUNS), rng(hoje())).slice(0, 10);
-  const artistas = Object.keys(ARTISTAS).sort((a, b) => ARTISTAS[b].length - ARTISTAS[a].length).slice(0, 12);
+  const top = topoGrupo(5);
+  const hojeIds = baralhar(MUS.map(m => m.id), rng('hoje-' + hoje())).slice(0, 14);
+  const artistas = Object.keys(ARTISTAS).sort((a, b) => ARTISTAS[b].length - ARTISTAS[a].length || a.localeCompare(b, 'pt')).slice(0, 12);
+  const albuns = Object.keys(ALBUNS);
   const jogou = EU.quiz.dias[hoje()] != null;
-  const tile = (a, conteudo, txt, extra = '') => `<button class="tile" data-a="${a}" ${extra}>${conteudo}<span>${txt}</span></button>`;
-  return `<div class="topo"><h1>${saudacao()}, ${esc(EU.nome)}</h1><a href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU)}</a></div>
-  ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
+  const tile = (a, cor, emoji, txt, extra = '') => `<button class="tile" data-a="${a}" ${extra}><span class="tq" style="background:${cor}">${emoji}</span><span>${txt}</span></button>`;
+  let hero;
+  if (recentes.length) {
+    const m = POR_ID[recentes[0]], k = regLista(recentes, 'Ouvido recentemente');
+    hero = `<div class="hero"><img class="hero-capa" src="${capa(m)}" alt=""><div class="hero-txt"><div class="tipo">Continua a ouvir</div><h2>${esc(m.t)}</h2><p>${esc(m.a)}</p>
+      <div class="hero-bt"><button class="btn-grande pulsa" data-a="tocar" data-l="${k}" data-i="0" aria-label="Tocar">${ic('play')}</button><button class="btn-s peq" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div></div>`;
+  } else {
+    const tres = baralhar(MUS.map(m => m.id), rng('colagem-' + hoje())).slice(0, 3);
+    hero = `<div class="hero"><div class="colagem">${tres.map(id => `<img src="${capa(POR_ID[id])}" alt="">`).join('')}</div><div class="hero-txt"><div class="tipo">Começa por aqui</div><h2>Ainda não ouviste nada</h2><p>Escolhe uma música lá em baixo ou deixa a Sintonia surpreender-te.</p>
+      <div class="hero-bt"><button class="btn pulsa-b" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div></div>`;
+  }
+  return `<div class="topo"><h1>${saudacao()}, <span class="nome-brilho">${esc(EU.nome)}</span></h1><a href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU)}</a></div>
+  ${hero}
   <div class="sec"><div class="tiles">
-    ${tile('ir', `<span class="tq" style="background:linear-gradient(135deg,#7a3b1e,#e8833a)">♥</span>`, `Músicas de que gostas`, 'data-h="#/gostos"')}
-    ${tile('mixGrupo', mosaico(top.map(x => x[0]).concat(MUS.slice(0, 4).map(m => m.id)), 'tq'), 'Mix da malta')}
-    ${tile('ir', `<span class="tq" style="background:linear-gradient(135deg,#2e4a44,#5e9c8f)">🎧</span>`, 'Ouvir juntos', 'data-h="#/salas"')}
-    ${tile('quizDia', `<span class="tq" style="background:linear-gradient(135deg,#4b2e5c,#9a74b8)">🎯</span>`, jogou ? `Quiz do dia · ${EU.quiz.dias[hoje()]} pts` : 'Quiz do dia')}
-    ${tile('ir', `<span class="tq" style="background:linear-gradient(135deg,#6b2f22,#d4a24c)">✨</span>`, 'Wrapped do grupo', 'data-h="#/wrapped"')}
-    ${tile('aleatorioTudo', `<span class="tq" style="background:linear-gradient(135deg,#3a2d23,#8a6a4f)">🔀</span>`, 'Tudo em aleatório')}
+    ${tile('ir', 'linear-gradient(135deg,#7a3b1e,#e8833a)', '♥', 'Músicas de que gostas', 'data-h="#/gostos"')}
+    ${tile('mixGrupo', 'linear-gradient(135deg,#6b2f22,#d4a24c)', '✨', 'Mix da malta')}
+    ${tile('ir', 'linear-gradient(135deg,#2e4a44,#5e9c8f)', '🎧', 'Ouvir juntos', 'data-h="#/salas"')}
+    ${tile('ir', 'linear-gradient(135deg,#4b2e5c,#9a74b8)', '🎯', jogou ? `Jogos · quiz feito` : 'Jogos e quiz do dia', 'data-h="#/jogos"')}
   </div></div>
-  ${recentes.length ? `<div class="sec"><h2>Ouvido recentemente</h2>${carrossel(recentes.slice(0, 14).map((id, i) => cartaoMusica(POR_ID[id], recentes, i, 'Ouvido recentemente')).join(''))}</div>` : ''}
-  ${top.length ? `<div class="sec"><h2>Mais ouvidas pela malta <small>${PERFIS.length} pessoas</small></h2>${listaMusicas(top.slice(0, 6).map(x => x[0]), 'Mais ouvidas pela malta', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
+  ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
+  <div class="sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>${carrossel(hojeIds.map((id, i) => cartaoMusica(POR_ID[id], hojeIds, i, 'Para ouvir hoje')).join(''))}</div>
+  <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>
+  ${top.length ? `<div class="sec"><h2>Mais ouvidas pela malta</h2>${listaMusicas(top.map(x => x[0]), 'Mais ouvidas pela malta', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
   ${PLAYLISTS.length ? `<div class="sec"><h2>Playlists da malta</h2>${carrossel(PLAYLISTS.slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
-  <div class="sec"><h2>Álbuns para hoje</h2>${carrossel(albuns.map(cartaoAlbum).join(''))}</div>
-  <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>`;
+  ${albuns.length ? `<div class="sec"><h2>Álbuns completos</h2>${carrossel(albuns.slice(0, 12).map(cartaoAlbum).join(''))}</div>` : ''}`;
 };
 
 let PESQ = { q: '', f: 'tudo' };
@@ -1051,6 +1090,7 @@ ROTAS.biblioteca = async () => {
       ${[...minhas, ...outras].map(p => `<a class="linha" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(p.musicas.map(x => x.id), 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>Playlist · ${esc(p.donoNome || '')} · ${pl(p.musicas.length)}${p.colab ? ' · colaborativa' : ''}</small></div></a>`).join('')}
       <button class="linha" data-a="novaPlaylist"><span class="capa-p" style="display:grid;place-items:center;background:var(--sup2)">${ic('mais')}</span><div class="info" style="text-align:left"><b>Criar playlist</b><small>Sozinho ou com a malta</small></div></button></div>`;
   else if (t === 'artistas') corpo = `<div class="lista">${Object.keys(ARTISTAS).sort((a, b) => a.localeCompare(b, 'pt')).map(a => `<a class="linha" href="#/artista/${encodeURIComponent(a)}"><img class="capa-p" style="border-radius:50%" src="${capaArtista(a)}" alt="" loading="lazy"><div class="info"><b>${esc(a)}</b><small>${pl(ARTISTAS[a].length)}</small></div></a>`).join('')}</div>`;
+  else if (!Object.keys(ALBUNS).length) corpo = `<div class="vazio">Ainda não há álbuns completos.<br>Quando tiveres todas as faixas de um álbum, ele aparece aqui.</div>`;
   else corpo = `<div class="lista">${Object.keys(ALBUNS).sort((a, b) => a.split('|')[1].localeCompare(b.split('|')[1], 'pt')).map(k => { const [a, al] = k.split('|'); return `<a class="linha" href="#/album/${encodeURIComponent(k)}"><img class="capa-p" src="${capa(POR_ID[ALBUNS[k][0]])}" alt="" loading="lazy"><div class="info"><b>${esc(al)}</b><small>${esc(a)} · ${pl(ALBUNS[k].length)}</small></div></a>`; }).join('')}</div>`;
   return `<div class="topo"><h1>Biblioteca</h1><button class="btn-i" data-a="novaPlaylist" aria-label="Nova playlist">${ic('mais')}</button></div>
     <div class="sec"><div class="chips">${[['playlists', 'Playlists'], ['artistas', 'Artistas'], ['albuns', 'Álbuns']].map(([k, n]) => `<button class="chip ${t === k ? 'on' : ''}" data-a="bibTab" data-t="${k}">${n}</button>`).join('')}</div></div>
