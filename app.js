@@ -1114,7 +1114,7 @@ const TR_REGRAS = [
   'Não há limite de jogadas: o jogo acaba quando alguém ficar sem cartas, e ganha quem ficar com todas.',
   'Não toca música: a que estava a tocar continua.'];
 
-const BG_N = 30, BG_CH = 60, BG_SLOT = 5, BG_SPIN = 1.3, BG_P = 2.2, BG_SPS = 4.6, BG_W = BG_SLOT - BG_SPIN, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const BG_N = 30, BG_CH = 60, BG_SLOT = 5, BG_SPIN = 1.3, BG_P = 2.8, BG_SPS = 8, BG_W = BG_SLOT - BG_SPIN, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 let BG = { ativo: false };
 const bgPool = () => { const vistas = new Set(); return MUS.filter(m => { if (m.d <= 40) return false; const k = m.ch || m.c || m.id; if (vistas.has(k)) return false; vistas.add(k); return true; }).map(m => m.id).sort(); }; // capas repetidas só entram uma vez
 function bgMontar(seed, lado) {
@@ -1232,8 +1232,9 @@ function bgChamar(i) {
   const e = BG.ent[i], pa = e ? BG_P : 0, sp = e ? BG_SPS : BG_SPIN, id = BG.chamadas[i];
   BG.i = i; BG.callT = BG.t0 + BG.ini[i] * 1000; BG.revT = BG.callT + (pa + sp) * 1000; BG.ini[i + 1] = BG.ini[i] + pa + sp + BG_W;
   clearTimeout(BG.spT); clearTimeout(BG.nT); (BG.tks || []).forEach(clearTimeout);
-  const n = e ? 22 : 7;
-  BG.tks = Array.from({ length: n }, (_, j) => setTimeout(() => sfx('vira'), (pa + sp * (1 - Math.pow(1 - j / n, 2.2))) * 1000));
+  // cada "tic" cai quando uma capa passa pelo ponteiro (a roda de suspense abranda como uma curva cúbica: 5 voltas = 1800 graus)
+  BG.tks = e ? Array.from({ length: 40 }, (_, j) => setTimeout(() => sfx('vira'), (pa + sp * (1 - Math.cbrt(1 - 45 * (j + 1) / 1800))) * 1000))
+    : Array.from({ length: 7 }, (_, j) => setTimeout(() => sfx('vira'), (pa + sp * (1 - Math.pow(1 - j / 7, 2.2))) * 1000));
   if (e) sfx('guerra');
   BG.spT = setTimeout(() => { if (BG.ativo && BG.fase === 'jogo' && BG.i === i) { sfx('ganha'); bgDesenhar(); } }, (pa + sp) * 1000);
   if (BG.modo === 'pc') { const j = BG.cartaO.indexOf(id); if (j >= 0 && BG.pcT[j] === Infinity && BG.R() < .65) BG.pcTs.push(setTimeout(() => bgPcMarca(j), (pa + sp) * 1000 + 600 + BG.R() * 2000)); }
