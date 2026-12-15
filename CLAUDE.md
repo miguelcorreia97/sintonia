@@ -126,3 +126,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - O workflow clona cada armazém para `armazens/<nome>/` e `scripts/catalogo.mjs` junta-o ao `musicas.json`: o MP3 fica no endereço do armazém (`f` com URL completo), as capas pequenas são copiadas para `capas/`. A análise de som é guardada em `analise.json` com a chave `<nome>/<ficheiro>`: correr `npm run catalogo` com o armazém clonado em `armazens/` e fazer commit do `analise.json`.
 - Para o leitor, as músicas externas têm `audio.crossOrigin='anonymous'` (`fonteAudio`), senão o analisador do som deixa-as mudas. O github.io envia CORS aberto.
 - Quando se juntam músicas a um armazém, o site principal só se refaz com um push ao `main` deste repositório (ex.: commit do `analise.json`). Músicas novas: pôr a 128 kbps. Quando o armazém ficar perto de 230 músicas, criar outro e acrescentá-lo a `armazens.json`.
+
+## Músicas adicionadas a 15/12/2026
+- O site tem 127 músicas: 67 em `musicas/` e 60 no armazém `sintonia-musicas-2` (ficheiros com o id no nome, 128 kbps, etiquetas só de título e artista, sem capas por agora). Cada música nova já tem entrada em `TAGS` (menos instrumentais) e `NIVEL`.
+- As playlists da Clara juntam as músicas pelo título + 1.º artista (`idsDaPlaylist`, que agora ignora parênteses). Por isso o título e o artista do MP3 têm de coincidir com a lista dela. `perfis-iniciais.json` já tem as encontradas em `musicas`; restam 81 em `faltam`.
