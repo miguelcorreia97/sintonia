@@ -64,3 +64,9 @@ https://miguelcorreia97.github.io/sintonia/
 
 ## Publicar
 Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions publica em 1 a 2 minutos.
+
+## Perfis que já vêm feitos (pedido do Miguel)
+- `perfis-iniciais.json` tem o perfil da Clara (`_id: clara`) com as 3 playlists que ela tinha no Spotify (💛, ☀️, mc), sem fotos. `semearPerfis()` (app.js, antes do arranque)
+  corre **uma vez por aparelho** (`sintonia_semente_v1`): cria o perfil se não existir (ou acrescenta as playlists que faltarem a um perfil chamado "Clara") e nunca repõe as que a pessoa apagou (`perfil.semeado`). Custa ~3 leituras e 1 gravação por aparelho.
+- Cada playlist tem `musicas` (ids que já estão no site) e `faltam` (`{t, a}`: ainda sem MP3). A página da playlist mostra "Ainda por adicionar" e, quando o MP3 entra no catálogo (mesmo título e artista), a música passa sozinha para a lista de cima.
+- O workflow copia `perfis-iniciais.json` para o site.

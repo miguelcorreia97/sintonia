@@ -32,7 +32,7 @@ jobs:
       - name: Preparar ficheiros do site
         run: |
           mkdir -p _site
-          cp -r index.html app.js estilo.css config.js musicas.json manifest.webmanifest icone.svg icone-180.png icone-512.png musicas capas _site/
+          cp -r index.html app.js estilo.css config.js musicas.json perfis-iniciais.json manifest.webmanifest icone.svg icone-180.png icone-512.png musicas capas _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

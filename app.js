@@ -844,7 +844,7 @@ function menuMusica(id, ctx = {}) {
 let PLAYLISTS = [];
 function montarPlaylists() {
   PLAYLISTS = [];
-  for (const pf of PERFIS) for (const l of (pf.playlists || [])) PLAYLISTS.push({ _id: `${pf._id}.${l.id}`, lid: l.id, dono: pf._id, donoNome: pf.nome, nome: l.nome, desc: l.desc || '', musicas: (l.musicas || []).map(id => ({ id })), ts: l.ts || 0 });
+  for (const pf of PERFIS) for (const l of (pf.playlists || [])) PLAYLISTS.push({ _id: `${pf._id}.${l.id}`, lid: l.id, dono: pf._id, donoNome: pf.nome, nome: l.nome, desc: l.desc || '', musicas: (l.musicas || []).map(id => ({ id })), faltam: l.faltam || [], ts: l.ts || 0 });
   PLAYLISTS.sort((a, b) => (a.dono === EU?._id ? 0 : 1) - (b.dono === EU?._id ? 0 : 1) || b.ts - a.ts);
   return PLAYLISTS;
 }
@@ -1198,12 +1198,19 @@ ROTAS.playlist = async pid => {
   await carregarPerfis();
   const p = PLAYLISTS.find(x => x._id === pid);
   if (!p) return `<div class="vazio">Esta playlist não existe (ou foi apagada).</div>`;
-  const ids = p.musicas.map(x => x.id).filter(x => POR_ID[x]);
+  /* Músicas da playlist que ainda não estão no site ("faltam"): quando o MP3 entra no catálogo passam a aparecer aqui sozinhas. */
+  const achadas = (p.faltam || []).map(f => {
+    const t = norm(f.t.replace(/\s*-\s*(ao vivo|live).*$/i, '').replace(/\(feat[^)]*\)/i, '')).replace(/[^a-z0-9]+/g, ' ').trim(), a = norm(f.a.split(',')[0]);
+    return { f, m: MUS.find(m => norm(m.t).replace(/[^a-z0-9]+/g, ' ').trim() === t && norm(m.a).includes(a)) || null };
+  });
+  const ids = [...new Set([...p.musicas.map(x => x.id), ...achadas.filter(x => x.m).map(x => x.m.id)])].filter(x => POR_ID[x]);
+  const por = achadas.filter(x => !x.m).map(x => x.f);
   const dono = p.dono === EU._id;
   const apagar = dono ? `<button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(p.lid)}">Apagar</button>` : '';
-  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}${dono ? 'no teu perfil' : `de ${esc(p.donoNome)} · só podes ouvir`} · ${pl(ids.length)}` })
+  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}${dono ? 'no teu perfil' : `de ${esc(p.donoNome)} · só podes ouvir`} · ${pl(ids.length)}${por.length ? ` · ${por.length} por adicionar` : ''}` })
     + (ids.length ? botoesTocar(ids, p.nome, apagar) : (dono ? `<div class="acoes">${apagar}</div>` : ''))
-    + `<div class="sec">${listaMusicas(ids, p.nome, { num: true, pl: dono ? p.lid : undefined, vazio: dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`;
+    + `<div class="sec">${listaMusicas(ids, p.nome, { num: true, pl: dono ? p.lid : undefined, vazio: dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`
+    + (por.length ? `<div class="sec"><h2>Ainda por adicionar (${por.length})</h2><p class="nota" style="color:var(--txt2)">Estas já estavam na playlist original, mas o MP3 ainda não está no site. Quando entrar, passam para a lista de cima.</p>${por.map(f => `<div class="ped"><div class="ped-ic">${ic('pedido')}</div><div class="info"><b>${esc(f.t)}</b><small>${esc(f.a)}</small></div></div>`).join('')}</div>` : '');
 };
 
 ROTAS.salas = async () => {
@@ -1556,6 +1563,24 @@ document.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (SALA.code) { if (!document.hidden) salaCiclo(); agendarSala(); } });
 window.addEventListener('pagehide', () => { if (EU) { if (EU.agora) EU.agora.tocando = false; DB.set('perfis', EU._id, EU).catch(() => {}); } });
 
+/* Perfis que já vêm feitos (perfis-iniciais.json, ex.: a Clara com as playlists do Spotify). Corre uma vez por aparelho:
+   cria o perfil se não existir (ou acrescenta as playlists que faltarem) e nunca volta a mexer nas que a pessoa apagou. */
+async function semearPerfis() {
+  if (DB.modo !== 'nuvem' || ls.get('sintonia_semente_v1', false)) return;
+  let sem; try { const r = await fetch('perfis-iniciais.json', { cache: 'no-cache' }); if (!r.ok) return; sem = await r.json(); } catch { return; }
+  try {
+    const lista = await DB.list('perfis', { limite: 100 });
+    for (const s of sem.perfis || []) {
+      const ex = lista.find(p => p._id === s._id || norm(p.nome) === norm(s.nome));
+      if (!ex) { await DB.set('perfis', s._id, normPerfil({ ...s, semeado: s.playlists.map(l => l.id), ts: DB.agora(), criado: DB.agora() })); continue; }
+      const p = normPerfil(ex); p.semeado ||= []; let mudou = false;
+      for (const l of s.playlists) if (!p.semeado.includes(l.id) && !p.playlists.some(x => x.id === l.id)) { p.playlists.push({ ...l, ts: DB.agora() }); p.semeado.push(l.id); mudou = true; }
+      if (mudou) { p.ts = DB.agora(); await DB.set('perfis', p._id, p); }
+    }
+    ls.set('sintonia_semente_v1', true);
+  } catch (e) { console.warn('semente', e); }
+}
+
 /* =========================================================================
    ARRANQUE
    ========================================================================= */
@@ -1563,6 +1588,7 @@ window.addEventListener('pagehide', () => { if (EU) { if (EU.agora) EU.agora.toc
   audio.volume = ls.get('sintonia_vol', 1);
   $('#main').innerHTML = '<div class="vazio" style="padding-top:120px">A afinar…</div>';
   await Promise.all([carregarCatalogo().catch(e => { console.error(e); toast('Não encontrei a lista de músicas (musicas.json).'); }), DB.iniciar()]);
+  await semearPerfis();
   const uid = ls.get('sintonia_uid', null);
   if (uid) {
     let p = null;
