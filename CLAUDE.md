@@ -88,3 +88,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 ## Letras automáticas (pedido do Miguel: letras enquanto se ouve)
 - `carregarLetra(m)`: 1) Firestore `letras`, 2) `.lrc` ao lado do MP3, 3) `letraDaNet(m)` (LRCLIB, `lrclib.net/api/get` e `/search`, sem chave). Letra com tempos só se a duração bater (±4 s), senão só texto. O resultado vai para o Firestore (`nome: 'LRCLIB'`, 1 gravação por música, serve os dois); sem resultado fica registado 30 dias em `sintonia_sem_letra`.
 - A frase que se está a cantar aparece no leitor no lugar do artista (`letraNaBarra`, `#b-art`). Ao abrir "A tocar" com letra sincronizada, abre logo no separador Letra (1.ª vez por música).
+
+## Aba Amigos (pedido do Miguel)
+- `#/amigos` (`ROTAS.amigos`): um bloco por pessoa (sintonia em %, a ouvir agora, mistura, novidades, em comum) e as playlists dela com ▶ e ⋯ (`menuPlaylistAmiga`: ouvir, aleatório, a seguir, fila, guardar cópia, gostar de todas, juntar a uma minha, só as que ainda não tenho). As ações estão no fim do objeto `A` (`pl*`, `amigo*`).
+- As playlists dos outros **nunca** aparecem na Biblioteca nem no Início do Miguel (ele pediu): só entram na biblioteca dele se ele carregar em "Guardar cópia". Veem-se na aba Amigos.

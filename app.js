@@ -44,6 +44,7 @@ const PATHS = {
   casa: ['M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z'],
   lupa: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20'],
   bib: ['M5 4v16M10 4v16M15 4.5l4 15'],
+  amigos: ['M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5'],
   sala: ['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2'],
   jogo: ['M7 9v4M5 11h4M15.5 10h.01M18 12h.01M6.5 6h11A4.5 4.5 0 0 1 22 10.5v1A5.5 5.5 0 0 1 12.7 16H11.3A5.5 5.5 0 0 1 2 11.5v-1A4.5 4.5 0 0 1 6.5 6z'],
   baixo: ['M6 9l6 6 6-6'], mais: ['M12 5v14M5 12h14'], fechar: ['M6 6l12 12M18 6L6 18'],
@@ -1022,7 +1023,7 @@ function tirarPlaylist(lid, id) {
 /* =========================================================================
    DESENHO — barra, ecrã "a tocar", lado
    ========================================================================= */
-const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos'], ['pedidos', 'pedido', 'Pedidos']];
+const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['amigos', 'amigos', 'Amigos'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos'], ['pedidos', 'pedido', 'Pedidos']];
 function desenharLado() {
   const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'salas' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
   const minhas = PLAYLISTS.filter(p => p.dono === EU?._id).slice(0, 14);
@@ -1235,7 +1236,7 @@ ROTAS.inicio = async () => {
   <div class="sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>${carrossel(hojeIds.map((id, i) => cartaoMusica(POR_ID[id], hojeIds, i, 'Para ouvir hoje')).join(''))}</div>
   <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>
   ${top.length ? `<div class="sec"><h2>Mais ouvidas pela malta</h2>${listaMusicas(top.map(x => x[0]), 'Mais ouvidas pela malta', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
-  ${PLAYLISTS.length ? `<div class="sec"><h2>Playlists</h2>${carrossel(PLAYLISTS.slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
+  ${PLAYLISTS.some(p => p.dono === EU._id) ? `<div class="sec"><h2>As tuas playlists</h2>${carrossel(PLAYLISTS.filter(p => p.dono === EU._id).slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
   ${albuns.length ? `<div class="sec"><h2>Álbuns completos</h2>${carrossel(albuns.slice(0, 12).map(cartaoAlbum).join(''))}</div>` : ''}`;
 };
 
@@ -1286,12 +1287,12 @@ function desenharRes() {
 let BIB_TAB = 'playlists';
 ROTAS.biblioteca = async () => {
   await carregarPerfis();
-  const minhas = PLAYLISTS.filter(p => p.dono === EU._id), outras = PLAYLISTS.filter(p => p.dono !== EU._id);
+  const minhas = PLAYLISTS.filter(p => p.dono === EU._id);
   const t = BIB_TAB;
   let corpo = '';
   if (t === 'playlists') corpo = `<div class="lista">
       <a class="linha" href="#/gostos"><span class="capa-p" style="display:grid;place-items:center;background:linear-gradient(135deg,#7a3b1e,#e8833a)">♥</span><div class="info"><b>Músicas de que gostas</b><small>${pl(EU.likes.length)}</small></div></a>
-      ${[...minhas, ...outras].map(p => `<a class="linha" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(p.musicas.map(x => x.id), 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>Playlist · ${esc(p.donoNome || '')} · ${pl(p.musicas.length)}</small></div></a>`).join('')}
+      ${minhas.map(p => `<a class="linha" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(p.musicas.map(x => x.id), 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>Playlist · ${esc(p.donoNome || '')} · ${pl(p.musicas.length)}</small></div></a>`).join('')}
       <button class="linha" data-a="novaPlaylist"><span class="capa-p" style="display:grid;place-items:center;background:var(--sup2)">${ic('mais')}</span><div class="info" style="text-align:left"><b>Criar playlist</b><small>Fica guardada no teu perfil</small></div></button></div>`;
   else if (t === 'artistas') corpo = `<div class="lista">${Object.keys(ARTISTAS).sort((a, b) => a.localeCompare(b, 'pt')).map(a => `<a class="linha" href="#/artista/${encodeURIComponent(a)}"><img class="capa-p" style="border-radius:50%" src="${capaArtista(a)}" alt="" loading="lazy"><div class="info"><b>${esc(a)}</b><small>${pl(ARTISTAS[a].length)}</small></div></a>`).join('')}</div>`;
   else if (!Object.keys(ALBUNS).length) corpo = `<div class="vazio">Ainda não há álbuns completos.<br>Quando tiveres todas as faixas de um álbum, ele aparece aqui.</div>`;
@@ -1336,20 +1337,80 @@ ROTAS.playlist = async pid => {
   await carregarPerfis();
   const p = PLAYLISTS.find(x => x._id === pid);
   if (!p) return `<div class="vazio">Esta playlist não existe (ou foi apagada).</div>`;
-  /* Músicas da playlist que ainda não estão no site ("faltam"): quando o MP3 entra no catálogo passam a aparecer aqui sozinhas. */
+  const { ids, por } = idsDaPlaylist(p);
+  const dono = p.dono === EU._id;
+  const apagar = dono ? `<button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(p.lid)}">Apagar</button>` : '';
+  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}${dono ? 'no teu perfil' : `de ${esc(p.donoNome)} · só podes ouvir`} · ${pl(ids.length)}${por.length ? ` · ${por.length} por adicionar` : ''}` })
+    + (ids.length ? botoesTocar(ids, p.nome, dono ? apagar : `<button class="btn-s peq" data-a="plCopiar" data-pid="${esc(p._id)}">${ic('mais')} Guardar cópia</button><button class="btn-i" data-a="plMenu" data-pid="${esc(p._id)}" aria-label="Mais" style="color:var(--txt2)">${ic('pontos')}</button>`) : (dono ? `<div class="acoes">${apagar}</div>` : ''))
+    + `<div class="sec">${listaMusicas(ids, p.nome, { num: true, pl: dono ? p.lid : undefined, vazio: dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`
+    + (por.length ? `<div class="sec"><h2>Ainda por adicionar (${por.length})</h2><p class="nota" style="color:var(--txt2)">Estas já estavam na playlist original, mas o MP3 ainda não está no site. Quando entrar, passam para a lista de cima.</p>${por.map(f => `<div class="ped"><div class="ped-ic">${ic('pedido')}</div><div class="info"><b>${esc(f.t)}</b><small>${esc(f.a)}</small></div></div>`).join('')}</div>` : '');
+};
+
+/* =========================================================================
+   AMIGOS — ver as playlists de cada pessoa e fazer tudo com elas
+   ========================================================================= */
+/* Músicas de uma playlist que já estão no site (mais as "faltam" que entretanto entraram no catálogo) e as que ainda faltam. */
+function idsDaPlaylist(p) {
   const achadas = (p.faltam || []).map(f => {
     const t = norm(f.t.replace(/\s*-\s*(ao vivo|live).*$/i, '').replace(/\(feat[^)]*\)/i, '')).replace(/[^a-z0-9]+/g, ' ').trim(), a = norm(f.a.split(',')[0]);
     return { f, m: MUS.find(m => norm(m.t).replace(/[^a-z0-9]+/g, ' ').trim() === t && norm(m.a).includes(a)) || null };
   });
-  const ids = [...new Set([...p.musicas.map(x => x.id), ...achadas.filter(x => x.m).map(x => x.m.id)])].filter(x => POR_ID[x]);
-  const por = achadas.filter(x => !x.m).map(x => x.f);
-  const dono = p.dono === EU._id;
-  const apagar = dono ? `<button class="btn-s peq" data-a="apagarPlaylist" data-pl="${esc(p.lid)}">Apagar</button>` : '';
-  return cabecalho({ imgHtml: mosaico(ids, 'grande'), tipo: 'Playlist', titulo: p.nome, sub: `${p.desc ? esc(p.desc) + '<br>' : ''}${dono ? 'no teu perfil' : `de ${esc(p.donoNome)} · só podes ouvir`} · ${pl(ids.length)}${por.length ? ` · ${por.length} por adicionar` : ''}` })
-    + (ids.length ? botoesTocar(ids, p.nome, apagar) : (dono ? `<div class="acoes">${apagar}</div>` : ''))
-    + `<div class="sec">${listaMusicas(ids, p.nome, { num: true, pl: dono ? p.lid : undefined, vazio: dono ? 'Ainda está vazia. Usa o ⋯ de qualquer música → “Adicionar a uma playlist”.' : 'Ainda está vazia.' })}</div>`
-    + (por.length ? `<div class="sec"><h2>Ainda por adicionar (${por.length})</h2><p class="nota" style="color:var(--txt2)">Estas já estavam na playlist original, mas o MP3 ainda não está no site. Quando entrar, passam para a lista de cima.</p>${por.map(f => `<div class="ped"><div class="ped-ic">${ic('pedido')}</div><div class="info"><b>${esc(f.t)}</b><small>${esc(f.a)}</small></div></div>`).join('')}</div>` : '');
+  return {
+    ids: [...new Set([...p.musicas.map(x => x.id), ...achadas.filter(x => x.m).map(x => x.m.id)])].filter(x => POR_ID[x]),
+    por: achadas.filter(x => !x.m).map(x => x.f),
+  };
+}
+const todasDe = pf => new Set([...(pf.likes || []), ...Object.keys(pf.plays || {}), ...(pf.playlists || []).flatMap(l => l.musicas || [])].filter(id => POR_ID[id]));
+function sintoniaCom(pf) {
+  const a = todasDe(EU), b = todasDe(pf), com = [...a].filter(x => b.has(x)), uni = new Set([...a, ...b]);
+  return { com, pct: uni.size ? Math.round(com.length / uni.size * 100) : 0, delas: [...b].filter(x => !a.has(x)) };
+}
+ROTAS.amigos = async () => {
+  await carregarPerfis();
+  const outros = PERFIS.filter(p => p._id !== EU._id && p.nome);
+  const bloco = pf => {
+    const agora = pf.agora && pf.agora.tocando && DB.agora() - pf.agora.ts < 4 * 60000 ? POR_ID[pf.agora.id] : null;
+    const { com, pct, delas } = sintoniaCom(pf), pls = PLAYLISTS.filter(x => x.dono === pf._id);
+    const linhaPl = p => {
+      const { ids } = idsDaPlaylist(p), mesmas = ids.filter(id => com.includes(id)).length;
+      return `<div class="linha ab-pl"><a class="ab-l" href="#/playlist/${encodeURIComponent(p._id)}">${mosaico(ids, 'capa-p')}<div class="info"><b>${esc(p.nome)}</b><small>${pl(ids.length)}${mesmas ? ` · ${mesmas} em comum contigo` : ''}</small></div></a>
+        <button class="btn-i" data-a="plTocar" data-pid="${esc(p._id)}" aria-label="Ouvir">${ic('play')}</button><button class="btn-i" data-a="plMenu" data-pid="${esc(p._id)}" aria-label="Mais">${ic('pontos')}</button></div>`;
+    };
+    return `<div class="sec ab"><div class="ab-cab"><a href="#/perfil/${encodeURIComponent(pf._id)}">${avatar(pf, 'g')}</a>
+        <div class="info"><b>${esc(pf.nome)}</b><small>${agora ? `🎧 A ouvir ${esc(agora.t)}` : `${numPT(minutos(pf.seg))} minutos ouvidos`}</small></div>
+        <div class="ab-pct"><b>${pct}%</b><small>de sintonia</small></div></div>
+      <div class="acoes ab-acoes"><button class="btn peq" data-a="amigoMistura" data-u="${esc(pf._id)}">${ic('alea')} Mistura nossa</button>
+        ${agora ? `<button class="btn-s peq" data-a="ouvirCom" data-u="${esc(pf._id)}">${ic('sala')} Ouvir com ${esc(pf.nome)}</button>` : ''}
+        ${delas.length ? `<button class="btn-s peq" data-a="amigoNovidades" data-u="${esc(pf._id)}">${ic('estrela')} O que ainda não tenho (${delas.length})</button>` : ''}
+        ${com.length ? `<button class="btn-s peq" data-a="amigoComum" data-u="${esc(pf._id)}">${ic('corf')} Em comum (${com.length})</button>` : ''}
+        ${pf.likes?.length ? `<button class="btn-s peq" data-a="tocarGostosDe" data-u="${esc(pf._id)}">${ic('cor')} Gostos de ${esc(pf.nome)}</button>` : ''}</div>
+      ${pls.length ? `<div class="lista">${pls.map(linhaPl).join('')}</div>` : `<div class="vazio" style="padding:16px 0">${esc(pf.nome)} ainda não tem playlists.</div>`}</div>`;
+  };
+  return `<div class="topo"><h1>Amigos</h1></div>`
+    + (outros.length ? outros.map(bloco).join('') : `<div class="sec"><div class="vazio">Ainda não há mais ninguém.<br>Quando a malta entrar no site, aparece aqui com as playlists.</div></div>`);
 };
+function menuPlaylistAmiga(pid) {
+  const p = PLAYLISTS.find(x => x._id === pid); if (!p) return;
+  const { ids } = idsDaPlaylist(p), dono = p.dono === EU._id, op = (a, i, t) => `<button class="f-op" data-a="${a}" data-pid="${esc(pid)}">${ic(i)}${t}</button>`;
+  abrirFolha(`<div class="f-cab">${ids[0] ? `<img src="${capa(POR_ID[ids[0]])}" alt="">` : ''}<div class="info"><b>${esc(p.nome)}</b><small>${dono ? 'A tua playlist' : 'de ' + esc(p.donoNome)} · ${pl(ids.length)}</small></div></div>
+    ${op('plTocar', 'play', 'Ouvir')}${op('plAlea', 'alea', 'Ouvir em aleatório')}${op('plASeguir', 'fila', 'Tocar a seguir')}${op('plFila', 'mais', 'Adicionar à fila')}
+    ${dono ? '' : op('plCopiar', 'bib', 'Guardar uma cópia na minha biblioteca') + op('plGostos', 'cor', 'Gostar de todas as músicas') + op('plJuntar', 'mais', 'Juntar a uma playlist minha') + op('plNovidades', 'estrela', 'Ouvir só as que ainda não tenho')}
+    <button class="f-op" data-a="ir" data-h="#/playlist/${encodeURIComponent(pid)}">${ic('disco')}Abrir a playlist</button>`);
+}
+const idsDeP = pid => { const p = PLAYLISTS.find(x => x._id === pid); return p ? { p, ...idsDaPlaylist(p) } : { p: null, ids: [], por: [] }; };
+function juntarNaFila(ids, aSeguir) {
+  if (SALA.code && !SALA.anf) return toast('Na sala só quem controla pode juntar à fila. Usa “Pedir” em cada música.');
+  if (!atual()) return tocarLista(ids, 0, 'Fila');
+  if (aSeguir) PL.fila.splice(PL.idx + 1, 0, ...ids); else PL.fila.push(...ids);
+  toast(aSeguir ? `${pl(ids.length)} a tocar a seguir.` : `${pl(ids.length)} adicionadas à fila.`); salaPublicar(); desenharNP();
+}
+function copiarPlaylist(pid) {
+  const { p, ids, por } = idsDeP(pid); if (!p) return;
+  const igual = EU.playlists.some(l => norm(l.nome) === norm(p.nome));
+  const l = { id: slug(p.nome).slice(0, 30) + '-' + Math.random().toString(36).slice(2, 6), nome: igual ? `${p.nome} (de ${p.donoNome})` : p.nome, desc: `Copiada de ${p.donoNome}`, musicas: [...ids], faltam: por.map(f => ({ ...f })), ts: DB.agora() };
+  EU.playlists.unshift(l); guardarEu(true); montarPlaylists(); desenharLado();
+  toast(`Guardada na tua biblioteca: “${l.nome}”.`);
+}
 
 ROTAS.salas = async () => {
   let salas = [];
@@ -1733,6 +1794,43 @@ const A = {
   editarPerfil: () => mostrarEntrada(true),
   mudarPessoa: async () => { if (SALA.code) await sairSala(true); audio.pause(); ls.set('sintonia_uid', null); EU = null; mostrarEntrada(); },
 };
+/* ações da aba Amigos */
+Object.assign(A, {
+  plMenu: el => menuPlaylistAmiga(el.dataset.pid),
+  plTocar: el => { fecharFolha(); const { p, ids } = idsDeP(el.dataset.pid); if (ids.length) tocarLista(ids, 0, p.nome); },
+  plAlea: el => { fecharFolha(); const { p, ids } = idsDeP(el.dataset.pid); if (ids.length) { PL.aleatorio = true; tocarLista(ids, Math.floor(Math.random() * ids.length), p.nome); } },
+  plASeguir: el => { fecharFolha(); juntarNaFila(idsDeP(el.dataset.pid).ids, true); },
+  plFila: el => { fecharFolha(); juntarNaFila(idsDeP(el.dataset.pid).ids, false); },
+  plCopiar: el => { fecharFolha(); copiarPlaylist(el.dataset.pid); },
+  plGostos: el => {
+    fecharFolha(); const novos = idsDeP(el.dataset.pid).ids.filter(id => !gostei(id));
+    if (!novos.length) return toast('Já gostas de todas.');
+    EU.likes = [...novos, ...EU.likes]; guardarEu(); atualizarCoracoes(); toast(`${pl(novos.length)} nas músicas de que gostas.`);
+  },
+  plJuntar: el => {
+    const pid = el.dataset.pid;
+    abrirFolha(`<div class="f-corpo"><h3>Juntar a…</h3></div>${EU.playlists.length ? EU.playlists.map(l => `<button class="f-op" data-a="plJuntarEm" data-pid="${esc(pid)}" data-pl="${esc(l.id)}">${ic('bib')}<span class="info"><b>${esc(l.nome)}</b><small>${pl(l.musicas.length)}</small></span></button>`).join('') : '<div class="vazio">Ainda não tens playlists. Usa “Guardar uma cópia”.</div>'}`);
+  },
+  plJuntarEm: el => {
+    fecharFolha(); const l = EU.playlists.find(x => x.id === el.dataset.pl); if (!l) return;
+    const novos = idsDeP(el.dataset.pid).ids.filter(id => !l.musicas.includes(id));
+    if (!novos.length) return toast('Essas músicas já estão lá.');
+    l.musicas.push(...novos); l.ts = DB.agora(); guardarEu(true); montarPlaylists(); toast(`${pl(novos.length)} juntadas a “${l.nome}”.`);
+  },
+  plNovidades: el => {
+    fecharFolha(); const meus = todasDe(EU), ids = idsDeP(el.dataset.pid).ids.filter(id => !meus.has(id));
+    if (!ids.length) return toast('Já tens todas estas músicas nos teus gostos e playlists.');
+    tocarLista(baralhar(ids), 0, 'Novidades');
+  },
+  amigoMistura: el => {
+    const pf = perfilDe(el.dataset.u); if (!pf) return; const { com, delas } = sintoniaCom(pf), meus = [...todasDe(EU)].filter(x => !com.includes(x));
+    const ids = [...baralhar(com), ...baralhar([...delas, ...meus])].slice(0, 40);
+    if (!ids.length) return toast('Ainda não há músicas para misturar.');
+    tocarLista(ids, 0, `Mistura com ${pf.nome}`);
+  },
+  amigoNovidades: el => { const pf = perfilDe(el.dataset.u); if (pf) tocarLista(baralhar(sintoniaCom(pf).delas), 0, `Novidades de ${pf.nome}`); },
+  amigoComum: el => { const pf = perfilDe(el.dataset.u); if (pf) tocarLista(baralhar(sintoniaCom(pf).com), 0, `Em comum com ${pf.nome}`); },
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const f = A[el.dataset.a]; if (!f) return;
