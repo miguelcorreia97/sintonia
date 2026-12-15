@@ -285,6 +285,7 @@ function carregar(m, pos = 0, tocar = true) {
     audio.src = m.f; carregadoId = m.id;
     ouvidoSeg = 0; contado = false; ultT = null;
     corDe(m).then(c => { if (carregadoId === m.id) aplicarCor(c); });
+    if (!LEVE) paletaDe(m).then(p => { if (carregadoId === m.id) paletaAplicar(p); });
     aplicarAmbiente(m);
     calcularEnv(m);
     carregarLetra(m);
@@ -445,7 +446,7 @@ function fundoLoop(t) {
   AMB.b = Math.max(0, AMB.b - dt * 5);
   const st = amb.style;
   /* movimento líquido: os valores passam por um filtro (sobem e descem devagar, como um fluido) antes de irem para o CSS */
-  const k = 1 - Math.exp(-dt * 3.2);
+  const k = 1 - Math.exp(-dt * 1.8);
   for (const c of ['g', 'm', 'a', 'b']) AMB['s' + c] = (AMB['s' + c] || 0) + (AMB[c] - (AMB['s' + c] || 0)) * k;
   st.setProperty('--g', AMB.sg.toFixed(3)); st.setProperty('--m', AMB.sm.toFixed(3)); st.setProperty('--a', AMB.sa.toFixed(3)); st.setProperty('--b', AMB.sb.toFixed(3));
   fundoDesenhar(dt, toca, bate, t);
@@ -454,36 +455,87 @@ function fundoLoop(t) {
 
 /* ---- camada de desenho do fundo: um brilho que respira com os graves e uma onda suave a cada batida ---- */
 const FV = { cv: null, x: null, W: 0, H: 0, rings: [] };
-/* Fundo líquido: umas poucas bolhas macias que se juntam e separam (metabolas), desenhadas pixel a pixel numa imagem pequena
-   (160×90) que o CSS estica e desfoca. As batidas dão-lhes um empurrão suave; os graves fazem-nas inchar devagar. */
-const LQ = { cv: null, x: null, W: 160, H: 90, img: null, bolhas: [] };
+/* Fundo líquido (ecrã inteiro): um campo que se deforma devagar, pintado com as cores da capa, cada uma com a sua
+   proporção (uma capa 60 % laranja e 40 % azul dá um fundo 60 % laranja e 40 % azul). Desenhado numa imagem pequena
+   (160×90) que o CSS estica e desfoca. Os graves/batidas só aumentam a ondulação e a velocidade, suavemente. */
+const LQ = { cv: null, x: null, W: 160, H: 90, img: null, t: Math.random() * 100, imp: 0, cur: null, alvo: null, lut: new Uint8ClampedArray(256 * 3) };
+const PALETAS = {};
+const PAL_BASE = () => { const [r, g, b] = COR; return [{ c: [r, g, b], p: .55 }, { c: [r * .45, g * .4, b * .5], p: .3 }, { c: [Math.min(255, r + 70), Math.min(255, g + 55), Math.min(255, b + 50)], p: .15 }]; };
+function paletaDe(m) { // cores dominantes da capa (k-médias) e quanto ocupa cada uma
+  return new Promise(res => {
+    if (!m) return res(null);
+    if (PALETAS[m.id]) return res(PALETAS[m.id]);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const N = 32, c = document.createElement('canvas'); c.width = c.height = N;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, N, N);
+        const d = x.getImageData(0, 0, N, N).data, px = [];
+        for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+        let cs = [0, .2, .4, .6, .8].map(f => px[Math.floor(f * (px.length - 1))].slice()), cont = [];
+        for (let it = 0; it < 8; it++) {
+          const soma = cs.map(() => [0, 0, 0, 0]);
+          for (const p of px) { let k = 0, dm = 1e9; cs.forEach((q, j) => { const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (dd < dm) { dm = dd; k = j; } }); const s = soma[k]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }
+          cs = cs.map((q, j) => soma[j][3] ? [soma[j][0] / soma[j][3], soma[j][1] / soma[j][3], soma[j][2] / soma[j][3]] : q); cont = soma.map(s => s[3]);
+        }
+        let pal = cs.map((q, j) => ({ c: q, p: cont[j] / px.length })).filter(o => o.p > .03);
+        // junta cores quase iguais
+        for (let i = 0; i < pal.length; i++) for (let j = pal.length - 1; j > i; j--) {
+          const a = pal[i].c, b = pal[j].c; if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 38) { const t = pal[i].p + pal[j].p; pal[i].c = a.map((v, k) => (v * pal[i].p + b[k] * pal[j].p) / t); pal[i].p = t; pal.splice(j, 1); }
+        }
+        const tot = pal.reduce((s, o) => s + o.p, 0);
+        pal = pal.map(o => ({ c: o.c.map(v => Math.round(v)), p: o.p / tot })).sort((a, b) => b.p - a.p);
+        res(PALETAS[m.id] = pal);
+      } catch { res(null); }
+    };
+    img.onerror = () => res(null);
+    img.src = capa(m);
+  });
+}
+function paletaAplicar(pal) {
+  LQ.alvo = pal || PAL_BASE();
+  if (!LQ.cur || !fundoRAF) { LQ.cur = LQ.alvo.map(o => ({ c: o.c.slice(), p: o.p })); if (LQ.cv && !fundoRAF) fundoDesenhar(0, false, false); }
+}
+function lqPaleta(dt) { // aproxima devagar a paleta atual da nova (troca de música sem saltos) e monta a tabela de cores
+  const al = LQ.alvo || PAL_BASE(); let cur = LQ.cur || (LQ.cur = al.map(o => ({ c: o.c.slice(), p: o.p })));
+  while (cur.length < al.length) cur.push({ c: al[cur.length].c.slice(), p: 0 });
+  const k = 1 - Math.exp(-dt * 1.1);
+  cur.forEach((o, i) => { const t = al[i] || { c: o.c, p: 0 }; o.p += (t.p - o.p) * k; for (let j = 0; j < 3; j++) o.c[j] += (t.c[j] - o.c[j]) * k; });
+  const act = cur.filter(o => o.p > .004), tot = act.reduce((s, o) => s + o.p, 0) || 1, cen = []; let ac = 0;
+  act.forEach(o => { const w = o.p / tot; cen.push(ac + w / 2); ac += w; });
+  const L = LQ.lut;
+  for (let i = 0; i < 256; i++) {
+    const u = (i + .5) / 256; let j = 0; while (j < act.length - 1 && u > cen[j + 1]) j++;
+    let r, g, b;
+    if (u <= cen[0] || act.length === 1) [r, g, b] = act[0].c;
+    else if (u >= cen[act.length - 1]) [r, g, b] = act[act.length - 1].c;
+    else { let t = (u - cen[j]) / (cen[j + 1] - cen[j]); t = t * t * (3 - 2 * t); const A = act[j].c, B = act[j + 1].c; r = A[0] + (B[0] - A[0]) * t; g = A[1] + (B[1] - A[1]) * t; b = A[2] + (B[2] - A[2]) * t; }
+    const gr = (r + g + b) / 3; r = gr + (r - gr) * 1.3; g = gr + (g - gr) * 1.3; b = gr + (b - gr) * 1.3; r = Math.max(0, r); g = Math.max(0, g); b = Math.max(0, b); // cores um pouco mais vivas
+    const mx = Math.max(r, g, b), f = mx > 190 ? 190 / mx : 1; // não deixa o fundo ficar claro demais (o texto tem de se ler)
+    L[i * 3] = r * f; L[i * 3 + 1] = g * f; L[i * 3 + 2] = b * f;
+  }
+}
 function fundoDesenhar(dt, toca, bate) {
   const amb = $('#ambiente'); if (!amb) return;
   if (!LQ.cv) {
     LQ.cv = amb.querySelector('canvas'); if (!LQ.cv) return;
     LQ.cv.width = LQ.W; LQ.cv.height = LQ.H; LQ.x = LQ.cv.getContext('2d'); LQ.img = LQ.x.createImageData(LQ.W, LQ.H);
-    LQ.bolhas = Array.from({ length: 6 }, (_, i) => ({ x: .15 + Math.random() * .7, y: .15 + Math.random() * .7, vx: 0, vy: 0, r: .12 + Math.random() * .06, f: Math.random() * 6.28, k: i }));
   }
-  const g = AMB.sg || 0, m = AMB.sm || 0, b = AMB.sb || 0, en = g * .6 + m * .3 + (AMB.sa || 0) * .1;
-  const W = LQ.W, H = LQ.H, asp = W / H, dd = Math.min(dt, .05);
-  for (const o of LQ.bolhas) {
-    if (bate) { const ang = Math.random() * 6.28, f = .22 * (.5 + AMB.g); o.vx += Math.cos(ang) * f; o.vy += Math.sin(ang) * f; }
-    o.f += dd * (.3 + en * .9);
-    o.vx += Math.cos(o.f + o.k) * dd * .1; o.vy += Math.sin(o.f * 1.3 + o.k * 2) * dd * .1;
-    o.vx += (.5 - o.x) * dd * .22; o.vy += (.5 - o.y) * dd * .22;
-    const am = Math.exp(-dd * 1.8); o.vx *= am; o.vy *= am;
-    o.x += o.vx * dd; o.y += o.vy * dd;
-    o.re = o.r * (1 + g * .55 + b * .18 + Math.sin(o.f) * .07);
-  }
-  const [cr, cg, cb] = COR, d = LQ.img.data, bs = LQ.bolhas, n = bs.length;
+  const g = AMB.sg || 0, m = AMB.sm || 0, en = g * .6 + m * .3 + (AMB.sa || 0) * .1, dd = Math.min(dt, .05);
+  if (bate) LQ.imp = Math.min(1, LQ.imp + .3);
+  LQ.imp *= Math.exp(-dd * 1.1);
+  LQ.t += dd * (.22 + en * .55 + LQ.imp * .3);
+  lqPaleta(dd);
+  const W = LQ.W, H = LQ.H, asp = W / H, t = LQ.t, amp = .32 + g * .07 + LQ.imp * .06, d = LQ.img.data, L = LQ.lut;
   for (let py = 0, p = 0; py < H; py++) {
-    const ny = py / H;
+    const y = py / H;
     for (let px = 0; px < W; px++, p += 4) {
-      const nx = px / W; let f = 0;
-      for (let i = 0; i < n; i++) { const o = bs[i], dx = (nx - o.x) * asp, dy = ny - o.y; f += o.re * o.re / (dx * dx + dy * dy + .0006); }
-      const v = f < .8 ? 0 : f > 1.5 ? 1 : (f - .8) / .7, s = f < 1.5 ? 0 : f > 3.2 ? 1 : (f - 1.5) / 1.7, vv = v * v * (3 - 2 * v);
-      d[p] = Math.min(255, cr + 55 + s * 50); d[p + 1] = Math.min(255, cg + 40 + s * 45); d[p + 2] = Math.min(255, cb + 50 + s * 40);
-      d[p + 3] = vv * (135 + s * 80);
+      const x = px / W * asp;
+      const wx = x + amp * Math.sin(y * 2.3 + t * .31 + 1.3) + amp * .45 * Math.sin(y * 4.6 - t * .23);
+      const wy = y + amp * Math.sin(x * 1.9 - t * .27 + .6) + amp * .45 * Math.sin(x * 4.2 + t * .19);
+      const s = Math.sin(wx * 2.7 + wy * 1.8 + t * .2) + Math.sin(wy * 3.2 - wx * 1.4 - t * .17) + Math.sin((wx + wy) * 1.9 + t * .13);
+      let i = (256 / (1 + Math.exp(-1.39 * s))) | 0; if (i > 255) i = 255; // converte para 0..1 repartido por igual, para as proporções das cores serem fiéis
+      d[p] = L[i * 3]; d[p + 1] = L[i * 3 + 1]; d[p + 2] = L[i * 3 + 2]; d[p + 3] = 255;
     }
   }
   LQ.x.putImageData(LQ.img, 0, 0);
@@ -1239,7 +1291,7 @@ function agoraHtml(m) {
     <div class="ag-meio ${AG_LETRA ? '' : 'sem'}">${AG_LETRA ? `<div class="ag-letra" id="ag-letra">${agoraLinhas()}</div>` : ''}
     <div class="ag-bt"><button class="btn-i" data-a="ant" aria-label="Anterior">${ic('ant')}</button><button class="btn-play" data-a="play" aria-label="Tocar ou pausar">${ic(t ? 'pausa' : 'play')}</button><button class="btn-i" data-a="seg" aria-label="Seguinte">${ic('seg')}</button>
       <button class="btn-i ${gostei(m.id) ? 'on' : ''}" data-a="gosto" data-id="${esc(m.id)}" aria-label="Gosto">${ic(gostei(m.id) ? 'corf' : 'cor')}</button>
-      <button class="btn-s peq ag-mostrar" data-a="agLetra">${ic('letra')} ${AG_LETRA ? 'Esconder letra' : 'Mostrar letra'}</button></div></div></div></div>`;
+      <button class="btn-s peq ag-mostrar" data-a="agLetra">${ic('letra')} ${AG_LETRA ? 'Esconder letra' : 'Mostrar letra'}</button></div></div></div></div></div>`;
 }
 function agoraAtualizar() {
   const el = document.getElementById('ag-letra'); if (!el) return;
@@ -1251,6 +1303,53 @@ function agoraRedesenhar() {
   if (!w) { if ($('.flow-w')) rota(); return; }
   if (w.dataset.k === m.id + (audio.paused ? 0 : 1) + (AG_LETRA ? 1 : 0)) return;
   w.outerHTML = agoraHtml(m);
+}
+
+/* Música sugerida: parecida com o que se ouviu há pouco (energia, brilho do som, ritmo, artista) */
+let SOM = null;
+function somPreparar() {
+  const q = (arr, p) => { const a = [...arr].sort((x, y) => x - y); return a[Math.floor((a.length - 1) * p)]; };
+  const com = MUS.filter(m => m.an); const lim = {};
+  for (const k of ['r', 'x', 'h']) { const v = com.map(m => m.an[k]); lim[k] = [q(v, .05), q(v, .95)]; }
+  const n = (k, v) => Math.max(0, Math.min(1, (v - lim[k][0]) / ((lim[k][1] - lim[k][0]) || 1)));
+  SOM = {};
+  for (const m of com) {
+    const a = m.an, oit = Math.log2(Math.max(a.b, 40)); // ritmo dobrado numa oitava (metade/dobro do tempo = parecido)
+    SOM[m.id] = { e: .6 * n('r', a.r) + .4 * n('x', a.x), h: n('h', a.h), t: ((oit - Math.log2(70)) % 1 + 1) % 1 };
+  }
+}
+const artistasDe = m => (m.a || '').split(/,|&| e | feat\.?| x /i).map(s => s.trim().toLowerCase()).filter(Boolean);
+function sugeridas(n = 9) {
+  const hist = EU.recentes.filter(id => POR_ID[id]).slice(0, 8);
+  if (!hist.length) return { ids: [], nota: '' };
+  if (!SOM) somPreparar();
+  let sw = 0, te = 0, th = 0, tx = 0, ty = 0; const art = {}, alb = {};
+  hist.forEach((id, i) => {
+    const w = Math.pow(.82, i), m = POR_ID[id], s = SOM[id];
+    for (const a of artistasDe(m)) art[a] = Math.max(art[a] || 0, w);
+    if (m.al) alb[m.al] = Math.max(alb[m.al] || 0, w);
+    if (s) { sw += w; te += w * s.e; th += w * s.h; tx += w * Math.cos(s.t * 6.2832); ty += w * Math.sin(s.t * 6.2832); }
+  });
+  const T = sw ? { e: te / sw, h: th / sw, t: ((Math.atan2(ty, tx) / 6.2832) % 1 + 1) % 1 } : null;
+  const fora = new Set(hist.slice(0, 6));
+  const pts = MUS.filter(m => !fora.has(m.id)).map(m => {
+    const s = SOM[m.id]; let p = 0;
+    if (T && s) { const dt = Math.abs(s.t - T.t); p += .4 * (1 - Math.abs(s.e - T.e)) + .22 * (1 - Math.abs(s.h - T.h)) + .08 * (1 - Math.min(dt, 1 - dt) * 2); }
+    else p += .3;
+    p += .26 * Math.max(0, ...artistasDe(m).map(a => art[a] || 0));
+    if (m.al && alb[m.al]) p += .08 * alb[m.al];
+    if (gostei(m.id)) p += .07;
+    if (!(EU.plays || {})[m.id]) p += .04;
+    return { m, p: p + Math.random() * .03 };
+  }).sort((a, b) => b.p - a.p);
+  const ids = [], porArt = {};
+  for (const { m } of pts) { // no máximo 3 do mesmo artista, para não ficar monótono
+    const a = artistasDe(m)[0] || ''; if ((porArt[a] || 0) >= 3) continue;
+    porArt[a] = (porArt[a] || 0) + 1; ids.push(m.id); if (ids.length >= n) break;
+  }
+  const en = T ? (T.e < .38 ? 'calma' : T.e < .66 ? 'média' : 'animada') : '';
+  const nomes = [...new Set(hist.slice(0, 3).map(id => POR_ID[id].a.split(/,|&/)[0].trim()))].slice(0, 2).join(' e ');
+  return { ids, nota: `Parecidas com o que ouviste há pouco${nomes ? ` (${nomes})` : ''}${en ? ` · energia ${en}` : ''}` };
 }
 
 ROTAS.inicio = async () => {
@@ -1265,9 +1364,10 @@ ROTAS.inicio = async () => {
   const jogou = EU.quiz.dias[hoje()] != null;
   const tile = (a, cor, emoji, txt, extra = '') => `<button class="tile" data-a="${a}" ${extra}><span class="tq" style="background:${cor}">${emoji}</span><span>${txt}</span></button>`;
   // carrossel 3D: o que ouviste há pouco + sugestões do dia
-  const flowIds = [...new Set([...recentes.slice(0, 4), ...hojeIds])].slice(0, 9);
-  FLOW.ids = flowIds; FLOW.i = 0; FLOW.fonte = recentes.length ? 'Para ti' : 'Para ouvir hoje';
-  const hero = (atual() ? agoraHtml(atual()) : '') + (flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${recentes.length ? 'Continua a ouvir' : 'Começa por aqui'}</div>
+  const sug = sugeridas(9);
+  const flowIds = sug.ids.length ? sug.ids : hojeIds.slice(0, 9);
+  FLOW.ids = flowIds; FLOW.i = 0; FLOW.fonte = sug.ids.length ? 'Música sugerida' : 'Para ouvir hoje';
+  const hero = (atual() ? agoraHtml(atual()) : '') + (flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${sug.ids.length ? 'Música sugerida' : 'Começa por aqui'}</div>${sug.nota ? `<div class="flow-sub">${esc(sug.nota)}</div>` : ''}
     <div class="flow">${flowIds.map((id, i) => { const m = POR_ID[id]; return `<div class="fc" role="button" tabindex="0" data-a="flowCard" data-i="${i}"><img src="${capa(m)}" alt=""><span class="fplay">${ic('play')}</span><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>`; }).join('')}</div>
     <div class="flow-nav"><button class="btn-i" data-a="flowMov" data-d="-1" aria-label="Anterior">${ic('ant')}</button><div class="flow-dots">${flowIds.map(() => '<i></i>').join('')}</div><button class="btn-i" data-a="flowMov" data-d="1" aria-label="Seguinte">${ic('seg')}</button></div>
     <div class="flow-bt"><button class="btn pulsa-b" data-a="flowCard" data-i="-1">${ic('play')} Ouvir</button><button class="btn-s" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div>` : '');

@@ -13,7 +13,13 @@
   "f": "musicas/a-beleza-e-voce-menina.mp3",
   "c": "musicas/a-beleza-e-voce-menina.jpg",
   "lrc": null,
-  "d": 233
+  "d": 233,
+  "an": {
+   "r": -15.2,
+   "x": 3.62,
+   "b": 91,
+   "h": 0.284
+  }
  },
  {
   "id": "amante-amado",
@@ -29,7 +35,13 @@
   "f": "musicas/amante-amado.mp3",
   "c": "musicas/amante-amado.jpg",
   "lrc": null,
-  "d": 270
+  "d": 270,
+  "an": {
+   "r": -15.6,
+   "x": 4.18,
+   "b": 83,
+   "h": 0.477
+  }
  },
  {
   "id": "amor",
@@ -45,7 +57,13 @@
   "f": "musicas/amor.mp3",
   "c": "musicas/amor.jpg",
   "lrc": null,
-  "d": 200
+  "d": 200,
+  "an": {
+   "r": -12.1,
+   "x": 3.44,
+   "b": 88,
+   "h": 0.259
+  }
  },
  {
   "id": "anjo-azul",
@@ -61,7 +79,13 @@
   "f": "musicas/anjo-azul.mp3",
   "c": "musicas/anjo-azul.jpg",
   "lrc": null,
-  "d": 168
+  "d": 168,
+  "an": {
+   "r": -16.3,
+   "x": 3.95,
+   "b": 157,
+   "h": 0.382
+  }
  },
  {
   "id": "apesar-de-voce",
@@ -77,7 +101,13 @@
   "f": "musicas/apesar-de-voce.mp3",
   "c": "musicas/apesar-de-voce.jpg",
   "lrc": null,
-  "d": 236
+  "d": 236,
+  "an": {
+   "r": -14.6,
+   "x": 3.89,
+   "b": 106,
+   "h": 0.364
+  }
  },
  {
   "id": "azul",
@@ -93,7 +123,13 @@
   "f": "musicas/azul.mp3",
   "c": "musicas/azul.jpg",
   "lrc": null,
-  "d": 224
+  "d": 224,
+  "an": {
+   "r": -20.5,
+   "x": 3.37,
+   "b": 60,
+   "h": 0.346
+  }
  },
  {
   "id": "balanca-pema",
@@ -109,7 +145,13 @@
   "f": "musicas/balanca-pema.mp3",
   "c": "musicas/balanca-pema.jpg",
   "lrc": null,
-  "d": 87
+  "d": 87,
+  "an": {
+   "r": -15.2,
+   "x": 3.52,
+   "b": 91,
+   "h": 0.338
+  }
  },
  {
   "id": "bb-garupa-de-moto-amarela",
@@ -125,7 +167,13 @@
   "f": "musicas/bb-garupa-de-moto-amarela.mp3",
   "c": "musicas/bb-garupa-de-moto-amarela.jpg",
   "lrc": null,
-  "d": 167
+  "d": 167,
+  "an": {
+   "r": -17.6,
+   "x": 3.22,
+   "b": 83,
+   "h": 0.264
+  }
  },
  {
   "id": "bebete-vaobora",
@@ -141,7 +189,13 @@
   "f": "musicas/bebete-vaobora.mp3",
   "c": "musicas/bebete-vaobora.jpg",
   "lrc": null,
-  "d": 156
+  "d": 156,
+  "an": {
+   "r": -13.3,
+   "x": 4.36,
+   "b": 88,
+   "h": 0.466
+  }
  },
  {
   "id": "bom-dia-boa-tarde-boa-noite",
@@ -157,7 +211,13 @@
   "f": "musicas/bom-dia-boa-tarde-boa-noite.mp3",
   "c": "musicas/bom-dia-boa-tarde-boa-noite.jpg",
   "lrc": null,
-  "d": 233
+  "d": 233,
+  "an": {
+   "r": -16.7,
+   "x": 3.56,
+   "b": 85,
+   "h": 0.317
+  }
  },
  {
   "id": "cabide",
@@ -173,7 +233,13 @@
   "f": "musicas/cabide.mp3",
   "c": "musicas/cabide.jpg",
   "lrc": null,
-  "d": 154
+  "d": 154,
+  "an": {
+   "r": -15.6,
+   "x": 3.66,
+   "b": 66,
+   "h": 0.332
+  }
  },
  {
   "id": "carolina-carol-bela",
@@ -189,7 +255,13 @@
   "f": "musicas/carolina-carol-bela.mp3",
   "c": "musicas/carolina-carol-bela.jpg",
   "lrc": null,
-  "d": 185
+  "d": 185,
+  "an": {
+   "r": -14,
+   "x": 4.55,
+   "b": 167,
+   "h": 0.298
+  }
  },
  {
   "id": "carolina",
@@ -205,7 +277,13 @@
   "f": "musicas/carolina.mp3",
   "c": "musicas/carolina.jpg",
   "lrc": null,
-  "d": 353
+  "d": 353,
+  "an": {
+   "r": -12.6,
+   "x": 4.34,
+   "b": 88,
+   "h": 0.387
+  }
  },
  {
   "id": "casinha-de-sape",
@@ -221,7 +299,13 @@
   "f": "musicas/Casinha de Sapê.mp3",
   "c": "musicas/Casinha de Sapê.jpg",
   "lrc": null,
-  "d": 218
+  "d": 218,
+  "an": {
+   "r": -11.9,
+   "x": 3.8,
+   "b": 63,
+   "h": 0.249
+  }
  },
  {
   "id": "chove-chuva",
@@ -237,7 +321,13 @@
   "f": "musicas/chove-chuva.mp3",
   "c": "musicas/chove-chuva.jpg",
   "lrc": null,
-  "d": 187
+  "d": 187,
+  "an": {
+   "r": -14.6,
+   "x": 3.31,
+   "b": 68,
+   "h": 0.307
+  }
  },
  {
   "id": "cigana",
@@ -253,7 +343,13 @@
   "f": "musicas/cigana.mp3",
   "c": "musicas/cigana.jpg",
   "lrc": null,
-  "d": 126
+  "d": 126,
+  "an": {
+   "r": -19,
+   "x": 4.27,
+   "b": 102,
+   "h": 0.299
+  }
  },
  {
   "id": "como-tudo-deve-ser",
@@ -269,7 +365,13 @@
   "f": "musicas/como-tudo-deve-ser.mp3",
   "c": "musicas/como-tudo-deve-ser.jpg",
   "lrc": null,
-  "d": 273
+  "d": 273,
+  "an": {
+   "r": -12.3,
+   "x": 3.32,
+   "b": 75,
+   "h": 0.201
+  }
  },
  {
   "id": "construcao",
@@ -285,7 +387,13 @@
   "f": "musicas/construcao.mp3",
   "c": "musicas/construcao.jpg",
   "lrc": null,
-  "d": 383
+  "d": 383,
+  "an": {
+   "r": -14,
+   "x": 3.97,
+   "b": 63,
+   "h": 0.461
+  }
  },
  {
   "id": "cotidiano",
@@ -301,7 +409,13 @@
   "f": "musicas/cotidiano.mp3",
   "c": "musicas/cotidiano.jpg",
   "lrc": null,
-  "d": 168
+  "d": 168,
+  "an": {
+   "r": -13.6,
+   "x": 3.94,
+   "b": 91,
+   "h": 0.469
+  }
  },
  {
   "id": "deixa-tudo-como-ta",
@@ -317,7 +431,13 @@
   "f": "musicas/Deixa Tudo Como Tá.mp3",
   "c": "musicas/Deixa Tudo Como Tá.jpg",
   "lrc": null,
-  "d": 213
+  "d": 213,
+  "an": {
+   "r": -16.7,
+   "x": 3.1,
+   "b": 71,
+   "h": 0.349
+  }
  },
  {
   "id": "deixa-acontecer",
@@ -333,7 +453,13 @@
   "f": "musicas/deixa-acontecer.mp3",
   "c": "musicas/deixa-acontecer.jpg",
   "lrc": null,
-  "d": 246
+  "d": 246,
+  "an": {
+   "r": -14.6,
+   "x": 4.09,
+   "b": 91,
+   "h": 0.436
+  }
  },
  {
   "id": "enamorado",
@@ -349,7 +475,13 @@
   "f": "musicas/enamorado.mp3",
   "c": "musicas/enamorado.jpg",
   "lrc": null,
-  "d": 187
+  "d": 187,
+  "an": {
+   "r": -23.8,
+   "x": 3.07,
+   "b": 179,
+   "h": 0.343
+  }
  },
  {
   "id": "eres-tu",
@@ -365,7 +497,13 @@
   "f": "musicas/eres-tu.mp3",
   "c": "musicas/eres-tu.jpg",
   "lrc": null,
-  "d": 229
+  "d": 229,
+  "an": {
+   "r": -19.4,
+   "x": 2.16,
+   "b": 63,
+   "h": 0.23
+  }
  },
  {
   "id": "essa-moca-ta-diferente",
@@ -381,7 +519,13 @@
   "f": "musicas/essa-moca-ta-diferente.mp3",
   "c": "musicas/essa-moca-ta-diferente.jpg",
   "lrc": null,
-  "d": 168
+  "d": 168,
+  "an": {
+   "r": -13.1,
+   "x": 4,
+   "b": 78,
+   "h": 0.323
+  }
  },
  {
   "id": "eu-sei-que-vou-te-amar",
@@ -397,7 +541,13 @@
   "f": "musicas/eu-sei-que-vou-te-amar.mp3",
   "c": "musicas/eu-sei-que-vou-te-amar.jpg",
   "lrc": null,
-  "d": 222
+  "d": 222,
+  "an": {
+   "r": -13.9,
+   "x": 2.64,
+   "b": 167,
+   "h": 0.168
+  }
  },
  {
   "id": "eu-te-devoro",
@@ -413,7 +563,13 @@
   "f": "musicas/eu-te-devoro.mp3",
   "c": "musicas/eu-te-devoro.jpg",
   "lrc": null,
-  "d": 300
+  "d": 300,
+  "an": {
+   "r": -15.3,
+   "x": 3.45,
+   "b": 167,
+   "h": 0.32
+  }
  },
  {
   "id": "falador-passa-mal",
@@ -429,7 +585,13 @@
   "f": "musicas/falador-passa-mal.mp3",
   "c": "musicas/falador-passa-mal.jpg",
   "lrc": null,
-  "d": 190
+  "d": 190,
+  "an": {
+   "r": -13,
+   "x": 4.51,
+   "b": 88,
+   "h": 0.37
+  }
  },
  {
   "id": "flor-do-medo",
@@ -445,7 +607,13 @@
   "f": "musicas/flor-do-medo.mp3",
   "c": "musicas/flor-do-medo.jpg",
   "lrc": null,
-  "d": 276
+  "d": 276,
+  "an": {
+   "r": -13.7,
+   "x": 3.63,
+   "b": 88,
+   "h": 0.272
+  }
  },
  {
   "id": "garota-de-ipanema",
@@ -461,7 +629,13 @@
   "f": "musicas/garota-de-ipanema.mp3",
   "c": "musicas/garota-de-ipanema.jpg",
   "lrc": null,
-  "d": 243
+  "d": 243,
+  "an": {
+   "r": -20.3,
+   "x": 3.49,
+   "b": 69,
+   "h": 0.293
+  }
  },
  {
   "id": "is-it-a-crime",
@@ -477,7 +651,13 @@
   "f": "musicas/Is It a Crime.mp3",
   "c": "musicas/Is It a Crime.jpg",
   "lrc": null,
-  "d": 377
+  "d": 377,
+  "an": {
+   "r": -19.9,
+   "x": 3.07,
+   "b": 127,
+   "h": 0.549
+  }
  },
  {
   "id": "lembrei-de-nos",
@@ -493,7 +673,13 @@
   "f": "musicas/Lembrei de Nós.mp3",
   "c": "musicas/Lembrei de Nós.jpg",
   "lrc": null,
-  "d": 183
+  "d": 183,
+  "an": {
+   "r": -10.4,
+   "x": 3.29,
+   "b": 75,
+   "h": 0.34
+  }
  },
  {
   "id": "magnolia",
@@ -509,7 +695,13 @@
   "f": "musicas/magnolia.mp3",
   "c": "musicas/magnolia.jpg",
   "lrc": null,
-  "d": 194
+  "d": 194,
+  "an": {
+   "r": -21.1,
+   "x": 3.43,
+   "b": 60,
+   "h": 0.375
+  }
  },
  {
   "id": "mas-que-nada",
@@ -525,7 +717,13 @@
   "f": "musicas/mas-que-nada.mp3",
   "c": null,
   "lrc": null,
-  "d": 263
+  "d": 263,
+  "an": {
+   "r": -11.3,
+   "x": 3,
+   "b": 98,
+   "h": 0.293
+  }
  },
  {
   "id": "me-chamando-de-paixao",
@@ -541,7 +739,13 @@
   "f": "musicas/me-chamando-de-paixao.mp3",
   "c": "musicas/me-chamando-de-paixao.jpg",
   "lrc": null,
-  "d": 200
+  "d": 200,
+  "an": {
+   "r": -12.5,
+   "x": 3.68,
+   "b": 80,
+   "h": 0.396
+  }
  },
  {
   "id": "menina-mulher-da-pele-preta",
@@ -557,7 +761,13 @@
   "f": "musicas/menina-mulher-da-pele-preta.mp3",
   "c": "musicas/menina-mulher-da-pele-preta.jpg",
   "lrc": null,
-  "d": 177
+  "d": 177,
+  "an": {
+   "r": -20.9,
+   "x": 3.92,
+   "b": 133,
+   "h": 0.27
+  }
  },
  {
   "id": "meu-talisma",
@@ -573,7 +783,13 @@
   "f": "musicas/Meu talismã.mp3",
   "c": "musicas/Meu talismã.jpg",
   "lrc": null,
-  "d": 165
+  "d": 165,
+  "an": {
+   "r": -8.9,
+   "x": 3.08,
+   "b": 85,
+   "h": 0.364
+  }
  },
  {
   "id": "meu-bem-querer",
@@ -589,7 +805,13 @@
   "f": "musicas/meu-bem-querer.mp3",
   "c": "musicas/meu-bem-querer.jpg",
   "lrc": null,
-  "d": 204
+  "d": 204,
+  "an": {
+   "r": -20.5,
+   "x": 3.94,
+   "b": 127,
+   "h": 0.436
+  }
  },
  {
   "id": "meu-lugar",
@@ -605,7 +827,13 @@
   "f": "musicas/meu-lugar.mp3",
   "c": "musicas/meu-lugar.jpg",
   "lrc": null,
-  "d": 293
+  "d": 293,
+  "an": {
+   "r": -14.5,
+   "x": 3.9,
+   "b": 73,
+   "h": 0.301
+  }
  },
  {
   "id": "nem-um-dia",
@@ -621,7 +849,13 @@
   "f": "musicas/nem-um-dia.mp3",
   "c": "musicas/nem-um-dia.jpg",
   "lrc": null,
-  "d": 346
+  "d": 346,
+  "an": {
+   "r": -17.6,
+   "x": 3.29,
+   "b": 78,
+   "h": 0.298
+  }
  },
  {
   "id": "no-hace-falta-version-acustica",
@@ -637,7 +871,13 @@
   "f": "musicas/No Hace Falta - Versión Acústica.mp3",
   "c": "musicas/No Hace Falta - Versión Acústica.jpg",
   "lrc": null,
-  "d": 247
+  "d": 247,
+  "an": {
+   "r": -12.6,
+   "x": 3.43,
+   "b": 167,
+   "h": 0.256
+  }
  },
  {
   "id": "o-descobridor-dos-sete-mares",
@@ -653,7 +893,13 @@
   "f": "musicas/o-descobridor-dos-sete-mares.mp3",
   "c": "musicas/o-descobridor-dos-sete-mares.jpg",
   "lrc": null,
-  "d": 265
+  "d": 265,
+  "an": {
+   "r": -16.7,
+   "x": 3.36,
+   "b": 133,
+   "h": 0.376
+  }
  },
  {
   "id": "o-que-e-o-que-e",
@@ -669,7 +915,13 @@
   "f": "musicas/o-que-e-o-que-e.mp3",
   "c": "musicas/o-que-e-o-que-e.jpg",
   "lrc": null,
-  "d": 261
+  "d": 261,
+  "an": {
+   "r": -16.6,
+   "x": 4.38,
+   "b": 110,
+   "h": 0.387
+  }
  },
  {
   "id": "o-telefone-tocou-novamente",
@@ -685,7 +937,13 @@
   "f": "musicas/o-telefone-tocou-novamente.mp3",
   "c": "musicas/o-telefone-tocou-novamente.jpg",
   "lrc": null,
-  "d": 229
+  "d": 229,
+  "an": {
+   "r": -12.4,
+   "x": 4.07,
+   "b": 88,
+   "h": 0.324
+  }
  },
  {
   "id": "oba-la-vem-ela",
@@ -701,7 +959,13 @@
   "f": "musicas/Oba, Lá Vem Ela.mp3",
   "c": "musicas/Oba, Lá Vem Ela.jpg",
   "lrc": null,
-  "d": 257
+  "d": 257,
+  "an": {
+   "r": -19.9,
+   "x": 3.71,
+   "b": 66,
+   "h": 0.299
+  }
  },
  {
   "id": "oceano",
@@ -717,7 +981,13 @@
   "f": "musicas/oceano.mp3",
   "c": "musicas/oceano.jpg",
   "lrc": null,
-  "d": 297
+  "d": 297,
+  "an": {
+   "r": -16.4,
+   "x": 2.99,
+   "b": 91,
+   "h": 0.329
+  }
  },
  {
   "id": "onde-anda-voce",
@@ -733,7 +1003,13 @@
   "f": "musicas/onde-anda-voce.mp3",
   "c": "musicas/onde-anda-voce.jpg",
   "lrc": null,
-  "d": 168
+  "d": 168,
+  "an": {
+   "r": -19.7,
+   "x": 3.62,
+   "b": 110,
+   "h": 0.337
+  }
  },
  {
   "id": "pe-na-areia",
@@ -749,7 +1025,13 @@
   "f": "musicas/pe-na-areia.mp3",
   "c": "musicas/pe-na-areia.jpg",
   "lrc": null,
-  "d": 219
+  "d": 219,
+  "an": {
+   "r": -16,
+   "x": 3.47,
+   "b": 78,
+   "h": 0.39
+  }
  },
  {
   "id": "preciso-dizer-que-te-amo",
@@ -765,7 +1047,13 @@
   "f": "musicas/preciso-dizer-que-te-amo.mp3",
   "c": "musicas/preciso-dizer-que-te-amo.jpg",
   "lrc": null,
-  "d": 282
+  "d": 282,
+  "an": {
+   "r": -22.8,
+   "x": 3.52,
+   "b": 71,
+   "h": 0.23
+  }
  },
  {
   "id": "preciso-me-encontrar",
@@ -781,7 +1069,13 @@
   "f": "musicas/preciso-me-encontrar.mp3",
   "c": "musicas/preciso-me-encontrar.jpg",
   "lrc": null,
-  "d": 181
+  "d": 181,
+  "an": {
+   "r": -21.3,
+   "x": 3.58,
+   "b": 78,
+   "h": 0.431
+  }
  },
  {
   "id": "que-nem-mare",
@@ -797,7 +1091,13 @@
   "f": "musicas/que-nem-mare.mp3",
   "c": "musicas/que-nem-mare.jpg",
   "lrc": null,
-  "d": 237
+  "d": 237,
+  "an": {
+   "r": -15.3,
+   "x": 3.22,
+   "b": 83,
+   "h": 0.347
+  }
  },
  {
   "id": "quem-me-dera",
@@ -813,7 +1113,13 @@
   "f": "musicas/Quem Me Dera.mp3",
   "c": "musicas/Quem Me Dera.jpg",
   "lrc": null,
-  "d": 223
+  "d": 223,
+  "an": {
+   "r": -13.7,
+   "x": 4.29,
+   "b": 83,
+   "h": 0.335
+  }
  },
  {
   "id": "roda-viva",
@@ -829,7 +1135,13 @@
   "f": "musicas/roda-viva.mp3",
   "c": "musicas/roda-viva.jpg",
   "lrc": null,
-  "d": 233
+  "d": 233,
+  "an": {
+   "r": -14.8,
+   "x": 3.57,
+   "b": 66,
+   "h": 0.364
+  }
  },
  {
   "id": "samba-de-verao",
@@ -845,7 +1157,13 @@
   "f": "musicas/Samba De Verão.mp3",
   "c": "musicas/Samba De Verão.jpg",
   "lrc": null,
-  "d": 189
+  "d": 189,
+  "an": {
+   "r": -23.7,
+   "x": 3.12,
+   "b": 60,
+   "h": 0.189
+  }
  },
  {
   "id": "samurai",
@@ -861,7 +1179,13 @@
   "f": "musicas/samurai.mp3",
   "c": "musicas/samurai.jpg",
   "lrc": null,
-  "d": 289
+  "d": 289,
+  "an": {
+   "r": -15.7,
+   "x": 3.11,
+   "b": 85,
+   "h": 0.591
+  }
  },
  {
   "id": "se",
@@ -877,7 +1201,13 @@
   "f": "musicas/se.mp3",
   "c": "musicas/se.jpg",
   "lrc": null,
-  "d": 292
+  "d": 292,
+  "an": {
+   "r": -15.9,
+   "x": 3.33,
+   "b": 60,
+   "h": 0.299
+  }
  },
  {
   "id": "sera-que-e-amor",
@@ -893,7 +1223,13 @@
   "f": "musicas/sera-que-e-amor.mp3",
   "c": "musicas/sera-que-e-amor.jpg",
   "lrc": null,
-  "d": 274
+  "d": 274,
+  "an": {
+   "r": -15.9,
+   "x": 4.01,
+   "b": 75,
+   "h": 0.303
+  }
  },
  {
   "id": "sinais-de-fogo",
@@ -909,7 +1245,13 @@
   "f": "musicas/Sinais de fogo.mp3",
   "c": "musicas/Sinais de fogo.jpg",
   "lrc": null,
-  "d": 216
+  "d": 216,
+  "an": {
+   "r": -15.1,
+   "x": 4.02,
+   "b": 64,
+   "h": 0.343
+  }
  },
  {
   "id": "sol-do-meu-amanhecer",
@@ -925,7 +1267,13 @@
   "f": "musicas/Sol do Meu Amanhecer.mp3",
   "c": "musicas/Sol do Meu Amanhecer.jpg",
   "lrc": null,
-  "d": 250
+  "d": 250,
+  "an": {
+   "r": -12.6,
+   "x": 3.14,
+   "b": 88,
+   "h": 0.247
+  }
  },
  {
   "id": "sorri-sou-rei",
@@ -941,7 +1289,13 @@
   "f": "musicas/sorri-sou-rei.mp3",
   "c": "musicas/sorri-sou-rei.jpg",
   "lrc": null,
-  "d": 334
+  "d": 334,
+  "an": {
+   "r": -12,
+   "x": 3.72,
+   "b": 133,
+   "h": 0.278
+  }
  },
  {
   "id": "taj-mahal",
@@ -957,7 +1311,13 @@
   "f": "musicas/taj-mahal.mp3",
   "c": "musicas/taj-mahal.jpg",
   "lrc": null,
-  "d": 187
+  "d": 187,
+  "an": {
+   "r": -13.7,
+   "x": 4.48,
+   "b": 133,
+   "h": 0.521
+  }
  },
  {
   "id": "take-it-easy-my-brother-charles",
@@ -973,7 +1333,13 @@
   "f": "musicas/take-it-easy-my-brother-charles.mp3",
   "c": "musicas/take-it-easy-my-brother-charles.jpg",
   "lrc": null,
-  "d": 156
+  "d": 156,
+  "an": {
+   "r": -12.1,
+   "x": 4.68,
+   "b": 83,
+   "h": 0.446
+  }
  },
  {
   "id": "tenha-fe",
@@ -989,7 +1355,13 @@
   "f": "musicas/tenha-fe.mp3",
   "c": null,
   "lrc": null,
-  "d": 169
+  "d": 169,
+  "an": {
+   "r": -15.5,
+   "x": 4.62,
+   "b": 91,
+   "h": 0.382
+  }
  },
  {
   "id": "tiempos-de-amar",
@@ -1005,7 +1377,13 @@
   "f": "musicas/tiempos-de-amar.mp3",
   "c": null,
   "lrc": null,
-  "d": 207
+  "d": 207,
+  "an": {
+   "r": -17.9,
+   "x": 3.54,
+   "b": 91,
+   "h": 0.248
+  }
  },
  {
   "id": "trem-das-onze",
@@ -1021,7 +1399,13 @@
   "f": "musicas/trem-das-onze.mp3",
   "c": "musicas/trem-das-onze.jpg",
   "lrc": null,
-  "d": 185
+  "d": 185,
+  "an": {
+   "r": -17.7,
+   "x": 2.74,
+   "b": 91,
+   "h": 0.263
+  }
  },
  {
   "id": "um-amor-puro",
@@ -1037,7 +1421,13 @@
   "f": "musicas/Um Amor Puro.mp3",
   "c": "musicas/Um Amor Puro.jpg",
   "lrc": null,
-  "d": 329
+  "d": 329,
+  "an": {
+   "r": -15.6,
+   "x": 2.82,
+   "b": 60,
+   "h": 0.3
+  }
  },
  {
   "id": "vive",
@@ -1053,7 +1443,13 @@
   "f": "musicas/Vive.mp3",
   "c": "musicas/Vive.jpg",
   "lrc": null,
-  "d": 323
+  "d": 323,
+  "an": {
+   "r": -16.1,
+   "x": 2.64,
+   "b": 73,
+   "h": 0.208
+  }
  },
  {
   "id": "voce-me-vira-a-cabeca",
@@ -1069,6 +1465,12 @@
   "f": "musicas/voce-me-vira-a-cabeca.mp3",
   "c": "musicas/voce-me-vira-a-cabeca.jpg",
   "lrc": null,
-  "d": 288
+  "d": 288,
+  "an": {
+   "r": -15.7,
+   "x": 3.28,
+   "b": 179,
+   "h": 0.348
+  }
  }
 ]
