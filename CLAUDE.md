@@ -29,7 +29,7 @@ https://miguelcorreia97.github.io/sintonia/
   nunca só no aparelho. Cada pessoa só grava o seu perfil (sem conflitos); as playlists do outro veem-se e ouvem-se, não se editam.
 - O Firestore gratuito dá 50 000 leituras e 20 000 gravações por dia, e cobra **por documento lido**. Por isso a sala só lê mensagens novas
   (`DB.novos`, consulta com `ts` maior que o último visto) e nunca a conversa inteira. Ritmo em `atrasoSala()`: 2 s a olhar, 6 s escondido a tocar,
-  20 s escondido em pausa; escondido e em pausa 15 min → sai da sala sozinho. Fora da sala não há leituras em segundo plano.
+  20 s escondido em pausa. Nunca tirar a pessoa da sala automaticamente (pedido do Miguel: quer continuar a ouvir). Fora da sala não há leituras em segundo plano.
 - Não acrescentar `setInterval`/polling novo sem contar as leituras que gera.
 
 ## Álbuns e início (pedido do Miguel)

@@ -585,7 +585,7 @@ async function entrarSala(code) {
   if (ROTA.nome === 'sala') desenharSala(true);
 }
 /* Ritmo da sala: rápido quando estás a olhar, lento com o separador escondido, quase parado se está tudo em pausa.
-   Quem fecha o site não gasta nada, e quem o deixa escondido e em pausa durante 15 min sai da sala sozinho. */
+   Quem fecha o site não gasta nada. Nunca se sai da sala sozinho. */
 let ULT_ATIV = Date.now();
 ['pointerdown', 'keydown', 'touchstart'].forEach(e => document.addEventListener(e, () => { ULT_ATIV = Date.now(); }, { passive: true }));
 function atrasoSala() {
@@ -606,10 +606,6 @@ async function presenca(ts) {
 }
 async function salaCiclo() {
   if (!SALA.code || SALA.ocupado) return;
-  if (document.hidden && audio.paused) {
-    SALA.escondido ??= Date.now();
-    if (Date.now() - SALA.escondido > 15 * 60000) { sairSala(true); toast('Saíste da sala por estares parado há muito tempo.'); return; }
-  } else SALA.escondido = null;
   SALA.ocupado = true;
   const code = SALA.code;
   try {
