@@ -1506,13 +1506,21 @@ function pedidosSugestoes() {
   async function buscar(v) {
     const q = [clausula('recording', v.t), clausula('artist', v.a), clausula('release', v.n)].filter(Boolean).join(' AND ');
     if (cache.has(q)) return cache.get(q);
-    const r = await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=30&query=' + encodeURIComponent(q));
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(), vistos = new Set(), out = [];
-    for (const x of j.recordings || []) {
-      const art = (x['artist-credit'] || []).map(c => (c.name || '') + (c.joinphrase || '')).join('').trim(), alb = (x.releases || [])[0]?.title || '';
-      const k = norm(x.title) + '|' + norm(art); if (vistos.has(k)) continue; vistos.add(k);
-      if (comeca(x.title, v.t) && comeca(art, v.a) && (!v.n || comeca(alb, v.n) || (x.releases || []).some(rl => comeca(rl.title, v.n)))) out.push({ t: x.title, a: art, al: alb });
+    let itens = [];
+    try {
+      const r = await fetch('https://musicbrainz.org/ws/2/recording/?fmt=json&limit=30&query=' + encodeURIComponent(q));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      itens = ((await r.json()).recordings || []).map(x => ({ t: x.title, a: (x['artist-credit'] || []).map(c => (c.name || '') + (c.joinphrase || '')).join('').trim(), als: (x.releases || []).map(rl => rl.title) }));
+    } catch {
+      /* se a MusicBrainz estiver ocupada, tenta o iTunes (só serve para procurar, não se descarrega nada) */
+      const r = await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=50&term=' + encodeURIComponent([v.t, v.a, v.n].filter(Boolean).join(' ')));
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      itens = ((await r.json()).results || []).map(x => ({ t: x.trackName || '', a: x.artistName || '', als: [x.collectionName || ''] }));
+    }
+    const vistos = new Set(), out = [];
+    for (const x of itens) {
+      const k = norm(x.t) + '|' + norm(x.a); if (vistos.has(k)) continue; vistos.add(k);
+      if (comeca(x.t, v.t) && comeca(x.a, v.a) && (!v.n || x.als.some(al => comeca(al, v.n)))) out.push({ t: x.t, a: x.a, al: x.als[0] || '' });
     }
     cache.set(q, out); return out;
   }
