@@ -1109,9 +1109,9 @@ const TR_REGRAS = [
   'Cada música é uma carta com a nota que tem no Meu Álbum: a média de Legado, Letra, Som e Vibe (as quatro barrinhas da carta).',
   'Cada um recebe 15 cartas, todas à vista. Em cada ronda escolhes uma para jogar.',
   'A nota mais alta leva as duas cartas, que vão para o teu baralho virado para baixo.',
-  'Notas iguais: é guerra! Cada um joga outra carta e quem ganhar leva tudo.',
+  'Notas iguais: empate! Sai uma carta aleatória do baralho de cada um para a mesa e quem ganhar a ronda seguinte leva tudo.',
   'Só quando as tuas 15 cartas acabarem é que apanhas o baralho que ganhaste e continuas a jogar com ele.',
-  'O jogo acaba quando alguém ficar sem cartas ou ao fim de 30 jogadas. Ganha quem tiver mais cartas.',
+  'Não há limite de jogadas: o jogo acaba quando alguém ficar sem cartas, e ganha quem ficar com todas.',
   'Não toca música: a que estava a tocar continua.'];
 
 const BG_N = 30, BG_CH = 60, BG_SLOT = 5, BG_SPIN = 1.3, BG_P = 2.2, BG_SPS = 4.6, BG_W = BG_SLOT - BG_SPIN, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
@@ -1344,7 +1344,7 @@ function bgDesenhar() {
    Contra o computador é local. A dois: docs `trunfo/<CODE>` (anfitrião, semente) e `trunfo/<CODE>-c` (convidado) só para o lobby;
    as jogadas de cada um vão para `trunfo/<CODE>-hj` e `-cj` (lista de cartas). Só se lê o doc do outro enquanto se espera pela jogada dele.
    ========================================================================= */
-const TR_N = 15, TR_VER = 3300, TR_MAX = 30;
+const TR_N = 15, TR_VER = 3300;
 let TR = { ativo: false };
 const NOTAS_MA = {"a-beleza-e-voce-menina":[6,6,8,9,4],"amante-amado":[6,6,9,8,4],"amor":[4,5,6,8,2],"anjo-azul":[6,6,8,9,3],"apesar-de-voce":[10,9,8,7,4],"azul":[8,8,9,9,3],"balanca-pema":[7,5,9,9,5],"bb-garupa-de-moto-amarela":[5,8,8,9,2],"bebete-vaobora":[5,6,8,8,4],"bom-dia-boa-tarde-boa-noite":[5,6,8,8,4],"cabide":[6,7,8,9,4],"carolina-carol-bela":[6,7,8,9,3],"carolina":[8,8,8,9,3],"casinha-de-sape":[6,6,8,9,3],"chove-chuva":[9,6,9,9,3],"cigana":[6,6,8,8,3],"como-tudo-deve-ser":[7,8,8,8,3],"construcao":[10,10,10,6,3],"deixa-tudo-como-ta":[6,6,8,8,4],"deixa-acontecer":[8,7,8,9,3],"enamorado":[4,5,6,8,2],"eres-tu":[4,5,6,8,2],"essa-moca-ta-diferente":[7,8,8,8,3],"eu-sei-que-vou-te-amar":[9,10,8,9,1],"eu-te-devoro":[7,8,8,8,3],"falador-passa-mal":[6,6,8,8,4],"flor-do-medo":[6,8,8,7,2],"garota-de-ipanema":[10,8,9,9,2],"is-it-a-crime":[8,7,9,7,2],"lembrei-de-nos":[5,6,8,8,3],"magnolia":[5,6,8,8,3],"me-chamando-de-paixao":[5,6,8,8,4],"menina-mulher-da-pele-preta":[7,7,9,9,4],"meu-talisma":[5,6,8,8,3],"meu-bem-querer":[9,9,8,9,2],"meu-lugar":[8,8,8,9,4],"nem-um-dia":[8,9,8,8,2],"o-descobridor-dos-sete-mares":[9,7,9,10,4],"o-que-e-o-que-e":[9,9,8,9,4],"o-telefone-tocou-novamente":[6,6,9,8,4],"oba-la-vem-ela":[7,6,9,9,5],"oceano":[9,9,9,9,2],"onde-anda-voce":[7,9,8,8,2],"pe-na-areia":[6,6,8,10,4],"preciso-dizer-que-te-amo":[7,8,7,9,2],"preciso-me-encontrar":[9,9,8,7,2],"que-nem-mare":[6,7,7,9,2],"roda-viva":[10,10,8,6,3],"samba-de-verao":[8,6,8,10,3],"samurai":[9,8,9,8,4],"se":[8,9,9,8,2],"sera-que-e-amor":[7,8,8,9,3],"sinais-de-fogo":[5,6,7,8,3],"sol-do-meu-amanhecer":[5,6,7,9,3],"sorri-sou-rei":[6,6,7,9,3],"taj-mahal":[9,6,9,9,5],"take-it-easy-my-brother-charles":[8,6,9,9,4],"tiempos-de-amar":[4,5,6,8,3],"trem-das-onze":[10,8,8,7,4],"um-amor-puro":[7,8,8,9,2],"vive":[6,8,8,8,3],"voce-me-vira-a-cabeca":[8,7,8,9,3],"a-ilha":[6,8,8,9,2],"alivio":[5,8,8,8,2],"alo-alo-marciano":[8,9,8,7,4],"apenas-um-rapaz-latino-americano":[9,10,7,6,3],"calice":[10,10,9,5,2],"codinome-beija-flor":[8,9,8,9,2],"desastre-mental":[5,7,7,5,4],"eu-te-amo":[8,10,8,8,1],"faz-parte-do-meu-show":[8,8,8,8,3],"flor-de-tangerina":[6,7,8,9,3],"joao-e-maria":[8,9,8,9,2],"linha-do-equador":[7,8,8,9,3],"luiza":[7,9,8,8,1],"malandragem":[8,8,8,7,3],"maria-maria":[9,9,9,7,3],"meu":[5,7,7,8,2],"navio":[5,8,8,8,3],"o-nosso-amor-a-gente-inventa-estoria-romantica":[7,8,8,8,3],"o-segundo-sol":[8,8,8,8,3],"o-tempo-nao-para":[9,9,8,6,4],"outono":[5,8,8,7,2],"pais-tropical":[10,7,9,10,5],"pedaco-de-mim":[8,10,8,7,1],"petala":[8,9,8,9,2],"sina":[9,8,9,9,3],"tropicana-morena-tropicana":[9,7,9,10,4],"um-trem-para-as-estrelas":[7,8,8,6,3],"valsinha":[8,9,8,9,2],"voce-bem-sabe":[6,8,8,8,2],"pela-luz-dos-olhos-teus":[8,9,7,9,2]}; // [legado, letra, som, vibe, energia] do jogo Meu Álbum (EVAL), por id de música
 const TR_ST = [['Legado', 0], ['Letra', 1], ['Som', 2], ['Vibe', 3]]; // os mesmos parâmetros do Meu Álbum
@@ -1354,7 +1354,7 @@ const trFmt = x => String(x).replace('.', ',');
 function trMao(seed) { const ids = baralhar(trPool(), rng(seed)).slice(0, 2 * TR_N); return { A: ids.slice(0, TR_N), B: ids.slice(TR_N) }; }
 /* Joga todas as jogadas já escolhidas por ambos (ea/eb = cartas jogadas pelo anfitrião e pelo convidado, passo a passo).
    Cada um começa com as 15 cartas na mão (todas à vista); o que ganha vai para o baralho virado (`ba`) e só se apanha quando a mão acaba. */
-function trSim(A, B, ea, eb) {
+function trSim(A, B, ea, eb, seed) {
   const L = { h: { mao: A.slice(), ba: [] }, c: { mao: B.slice(), ba: [] } };
   const tot = x => x.mao.length + x.ba.length, enche = x => { if (!x.mao.length && x.ba.length) { x.mao = x.ba; x.ba = []; return true; } return false; };
   let pote = [], fim = false; const passos = [];
@@ -1366,11 +1366,19 @@ function trSim(A, B, ea, eb) {
     if (p.res === 'e') {
       p.pegou.h = enche(h); p.pegou.c = enche(c);
       if (!h.mao.length || !c.mao.length) { p.res = tot(h) > tot(c) ? 'h' : tot(c) > tot(h) ? 'c' : (k % 2 ? 'h' : 'c'); p.semGuerra = true; }
+      else { // empate: sai uma carta aleatória do baralho de cada um e vai para a mesa; quem ganhar a próxima ronda leva tudo
+        const R = rng(seed + 'emp' + k);
+        for (const x of [h, c]) {
+          const n = tot(x); if (n < 2) continue;
+          const q = Math.floor(R() * n); pote.push(q < x.mao.length ? x.mao.splice(q, 1)[0] : x.ba.splice(q - x.mao.length, 1)[0]);
+          if (x === h) p.pegou.h = enche(h) || p.pegou.h; else p.pegou.c = enche(c) || p.pegou.c;
+        }
+      }
     }
     if (p.res !== 'e') { L[p.res].ba.push(...pote); pote = []; p.pegou.h = enche(h) || p.pegou.h; p.pegou.c = enche(c) || p.pegou.c; }
     p.pote = pote.length; p.nh = tot(h); p.nc = tot(c); p.mh = h.mao.length; p.mc = c.mao.length; p.ph = h.ba.length; p.pc = c.ba.length;
     passos.push(p);
-    if (p.res !== 'e' && (!tot(h) || !tot(c) || passos.length >= TR_MAX)) fim = true;
+    if (p.res !== 'e' && (!tot(h) || !tot(c))) fim = true;
   }
   const h = L.h, c = L.c, nh = tot(h), nc = tot(c);
   return { passos, mao: { h: [...h.mao], c: [...c.mao] }, ba: { h: h.ba.length, c: c.ba.length }, nh, nc, pote: pote.length, fim, venc: !fim ? null : nh > nc ? 'h' : nc > nh ? 'c' : 'e', k: passos.length };
@@ -1448,7 +1456,7 @@ function trPartilhar() {
 }
 function trEstado() {
   if (TR.fase0) return { fase: TR.fase0 };
-  const sim = trSim(TR.A, TR.B, TR.eh, TR.ec), i = TR.vistas, k = sim.k;
+  const sim = trSim(TR.A, TR.B, TR.eh, TR.ec, TR.seed), i = TR.vistas, k = sim.k;
   if (i < sim.passos.length) return { fase: 'revela', sim, p: sim.passos[i], i };
   if (sim.fim) return { fase: 'fim', sim };
   const minha = trMinhas()[k], mao = sim.mao[TR.eu].filter(x => x !== minha);
@@ -1494,13 +1502,13 @@ function trDesenhar() {
       TR.varT = setTimeout(() => { $('.tr-centro')?.classList.add(empate ? 'junta' : ganhei ? 'varre-eu' : 'varre-outro'); }, TR_VER - 750);
       TR.verT = setTimeout(() => { if (!TR.ativo) return; TR.vistas++; trDesenhar(); }, TR_VER);
     }
-    msg = (empate ? (r.semGuerra ? 'Empate, mas já não há cartas para a guerra.' : 'Guerra! Notas iguais. Cada um joga outra carta e quem ganhar leva tudo.') : ganhei ? 'Ganhaste! As cartas vão para o teu baralho virado.' : `${outroN} leva as cartas da mesa.`) + (r.pegou[meuLado] ? ' Acabaram-te as cartas: vais apanhar o teu baralho.' : '');
-    centro = `<div class="tr-slot outro">${trCartaHtml(idOut, `vira ${empate ? '' : ganhei ? 'perd' : 'venc'}`)}</div><div class="tr-vs">${empate ? '<em>GUERRA</em>' : `<b>${trFmt(notaMeu)}</b><small>contra</small><b>${trFmt(notaOut)}</b>`}</div><div class="tr-slot eu">${trCartaHtml(idMeu, empate ? '' : ganhei ? 'venc' : 'perd')}</div>`;
+    msg = (empate ? (r.semGuerra ? 'Empate, mas já não há cartas para continuar.' : 'Empate! Sai uma carta aleatória do baralho de cada um para a mesa: quem ganhar a próxima ronda leva tudo.') : ganhei ? 'Ganhaste! As cartas vão para o teu baralho virado.' : `${outroN} leva as cartas da mesa.`) + (r.pegou[meuLado] ? ' Acabaram-te as cartas: vais apanhar o teu baralho.' : '');
+    centro = `<div class="tr-slot outro">${trCartaHtml(idOut, `vira ${empate ? '' : ganhei ? 'perd' : 'venc'}`)}</div><div class="tr-vs">${empate ? '<em>EMPATE</em>' : `<b>${trFmt(notaMeu)}</b><small>contra</small><b>${trFmt(notaOut)}</b>`}</div><div class="tr-slot eu">${trCartaHtml(idMeu, empate ? '' : ganhei ? 'venc' : 'perd')}</div>`;
     mao = `<div class="tr-mao vazia"></div>`;
   } else {
     const ult = st.sim.passos[st.sim.passos.length - 1];
-    msg = st.fase === 'escolher' ? ((ult?.pegou[meuLado] ? 'As tuas cartas acabaram: apanhaste o baralho que ganhaste! ' : '') + (st.guerra ? 'Guerra! Escolhe outra carta: quem ganhar leva tudo.' : 'A tua vez. Escolhe uma carta para jogar.')) : `À espera de ${outroN}…`;
-    centro = `<div class="tr-slot outro">${st.fase === 'esperar' || st.guerra ? trVersoHtml(st.fase === 'esperar' && trDeles()[st.k] != null ? 'pronta' : 'vazio') : '<div class="tr-vazio"></div>'}</div><div class="tr-vs">${st.guerra ? '<em>GUERRA</em>' : ''}</div><div class="tr-slot eu">${st.minha != null ? trCartaHtml(st.minha, 'joga') : '<div class="tr-vazio"></div>'}</div>`;
+    msg = st.fase === 'escolher' ? ((ult?.pegou[meuLado] ? 'As tuas cartas acabaram: apanhaste o baralho que ganhaste! ' : '') + (st.guerra ? 'Há cartas na mesa: quem ganhar esta ronda leva tudo.' : 'A tua vez. Escolhe uma carta para jogar.')) : `À espera de ${outroN}…`;
+    centro = `<div class="tr-slot outro">${st.fase === 'esperar' || st.guerra ? trVersoHtml(st.fase === 'esperar' && trDeles()[st.k] != null ? 'pronta' : 'vazio') : '<div class="tr-vazio"></div>'}</div><div class="tr-vs">${st.guerra ? '<em>EMPATE</em>' : ''}</div><div class="tr-slot eu">${st.minha != null ? trCartaHtml(st.minha, 'joga') : '<div class="tr-vazio"></div>'}</div>`;
     const ordem = [...st.mao].sort((a, b) => trNota(b) - trNota(a) || (a < b ? -1 : 1));
     mao = `<div class="tr-mao ${ordem.length > 5 ? 'denso' : ''}">${ordem.map((id, i) => trCartaHtml(id, `mao ${st.fase === 'esperar' ? 'espera' : ''}`, `data-a="trEsc" data-id="${esc(id)}" style="--i:${i};--n:${ordem.length}"`)).join('')}</div>`;
     if (st.fase === 'esperar') trPollar();
@@ -2277,7 +2285,7 @@ ROTAS.trunfo = (sub, cod) => {
   if (sub === 'jogo') { if (!TR.ativo) { location.hash = '#/trunfo'; return ''; } return '<div class="tr" id="tr"></div>'; }
   const rec = EU.trunfo;
   return `<div class="topo"><h1>Guerra musical</h1></div>
-  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas, mas com as cartas à vista. Cada música tem a nota do Meu Álbum (média de Legado, Letra, Som e Vibe). Só entram as músicas que também estão no Meu Álbum. Cada um tem 15 cartas à vista e escolhe qual jogar; a nota mais alta leva as duas cartas para o seu baralho virado, que só se apanha quando as 15 acabarem. Se as notas forem iguais, é guerra: cada um joga outra carta e quem ganhar leva tudo. Quem ficar com mais cartas vence.</p>
+  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas, mas com as cartas à vista. Cada música tem a nota do Meu Álbum (média de Legado, Letra, Som e Vibe). Só entram as músicas que também estão no Meu Álbum. Cada um tem 15 cartas à vista e escolhe qual jogar; a nota mais alta leva as duas cartas para o seu baralho virado, que só se apanha quando as 15 acabarem. Se as notas forem iguais, sai uma carta aleatória do baralho de cada um para a mesa e quem ganhar a ronda seguinte leva tudo. Não há limite de jogadas: ganha quem ficar com todas as cartas.</p>
     ${rec.j ? `<p class="nota" style="margin:0 0 16px">Já jogaste ${rec.j} ${rec.j === 1 ? 'vez' : 'vezes'} e ganhaste ${rec.v}.</p>` : ''}
     <div class="jogos">
       <button class="c-jogo" data-a="trPc" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Contra o computador</h3><p>15 cartas cada. Joga já, sozinho.</p></div></button>
