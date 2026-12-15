@@ -406,6 +406,9 @@ function sessaoMedia(m) {
    ========================================================================= */
 let anFundo = null, fFundo = null, ENV = null, fundoRAF = null, fundoT = 0;
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)');
+/* telemóvel / ecrã tátil: modo leve (sem fundo a dançar, sem desfoques pesados) para ficar sempre suave */
+const LEVE = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
+if (LEVE) document.documentElement.classList.add('leve');
 const AMB = { g: 0, m: 0, a: 0, b: 0, pg: .05, pm: .05, pa: .05, ug: 0, um: 0, ua: 0, dg: .01, dm: .01, da: .01, mediaG: 0, ultB: 0 };
 function fundoLoop(t) {
   fundoRAF = null;
@@ -466,11 +469,11 @@ function fundoDesenhar(dt, toca, bate, t) {
     x.strokeStyle = cor(o.a); x.lineWidth = o.w; x.beginPath(); x.arc(o.x, o.y, o.r, 0, 6.2832); x.stroke();
   }
 }
-const fundoIniciar = () => { if (!fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
+const fundoIniciar = () => { if (!LEVE && !fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
 document.addEventListener('visibilitychange', fundoIniciar);
 async function calcularEnv(m) {
   ENV = null;
-  if (!IS_IOS || REDUZ.matches) return;
+  if (!IS_IOS || REDUZ.matches || LEVE) return;
   try {
     const buf = await (await fetch(m.f)).arrayBuffer();
     const ac = new (window.AudioContext || window.webkitAudioContext)();

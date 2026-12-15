@@ -628,3 +628,28 @@ body.tocando #ambiente b:nth-of-type(3) { animation-duration: 15s; }
 .sug .info { flex: 1; min-width: 0; } .sug b { display: block; font-weight: 600; } .sug small { display: block; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sug-tag { font-size: 11.5px; padding: 3px 10px; border-radius: 99px; background: rgba(246,237,224,.16); flex: none; }
 .sug-n { font-size: 12px; color: var(--txt2); padding: 4px 12px; }
+
+/* ---------- modo leve (telemóvel): tudo clean e suave ----------
+   O que mais pesa nos telemóveis são os desfoques grandes e o "vidro" (backdrop-filter) em muitos cartões,
+   e mexer em camadas desfocadas a cada imagem. Aqui o fundo é só um degradê estático que muda de cor com a capa;
+   o vidro fica só no leitor e no menu. */
+html.leve #ambiente canvas { display: none; }
+html.leve #ambiente b { filter: none; mix-blend-mode: normal; animation: none !important; translate: none; scale: 1 !important; opacity: .35; will-change: auto; }
+html.leve body.tocando #ambiente b { opacity: .42; }
+html.leve #ambiente i { filter: blur(28px) saturate(1.6) brightness(.7); inset: -10%; animation: none; scale: 1; will-change: auto; }
+html.leve #ambiente::before { opacity: 1; }
+html.leve #np .fundo { filter: blur(30px) saturate(1.6) brightness(.62); transform: none; }
+html.leve .stat, html.leve .rank-l, html.leve .ped, html.leve .c-sala, html.leve .q-op, html.leve .amigo, html.leve .ent-p,
+html.leve .btn-s, html.leve .chip, html.leve .campo, html.leve .criar, html.leve .cartao, html.leve .tile,
+html.leve .fc, html.leve .fplay, html.leve .flow-nav .btn-i, html.leve .s-np, html.leve .s-lado, html.leve .np-pe, html.leve .toast, html.leve .ped-sug,
+html.leve #folha-fundo, html.leve .desbloq { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.leve .stat, html.leve .rank-l, html.leve .ped, html.leve .c-sala, html.leve .q-op, html.leve .amigo, html.leve .ent-p,
+html.leve .cartao, html.leve .tile, html.leve .criar, html.leve .np-pe, html.leve .ped-sug { background: rgba(255, 255, 255, .09); }
+html.leve .fc { background: rgba(48, 36, 28, .92); }
+html.leve .campo, html.leve .btn-s, html.leve .chip { background: rgba(255, 255, 255, .1); }
+html.leve #folha { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(34, 25, 19, .97); }
+html.leve #barra, html.leve #navb { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html.leve .cartao, html.leve .tile, html.leve .stat, html.leve .ped, html.leve .amigo, html.leve .c-sala { box-shadow: none; }
+html.leve .sec.vis .cartao, html.leve .sec.vis .tile, html.leve .sec.vis .linha, html.leve .sec.vis .amigo { animation: none; }
+html.leve .nome-brilho { animation: none; }
+html.leve .linha.ativa .capa-p { animation: none; }

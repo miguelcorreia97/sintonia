@@ -81,3 +81,6 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 
 ## Sugestões nos Pedidos (pedido do Miguel)
 - `pedidosSugestoes()` (app.js): ao escrever nome, artista ou álbum, mostra primeiro o que já está no site ("já no site · ouvir") e depois músicas da base pública MusicBrainz (`/ws/2/recording`, pesquisa Lucene com `palavra*`, sem chave, CORS aberto; ~1 pedido por segundo, por isso há espera de 550 ms). Filtra por quem **começa** pelas letras escritas em cada campo. Não gasta quota do Firestore.
+
+## Modo leve no telemóvel (pedido do Miguel: "trava muito")
+- `LEVE` (app.js) = ecrã ≤820 px ou tátil → `html.leve`. Nesse modo não corre o fundo a dançar (`fundoIniciar`), nem `calcularEnv`, e o CSS (fim do `estilo.css`) tira `backdrop-filter` dos cartões, desfoques grandes e animações do fundo. O vidro fica só no leitor e no menu. Não voltar a pôr desfoques/`backdrop-filter` em listas ou cartões no telemóvel.
