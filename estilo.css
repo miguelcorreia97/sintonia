@@ -779,3 +779,7 @@ body.tocando #ambiente b { opacity: .3; }
 #ambiente i { transition: opacity 2.4s ease; }
 .rev { transition: opacity .9s cubic-bezier(.3,.7,.2,1) var(--d, 0ms), transform .9s cubic-bezier(.3,.7,.2,1) var(--d, 0ms); }
 .fc { transition: transform 1s cubic-bezier(.25,.75,.2,1), opacity .7s, box-shadow .7s; }
+/* controlos na horizontal, por baixo da letra */
+.ag-meio { flex-direction: column; align-items: flex-start; gap: 16px; }
+.ag-meio .ag-letra { width: 100%; flex: none; }
+.ag-meio .ag-bt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 0; }
