@@ -715,7 +715,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/mas-que-nada.mp3",
-  "c": null,
+  "c": "musicas/mas-que-nada.jpg",
   "lrc": null,
   "d": 263,
   "an": {
@@ -1353,7 +1353,7 @@
   "ano": null,
   "g": "",
   "f": "musicas/tenha-fe.mp3",
-  "c": null,
+  "c": "musicas/tenha-fe.jpg",
   "lrc": null,
   "d": 169,
   "an": {
