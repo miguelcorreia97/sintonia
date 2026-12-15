@@ -28,6 +28,12 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Buscar os armazéns de músicas (outros repositórios, ver armazens.json)
+        run: |
+          mkdir -p armazens
+          for n in $(jq -r '.[].nome' armazens.json); do
+            git clone --depth 1 "https://github.com/miguelcorreia97/$n" "armazens/$n"
+          done
       - run: npm run catalogo
       - name: Preparar ficheiros do site
         run: |

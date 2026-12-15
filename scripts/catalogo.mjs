@@ -51,9 +51,23 @@ function analisar(ficheiro) {
   return { r: +db.toFixed(1), x: +fx.toFixed(2), b: bpm, h: +(Math.sqrt(dif / tot) / 1.2).toFixed(3) };
 }
 
-const ficheiros = fs.readdirSync(PASTA).filter(f => AUDIO.test(f)).sort((a, b) => a.localeCompare(b, 'pt'));
+// Armazéns: outros repositórios só com músicas (cada um com o seu site no GitHub Pages, 1 GB cada). Ver armazens.json.
+// O workflow clona-os para a pasta armazens/<nome>/ antes de correr este script. As músicas ficam no endereço deles;
+// só as capas pequenas são copiadas para capas/.
+let ARMAZENS = [];
+try { ARMAZENS = JSON.parse(fs.readFileSync(path.join(RAIZ, 'armazens.json'), 'utf8')); } catch { /* sem armazéns */ }
+const fontes = [{ pasta: PASTA, base: '', pref: '', web: '' }];
+for (const a of ARMAZENS) {
+  const p = path.join(RAIZ, 'armazens', a.nome, 'musicas');
+  if (fs.existsSync(p)) fontes.push({ pasta: p, base: a.url.replace(/\/?$/, '/'), pref: a.nome + '/', web: a.url.replace(/\/?$/, '/') });
+  else console.warn('Armazém sem pasta (não foi clonado?):', a.nome);
+}
+const todos = [];
+for (const fo of fontes) for (const f of fs.readdirSync(fo.pasta).filter(f => AUDIO.test(f)).sort((a, b) => a.localeCompare(b, 'pt'))) todos.push({ f, fo });
+const ficheiros = todos.map(x => x.fo.pref + x.f);
 const lista = [];
-for (const f of ficheiros) {
+for (const { f, fo } of todos) {
+  const PASTA = fo.pasta, chave = fo.pref + f;
   const stem = f.replace(AUDIO, '');
   const id = stem.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'musica';
   let meta = { common: {}, format: {} };
@@ -61,7 +75,9 @@ for (const f of ficheiros) {
   const c = meta.common;
   let capa = null;
   for (const ext of ['jpg', 'jpeg', 'png', 'webp']) {
-    if (fs.existsSync(path.join(PASTA, `${stem}.${ext}`))) { capa = `musicas/${stem}.${ext}`; break; }
+    if (fs.existsSync(path.join(PASTA, `${stem}.${ext}`))) { capa = `musicas/${stem}.${ext}`;
+      if (fo.web) { fs.copyFileSync(path.join(PASTA, `${stem}.${ext}`), path.join(CAPAS, `${fo.pref.replace('/', '-')}${stem}.${ext}`)); capa = `capas/${fo.pref.replace('/', '-')}${stem}.${ext}`; }
+      break; }
   }
   if (!capa && c.picture && c.picture[0]) {
     const p = c.picture[0];
@@ -70,10 +86,10 @@ for (const f of ficheiros) {
     capa = `capas/${id}.${ext}`;
   }
   const tam = fs.statSync(path.join(PASTA, f)).size;
-  let an = CACHE[f] && CACHE[f].s === tam ? CACHE[f].v : null;
-  if (!an) { an = analisar(path.join(PASTA, f)); if (an) { CACHE[f] = { s: tam, v: an }; console.log('analisada:', f, JSON.stringify(an)); } }
-  const lrc = fs.existsSync(path.join(PASTA, `${stem}.lrc`)) ? `musicas/${stem}.lrc` : null;
-  const txt = !lrc && fs.existsSync(path.join(PASTA, `${stem}.txt`)) ? `musicas/${stem}.txt` : null;
+  let an = CACHE[chave] && CACHE[chave].s === tam ? CACHE[chave].v : null;
+  if (!an) { an = analisar(path.join(PASTA, f)); if (an) { CACHE[chave] = { s: tam, v: an }; console.log('analisada:', chave, JSON.stringify(an)); } }
+  const lrc = fs.existsSync(path.join(PASTA, `${stem}.lrc`)) ? fo.web + `musicas/${stem}.lrc` : null;
+  const txt = !lrc && fs.existsSync(path.join(PASTA, `${stem}.txt`)) ? fo.web + `musicas/${stem}.txt` : null;
   lista.push({
     id,
     t: c.title || bonito(stem),
@@ -85,7 +101,7 @@ for (const f of ficheiros) {
     dk: (c.disk && c.disk.no) || 1,
     ano: c.year || null,
     g: (c.genre && c.genre[0]) || '',
-    f: `musicas/${f}`,
+    f: fo.web ? fo.web + `musicas/${encodeURIComponent(f)}` : `musicas/${f}`,
     c: capa,
     lrc: lrc || txt,
     d: Math.round(meta.format.duration || 0),

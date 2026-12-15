@@ -175,6 +175,8 @@ async function carregarCatalogo() {
   montarAlbuns();
 }
 const CAPAS_GER = {};
+/* Músicas num armazém externo (outro repositório) têm endereço completo: precisam de crossorigin para o analisador do som funcionar */
+function fonteAudio(m) { if (/^https?:/.test(m.f)) audio.crossOrigin = 'anonymous'; else audio.removeAttribute('crossorigin'); audio.src = m.f; }
 function capa(m) {
   if (!m) return '';
   if (m.c) return m.c;
@@ -291,7 +293,7 @@ function carregar(m, pos = 0, tocar = true) {
   if (!m) return;
   const nova = carregadoId !== m.id;
   if (nova) {
-    audio.src = m.f; carregadoId = m.id;
+    fonteAudio(m); carregadoId = m.id;
     ouvidoSeg = 0; contado = false; ultT = null;
     corDe(m).then(c => { if (carregadoId === m.id) aplicarCor(c); });
     if (!LEVE) paletaDe(m).then(p => { if (carregadoId === m.id) paletaAplicar(p); });
@@ -1000,7 +1002,7 @@ function quizRonda() {
   QZ.ops = baralhar([m, ...outros], r);
   QZ.fase = 'pergunta'; QZ.escolha = null; QZ.ganho = 0;
   const ini = m.d > 40 ? Math.floor(m.d * (.25 + r() * .35)) : 0;
-  audio.src = m.f; carregadoId = '__quiz';
+  fonteAudio(m); carregadoId = '__quiz';
   audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = ini; } catch { /* */ } }, { once: true });
   audio.play().catch(() => {});
   QZ.t0 = performance.now();
