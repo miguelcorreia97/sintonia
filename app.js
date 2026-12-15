@@ -2051,7 +2051,8 @@ async function maltaPoll() {
   MALTA.busy = false;
   if (!MALTA.aberto) return;
   maltaDesenhar();
-  MALTA.t = setTimeout(maltaPoll, maltaOutros().some(p => maltaEstado(p).k === 'toca') ? 4000 : 8000);
+  const ks = maltaOutros().map(p => maltaEstado(p).k);
+  MALTA.t = setTimeout(maltaPoll, ks.includes('toca') ? 10000 : ks.includes('pausa') ? 20000 : 30000); // poupa leituras: a barra anda sozinha entre leituras
 }
 function maltaLigar() {
   clearInterval(MALTA.tick); MALTA.tick = null;
