@@ -90,7 +90,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - `carregarLetra(m)`: 1) Firestore `letras`, 2) `.lrc` ao lado do MP3, 3) `letraDaNet(m)` (LRCLIB, `lrclib.net/api/get` e `/search`, sem chave). Letra com tempos só se a duração bater (±4 s), senão só texto. O resultado vai para o Firestore (`nome: 'LRCLIB'`, 1 gravação por música, serve os dois); sem resultado fica registado 30 dias em `sintonia_sem_letra`.
 - A frase que se está a cantar aparece no leitor no lugar do artista (`letraNaBarra`, `#b-art`). Ao abrir "A tocar" com letra sincronizada, abre logo no separador Letra (1.ª vez por música).
 
-## Aba Amigos (pedido do Miguel)
+## Aba Amigos (pedido do Miguel; as salas estão aqui: a aba "Salas" foi retirada, `#/salas` redireciona para `#/amigos`, ver `salasHtml()`)
 - `#/amigos` (`ROTAS.amigos`): um bloco por pessoa (sintonia em %, a ouvir agora, mistura, novidades, em comum) e as playlists dela com ▶ e ⋯ (`menuPlaylistAmiga`: ouvir, aleatório, a seguir, fila, guardar cópia, gostar de todas, juntar a uma minha, só as que ainda não tenho). As ações estão no fim do objeto `A` (`pl*`, `amigo*`).
 - As playlists dos outros **nunca** aparecem na Biblioteca nem no Início do Miguel (ele pediu): só entram na biblioteca dele se ele carregar em "Guardar cópia". Veem-se na aba Amigos.
 
@@ -109,7 +109,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - Logótipo (pedido do Miguel, 15/12/2026): dois círculos que se encontram (laranja e coral, com o centro creme) = duas pessoas em sintonia. Ícone da app em `icone.svg` (+ `icone-180.png`/`icone-512.png`, gerados a partir do SVG); na barra lateral e no ecrã de entrada é o `.marca i` com o mesmo desenho em SVG dentro do CSS (fim do `estilo.css`); `marca.svg` é só a cópia solta desse desenho.
 
 ## Painel lateral "A ouvir agora" (pedido do Miguel, 15/12/2026: ver o que a Clara ouve em tempo real)
-- Botão "A ouvir" fixo na borda direita (`#malta-bt`) abre o painel `#malta` (código `maltaMontar/maltaDesenhar/maltaPoll`, antes do despachante de cliques em app.js). Mostra, por pessoa: a ouvir / em pausa / visto há X, capa, título, barra de progresso que anda sozinha e botão "Ouvir com …" (entra na mesma altura da música; se estiver numa sala, entra na sala). Fica aberto/fechado como o Miguel deixou (`sintonia_malta_aberto`).
+- Item "A ouvir" no menu da esquerda (e no menu de baixo no telemóvel; classe `.malta-nav`; o botão flutuante `#malta-bt` está escondido) abre o painel `#malta` (código `maltaMontar/maltaDesenhar/maltaPoll`, antes do despachante de cliques em app.js). Mostra, por pessoa: a ouvir / em pausa / visto há X, capa, título, barra de progresso que anda sozinha e botão "Ouvir com …" (entra na mesma altura da música; se estiver numa sala, entra na sala). Fica aberto/fechado como o Miguel deixou (`sintonia_malta_aberto`).
 - Cada pessoa grava no perfil `EU.agora = {id, ts, tocando, pos, sala}` (`marcarAgora`: ao tocar, pausar, mudar de música, saltar no tempo e de 90 s em 90 s a tocar). Gravação imediata (`guardarEu(true)`).
 - **Leituras:** só com o painel aberto E o separador visível, lê o perfil dos outros (1 leitura cada): de 10 em 10 s se alguém está a ouvir, 20 s se está em pausa, 30 s se está desligado. Painel fechado ou separador escondido = 0 leituras. Com 2 pessoas e o painel aberto 10 h por dia dá ≤ 3 600 leituras (limite grátis: 50 000). Não encurtar estes intervalos sem refazer a conta.
 - "Tocando" há mais de 4 min sem sinal conta como desligado; em pausa há mais de 30 min também.

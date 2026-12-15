@@ -791,7 +791,7 @@ async function entrarSala(code) {
   if (QZ.ativo) quizParar();
   let doc = null;
   try { doc = await DB.get('salas', code); } catch { /* sem rede */ }
-  if (!doc) { toast(`Não encontrei a sala ${code}.`); if (ROTA.nome === 'sala') location.hash = '#/salas'; return; }
+  if (!doc) { toast(`Não encontrei a sala ${code}.`); if (ROTA.nome === 'sala') location.hash = '#/amigos'; return; }
   Object.assign(SALA, { code, doc, anf: doc.anf === EU._id, msgs: [], vistos: new Set(), gente: [], tick: 0, entrou: DB.agora(), ultTs: null, pAt: 0, gAt: 0, escondido: null, bloqueado: false });
   await presenca();
   enviarMsg({ tipo: 'sistema', texto: `${EU.nome} entrou na sala` });
@@ -950,7 +950,7 @@ async function sairSala(semNavegar) {
   Object.assign(SALA, { code: null, doc: null, anf: false, msgs: [], gente: [], bloqueado: false });
   $('#desbloq')?.remove();
   desenharBarra(); marcarAgora();
-  if (!semNavegar && ROTA.nome === 'sala') location.hash = '#/salas';
+  if (!semNavegar && ROTA.nome === 'sala') location.hash = '#/amigos';
 }
 function avisoSala() { toast(`Quem controla a música é ${SALA.doc?.anfNome || 'o anfitrião'}. Podes pedir músicas e reagir!`); }
 function mostrarDesbloqueio() {
@@ -1096,12 +1096,12 @@ function tirarPlaylist(lid, id) {
 /* =========================================================================
    DESENHO — barra, ecrã "a tocar", lado
    ========================================================================= */
-const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['amigos', 'amigos', 'Amigos'], ['salas', 'sala', 'Salas'], ['jogos', 'jogo', 'Jogos'], ['pedidos', 'pedido', 'Pedidos']];
+const NAV = [['inicio', 'casa', 'Início'], ['pesquisa', 'lupa', 'Pesquisar'], ['biblioteca', 'bib', 'Biblioteca'], ['amigos', 'amigos', 'Amigos'], ['jogos', 'jogo', 'Jogos'], ['pedidos', 'pedido', 'Pedidos']];
 function desenharLado() {
-  const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'salas' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
+  const it = ([r, i, t]) => `<a class="nav-i ${ROTA.nome === r || (r === 'amigos' && ROTA.nome === 'sala') || (r === 'jogos' && ['quiz', 'wrapped'].includes(ROTA.nome)) ? 'on' : ''}" href="#/${r}">${ic(i)}<span>${t}</span></a>`;
   const minhas = PLAYLISTS.filter(p => p.dono === EU?._id).slice(0, 14);
   $('#lado').innerHTML = `<div class="marca"><i></i>Sintonia</div>${NAV.map(it).join('')}
-    <button class="nav-i" id="malta-nav" data-a="maltaAbrir">${ic('radio')}<span>A ouvir</span><i class="pt"></i></button>
+    <button class="nav-i malta-nav" id="malta-nav" data-a="maltaAbrir">${ic('radio')}<span>A ouvir</span><i class="pt"></i></button>
     <div class="lado-t">Playlists</div>
     <a class="lado-pl" href="#/gostos">♥ Músicas de que gostas</a>
     ${minhas.map(p => `<a class="lado-pl" href="#/playlist/${encodeURIComponent(p._id)}">${esc(p.nome)}</a>`).join('')}
@@ -1109,7 +1109,7 @@ function desenharLado() {
     <div style="flex:1"></div>
     ${EU ? `<a class="nav-i" href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU, 'p')}<span>${esc(EU.nome)}</span></a>` : ''}
     <span class="estado ${DB.modo}" style="padding:6px 12px"><i></i>${DB.modo === 'nuvem' ? 'Ligado' : 'Só neste aparelho'}</span>`;
-  $('#navb').innerHTML = NAV.map(it).join('');
+  $('#navb').innerHTML = NAV.map(it).join('') + `<button class="nav-i malta-nav" data-a="maltaAbrir">${ic('radio')}<span>A ouvir</span><i class="pt"></i></button>`;
   if (typeof maltaMontar === 'function') { maltaMontar(); maltaAtualizar(); maltaLigar(); }
 }
 function desenharBarra() {
@@ -1382,7 +1382,7 @@ ROTAS.inicio = async () => {
   <div class="sec"><div class="tiles">
     ${tile('ir', 'linear-gradient(135deg,#7a3b1e,#e8833a)', '♥', 'Músicas de que gostas', 'data-h="#/gostos"')}
     ${tile('mixGrupo', 'linear-gradient(135deg,#6b2f22,#d4a24c)', '✨', 'Mix do grupo')}
-    ${tile('ir', 'linear-gradient(135deg,#2e4a44,#5e9c8f)', '🎧', 'Ouvir juntos', 'data-h="#/salas"')}
+    ${tile('ir', 'linear-gradient(135deg,#2e4a44,#5e9c8f)', '🎧', 'Ouvir juntos', 'data-h="#/amigos"')}
     ${tile('ir', 'linear-gradient(135deg,#4b2e5c,#9a74b8)', '🎯', jogou ? `Jogos · quiz feito` : 'Jogos e quiz do dia', 'data-h="#/jogos"')}
   </div></div>
   ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
@@ -1539,7 +1539,8 @@ ROTAS.amigos = async () => {
         ${pf.likes?.length ? `<button class="btn-s peq" data-a="tocarGostosDe" data-u="${esc(pf._id)}">${ic('cor')} Gostos de ${esc(pf.nome)}</button>` : ''}</div>
       ${pls.length ? `<div class="lista">${pls.map(linhaPl).join('')}</div>` : `<div class="vazio" style="padding:16px 0">${esc(pf.nome)} ainda não tem playlists.</div>`}</div>`;
   };
-  return `<div class="topo"><h1>Amigos</h1></div>`
+  return `<div class="topo"><h1>Amigos</h1></div>
+  <div class="sec"><h2>Ouvir juntos</h2></div>${await salasHtml()}`
     + (outros.length ? outros.map(bloco).join('') : `<div class="sec"><div class="vazio">Ainda não há mais ninguém.<br>Quando mais alguém entrar no site, aparece aqui com as playlists.</div></div>`);
 };
 function menuPlaylistAmiga(pid) {
@@ -1565,16 +1566,16 @@ function copiarPlaylist(pid) {
   toast(`Guardada na tua biblioteca: “${l.nome}”.`);
 }
 
-ROTAS.salas = async () => {
+ROTAS.salas = async () => { location.replace('#/amigos'); return ''; };
+async function salasHtml() {
   let salas = [];
   try { salas = (await DB.list('salas', { limite: 25 })).filter(s => DB.agora() - s.ts < 3 * 3600e3); } catch { /* */ }
-  return `<div class="topo"><h1>Ouvir juntos</h1></div>
-  <div class="sec"><div class="criar"><h2 style="margin:0;font-family:var(--serif)">Cria uma sala</h2>
+  return `<div class="sec"><div class="criar"><h2 style="margin:0;font-family:var(--serif)">Cria uma sala</h2>
     <p class="nota" style="color:var(--txt2)">Toda a gente na sala ouve a mesma música ao mesmo tempo, conversa no chat, manda reações e pede músicas. Quem cria a sala controla o que toca.</p>
     <div class="linha-form"><input class="campo" id="nova-sala" maxlength="40" placeholder="Nome da sala (ex.: Jantar de sexta)"><button class="btn" data-a="criarSala">Criar sala</button></div></div></div>
   <div class="sec"><h2>Entrar com código</h2><div class="linha-form"><input class="campo" id="cod-sala" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.3em;max-width:200px"><button class="btn-s" data-a="entrarCodigo">Entrar</button></div></div>
   <div class="sec"><h2>Salas ativas</h2>${salas.length ? `<div class="cartoes-sala">${salas.map(s => { const m = POR_ID[s.fila?.[s.idx]]; return `<a class="c-sala" href="#/sala/${esc(s._id)}">${m ? `<img src="${capa(m)}" alt="">` : ''}<div class="info"><b>${esc(s.nome)}</b><small>${s.tocando && m ? `▶ ${esc(m.t)}` : 'Em pausa'} · ${esc(s.anfNome)}</small><small style="color:var(--ac2);letter-spacing:.1em">${esc(s._id)}</small></div></a>`; }).join('')}</div>` : '<div class="vazio">Não há salas abertas agora. Cria uma e manda o código a quem quiseres!</div>'}</div>`;
-};
+}
 ROTAS.sala = code => {
   code = String(code || '').toUpperCase();
   if (SALA.code !== code) { entrarSala(code); return `<div class="vazio" style="padding-top:80px">A entrar na sala ${esc(code)}…</div>`; }
@@ -1919,7 +1920,7 @@ const A = {
   aleatorioTudo: () => { PL.aleatorio = true; tocarLista(MUS.map(m => m.id), Math.floor(Math.random() * MUS.length), 'Tudo em aleatório'); },
   ouvirCom: el => { const p = perfilDe(el.dataset.u); if (!p?.agora) return; if (p.agora.sala) { location.hash = '#/sala/' + p.agora.sala; return; } tocarLista([p.agora.id, ...radio(POR_ID[p.agora.id], 8)], 0, `Com ${p.nome}`); },
   tocarGostosDe: el => { const p = perfilDe(el.dataset.u); if (p) tocarLista(p.likes, 0, `Gostos de ${p.nome}`); },
-  criarSala: () => criarSala(), criarSalaRapida: () => { fecharNP(); location.hash = '#/salas'; setTimeout(() => $('#nova-sala')?.focus(), 300); },
+  criarSala: () => criarSala(), criarSalaRapida: () => { fecharNP(); location.hash = '#/amigos'; setTimeout(() => $('#nova-sala')?.focus(), 300); },
   entrarCodigo: () => { const c = $('#cod-sala').value.trim().toUpperCase(); if (c.length < 4) return toast('O código tem 4 letras.'); location.hash = '#/sala/' + c; },
   sairSala: () => sairSala(), partilharSala: () => partilharSala(),
   salaTab: el => { SALA.tab = el.dataset.t; desenharSala(true); },
@@ -2013,7 +2014,7 @@ function maltaAtualizar() {
   const bt = $('#malta-bt'), pn = $('#malta'); if (!bt || !pn) return;
   const alguem = EU && maltaOutros().some(p => maltaEstado(p).k === 'toca');
   bt.className = (MALTA.aberto ? 'on ' : '') + (alguem ? 'vivo' : '');
-  const nv = $('#malta-nav'); if (nv) { nv.classList.toggle('on', !!MALTA.aberto); nv.classList.toggle('vivo', !!alguem); }
+  for (const nv of $$('.malta-nav')) { nv.classList.toggle('on', !!MALTA.aberto); nv.classList.toggle('vivo', !!alguem); }
   bt.innerHTML = `${ic('amigos')}<span>A ouvir</span><i class="pt"></i>`;
   bt.hidden = !EU;
   pn.classList.toggle('on', !!(MALTA.aberto && EU));
@@ -2035,7 +2036,7 @@ function maltaDesenhar(forcar) {
   <p class="ml-nota">Atualiza sozinho enquanto este painel está aberto.</p>`;
   maltaAtualizarBt();
 }
-function maltaAtualizarBt() { const v = !!EU && maltaOutros().some(p => maltaEstado(p).k === 'toca'); for (const b of $$('#malta-bt, #malta-nav')) b.classList.toggle('vivo', v); }
+function maltaAtualizarBt() { const v = !!EU && maltaOutros().some(p => maltaEstado(p).k === 'toca'); for (const b of $$('#malta-bt, .malta-nav')) b.classList.toggle('vivo', v); }
 function maltaProgresso() { // anda sozinho, sem rede
   for (const c of $$('#malta .mc[data-u]')) {
     const p = perfilDe(c.dataset.u); if (!p) continue; const e = maltaEstado(p); if (e.k !== 'toca') continue;

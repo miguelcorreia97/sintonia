@@ -863,3 +863,12 @@ html.leve #malta { -webkit-backdrop-filter: none; backdrop-filter: none; backgro
 #np, #np.aberto { background: transparent; }
 #np .fundo { display: none; }
 body:has(#np.aberto) .app { visibility: hidden; }
+
+/* "A ouvir" no menu de baixo do telemóvel (já não há botão de lado) */
+#malta-bt { display: none !important; }
+.malta-nav { font: inherit; color: inherit; cursor: pointer; position: relative; }
+#navb .malta-nav .pt { position: absolute; top: 7px; right: calc(50% - 16px); width: 7px; height: 7px; border-radius: 50%; background: transparent; margin: 0; }
+#navb .malta-nav.vivo .pt { background: #7be08f; box-shadow: 0 0 8px #7be08f; animation: mlpulso 1.6s ease-in-out infinite; }
+@media (max-width: 820px) { #navb .nav-i { font-size: 9.5px; min-width: 0; } #navb .nav-i span { white-space: nowrap; } #navb .nav-i .ic { width: 22px; height: 22px; } }
+@media (max-width: 380px) { #navb { padding: 0 2px; } #navb .nav-i { font-size: 8.6px; padding: 6px 0; letter-spacing: -.02em; } }
+@media (max-width: 380px) { #navb { left: 6px; right: 6px; } #navb .nav-i { font-size: 8.4px; } }
