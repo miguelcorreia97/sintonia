@@ -1164,3 +1164,9 @@ body:has(#np.aberto) .app { visibility: hidden; }
 .fx-confete i { position: absolute; top: -20px; left: var(--x); width: 9px; height: 16px; background: var(--c); rotate: var(--r); animation: hCai 3.6s linear var(--d) infinite; z-index: 3; pointer-events: none; }
 @keyframes hCai { to { transform: translateY(105vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .h-bg, .h-capa-bg, .h-deco i, .h-vinil i, .h-art, .h-art img, .fx-eq i, .fx-ondas i, .fx-pulsos i, .fx-brilhos i, .fx-sobe i, .fx-confete i, .h-top > div, .hb-t i, .h-medidor i { animation: none !important; } .fx-confete, .fx-sobe { display: none; } }
+
+/* wrapped: fundo líquido desfocado por trás dos slides */
+#h-liq { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); filter: blur(18px) saturate(1.15); }
+#h-cont { position: absolute; inset: 0; }
+.h-palco::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(8, 5, 3, .12), rgba(8, 5, 3, .42)); }
+.h-slide { z-index: 2; }

@@ -513,14 +513,15 @@ function paletaAplicar(pal) {
   LQ.alvo = pal || PAL_BASE();
   if (!LQ.cur || !fundoRAF) { LQ.cur = LQ.alvo.map(o => ({ c: o.c.slice(), p: o.p })); if (LQ.cv && !fundoRAF) fundoDesenhar(0, false, false); }
 }
-function lqPaleta(dt) { // aproxima devagar a paleta atual da nova (troca de música sem saltos) e monta a tabela de cores
-  const al = LQ.alvo || PAL_BASE(); let cur = LQ.cur || (LQ.cur = al.map(o => ({ c: o.c.slice(), p: o.p })));
+function lqNovo(cv) { cv.width = LQ.W; cv.height = LQ.H; const x = cv.getContext('2d'); return { cv, x, W: LQ.W, H: LQ.H, img: x.createImageData(LQ.W, LQ.H), t: Math.random() * 100, imp: 0, cur: null, alvo: null, lut: new Uint8ClampedArray(768) }; }
+function lqPaleta(dt, S = LQ) { // aproxima devagar a paleta atual da nova (troca de música sem saltos) e monta a tabela de cores
+  const al = S.alvo || PAL_BASE(); let cur = S.cur || (S.cur = al.map(o => ({ c: o.c.slice(), p: o.p })));
   while (cur.length < al.length) cur.push({ c: al[cur.length].c.slice(), p: 0 });
   const k = 1 - Math.exp(-dt * 1.1);
   cur.forEach((o, i) => { const t = al[i] || { c: o.c, p: 0 }; o.p += (t.p - o.p) * k; for (let j = 0; j < 3; j++) o.c[j] += (t.c[j] - o.c[j]) * k; });
   const act = cur.filter(o => o.p > .004), tot = act.reduce((s, o) => s + o.p, 0) || 1, cen = []; let ac = 0;
   act.forEach(o => { const w = o.p / tot; cen.push(ac + w / 2); ac += w; });
-  const L = LQ.lut;
+  const L = S.lut;
   for (let i = 0; i < 256; i++) {
     const u = (i + .5) / 256; let j = 0; while (j < act.length - 1 && u > cen[j + 1]) j++;
     let r, g, b;
@@ -539,16 +540,19 @@ function fundoDesenhar(dt, toca, bate) {
     LQ.cv.width = LQ.W; LQ.cv.height = LQ.H; LQ.x = LQ.cv.getContext('2d'); LQ.img = LQ.x.createImageData(LQ.W, LQ.H);
   }
   const g = AMB.sg || 0, m = AMB.sm || 0, en = g * .6 + m * .3 + (AMB.sa || 0) * .1, dd = Math.min(dt, .05);
-  if (bate) LQ.imp = Math.min(1, LQ.imp + .3);
-  LQ.imp *= Math.exp(-dd * 1.1);
-  LQ.t += dd * (.22 + en * .55 + LQ.imp * .3);
-  lqPaleta(dd);
-  const W = LQ.W, H = LQ.H, asp = W / H, t = LQ.t, amp = .32 + g * .07 + LQ.imp * .06, d = LQ.img.data, L = LQ.lut;
-  if (!LQ.sig) { LQ.sig = new Uint8Array(1024); for (let i = 0; i < 1024; i++) LQ.sig[i] = Math.min(255, 256 / (1 + Math.exp(-1.39 * ((i / 1023) * 8 - 4)))); LQ.lx = new Float32Array(H); LQ.ly = new Float32Array(W); }
-  const LX = LQ.lx, LY = LQ.ly; // partes que só dependem da linha ou da coluna: calculadas uma vez
+  lqPintar(LQ, dd, en, g, bate);
+}
+function lqPintar(S, dd, en, g, bate) {
+  if (bate) S.imp = Math.min(1, S.imp + .3);
+  S.imp *= Math.exp(-dd * 1.1);
+  S.t += dd * (.22 + en * .55 + S.imp * .3);
+  lqPaleta(dd, S);
+  const W = S.W, H = S.H, asp = W / H, t = S.t, amp = .32 + g * .07 + S.imp * .06, d = S.img.data, L = S.lut;
+  if (!S.sig) { S.sig = new Uint8Array(1024); for (let i = 0; i < 1024; i++) S.sig[i] = Math.min(255, 256 / (1 + Math.exp(-1.39 * ((i / 1023) * 8 - 4)))); S.lx = new Float32Array(H); S.ly = new Float32Array(W); }
+  const LX = S.lx, LY = S.ly; // partes que só dependem da linha ou da coluna: calculadas uma vez
   for (let py = 0; py < H; py++) { const y = py / H; LX[py] = amp * Math.sin(y * 2.3 + t * .31 + 1.3) + amp * .45 * Math.sin(y * 4.6 - t * .23); }
   for (let px = 0; px < W; px++) { const x = px / W * asp; LY[px] = x + amp * Math.sin(x * 1.9 - t * .27 + .6) + amp * .45 * Math.sin(x * 4.2 + t * .19); }
-  const SG = LQ.sig, t1 = t * .2, t2 = t * .17, t3 = t * .13;
+  const SG = S.sig, t1 = t * .2, t2 = t * .17, t3 = t * .13;
   for (let py = 0, p = 0; py < H; py++) {
     const y = py / H;
     for (let px = 0; px < W; px++, p += 4) {
@@ -558,7 +562,7 @@ function fundoDesenhar(dt, toca, bate) {
       d[p] = L[i]; d[p + 1] = L[i + 1]; d[p + 2] = L[i + 2]; d[p + 3] = 255;
     }
   }
-  LQ.x.putImageData(LQ.img, 0, 0);
+  S.x.putImageData(S.img, 0, 0);
 }
 const fundoIniciar = () => { if (!LEVE && !fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
 document.addEventListener('visibilitychange', fundoIniciar);
@@ -2420,9 +2424,9 @@ let HIST = { i: 0, slides: [], t0: 0, raf: null, pausa: false, decorrido: 0 };
 ROTAS.wrapped = async () => {
   await carregarPerfis();
   HIST = { i: 0, slides: montarWrapped(), raf: null, pausa: false, decorrido: 0 };
-  return `<div class="historias" id="hist"><div class="h-palco" id="h-palco"></div></div>`;
+  return `<div class="historias" id="hist"><div class="h-palco" id="h-palco"><canvas id="h-liq"></canvas><div id="h-cont"></div></div></div>`;
 };
-ROTAS.wrapped.depois = () => { mostrarSlide(0); };
+ROTAS.wrapped.depois = () => { hLiquidoIniciar(); mostrarSlide(0); };
 function montarWrapped() {
   const ps = PERFIS.filter(p => p.nome && (p.seg > 0 || Object.keys(p.plays || {}).length));
   const tocadas = p => Object.entries(p.plays || {}).filter(([id]) => POR_ID[id]);
@@ -2504,11 +2508,29 @@ const HFX = {
   confete: () => `<div class="fx-confete">${Array.from({ length: 40 }, (_, i) => `<i style="--x:${(i * 29 % 100)}%;--d:${(i * .13 % 2.6).toFixed(2)}s;--c:${['#f7c27a', '#e8665a', '#f2e8da', '#8fd19e', '#9a74b8'][i % 5]};--r:${(i * 47) % 360}deg"></i>`).join('')}</div>`,
   vinil: () => '',
 };
+/* Fundo líquido desfocado (o mesmo dos ecrãs normais) a mexer por trás de cada slide: as cores passam devagar de um slide para o seguinte */
+function hLiquidoIniciar() {
+  const cv = $('#h-liq'); if (!cv) return;
+  const S = HIST.lq = lqNovo(cv); let ult = performance.now();
+  const f = t => {
+    if (ROTA.nome !== 'wrapped' || HIST.lq !== S) return;
+    const dd = Math.min(.05, (t - ult) / 1000); ult = t;
+    lqPintar(S, dd, .3 + .15 * Math.sin(t / 1900), .35, ((t / 1000) % 1.3) < dd);
+    if (!REDUZ.matches && !document.hidden) HIST.liqRAF = requestAnimationFrame(f); else HIST.liqRAF = null;
+  };
+  HIST.liqRAF = requestAnimationFrame(f);
+  document.addEventListener('visibilitychange', () => { if (HIST.lq === S && !HIST.liqRAF && !document.hidden && ROTA.nome === 'wrapped') { ult = performance.now(); HIST.liqRAF = requestAnimationFrame(f); } });
+}
+function hPaleta(s) {
+  const hex = (s.bg.match(/#[0-9a-f]{6}/gi) || ['#e8833a', '#3a1608']).map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const [A, B] = hex, C = A.map(v => Math.min(255, v + 60));
+  return [{ c: A, p: .45 }, { c: B.map(v => v * 1.4), p: .35 }, { c: C, p: .2 }];
+}
 function mostrarSlide(i) {
-  const palco = $('#h-palco'); if (!palco) return;
+  const palco = $('#h-cont'); if (!palco) return;
   HIST.i = Math.max(0, Math.min(i, HIST.slides.length - 1)); HIST.decorrido = 0; HIST.t0 = performance.now();
   const s = HIST.slides[HIST.i], dur = s.dur || DUR_SLIDE;
-  palco.innerHTML = `<div class="h-bg" style="background:${s.bg}"></div>${s.capa ? `<div class="h-capa-bg" style="background-image:url('${esc(capa(s.capa))}')"></div>` : ''}<div class="h-deco"><i></i><i></i></div>${s.fx && HFX[s.fx] ? HFX[s.fx]() : ''}
+  palco.innerHTML = `${s.fx && HFX[s.fx] ? HFX[s.fx]() : ''}
     <div class="h-barras">${HIST.slides.map((_, k) => `<i><b style="width:${k < HIST.i ? 100 : 0}%"></b></i>`).join('')}</div>
     <a class="btn-i h-fechar" href="#/jogos" aria-label="Fechar">${ic('fechar')}</a>
     <div class="h-toque e" data-a="hAnt"></div><div class="h-toque d" data-a="hSeg"></div>
@@ -2519,6 +2541,7 @@ function mostrarSlide(i) {
     const f = () => { const p = Math.max(0, Math.min(1, (performance.now() - t0) / 1500)); n.textContent = numPT(Math.round(alvo * (1 - Math.pow(1 - p, 3)))); if (p < 1 && n.isConnected) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   });
+  if (HIST.lq) { HIST.lq.alvo = hPaleta(s); if (s.capa) paletaDe(s.capa).then(pal => { if (pal && HIST.slides[HIST.i] === s && HIST.lq) HIST.lq.alvo = pal; }); }
   cancelAnimationFrame(HIST.raf);
   const passo = () => {
     if (ROTA.nome !== 'wrapped') return;
@@ -2529,7 +2552,7 @@ function mostrarSlide(i) {
   };
   HIST.raf = requestAnimationFrame(passo);
 }
-function pararHistorias() { cancelAnimationFrame(HIST.raf); }
+function pararHistorias() { cancelAnimationFrame(HIST.raf); cancelAnimationFrame(HIST.liqRAF); HIST.lq = null; }
 
 /* ---------- perfil ---------- */
 ROTAS.perfil = async uid => {
