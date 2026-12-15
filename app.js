@@ -1251,10 +1251,10 @@ ROTAS.inicio = async () => {
   // carrossel 3D: o que ouviste há pouco + sugestões do dia
   const flowIds = [...new Set([...recentes.slice(0, 4), ...hojeIds])].slice(0, 9);
   FLOW.ids = flowIds; FLOW.i = 0; FLOW.fonte = recentes.length ? 'Para ti' : 'Para ouvir hoje';
-  const hero = atual() ? agoraHtml(atual()) : flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${recentes.length ? 'Continua a ouvir' : 'Começa por aqui'}</div>
+  const hero = (atual() ? agoraHtml(atual()) : '') + (flowIds.length ? `<div class="flow-w"><div class="flow-eyebrow">${recentes.length ? 'Continua a ouvir' : 'Começa por aqui'}</div>
     <div class="flow">${flowIds.map((id, i) => { const m = POR_ID[id]; return `<div class="fc" role="button" tabindex="0" data-a="flowCard" data-i="${i}"><img src="${capa(m)}" alt=""><span class="fplay">${ic('play')}</span><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>`; }).join('')}</div>
     <div class="flow-nav"><button class="btn-i" data-a="flowMov" data-d="-1" aria-label="Anterior">${ic('ant')}</button><div class="flow-dots">${flowIds.map(() => '<i></i>').join('')}</div><button class="btn-i" data-a="flowMov" data-d="1" aria-label="Seguinte">${ic('seg')}</button></div>
-    <div class="flow-bt"><button class="btn pulsa-b" data-a="flowCard" data-i="-1">${ic('play')} Ouvir</button><button class="btn-s" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div>` : '';
+    <div class="flow-bt"><button class="btn pulsa-b" data-a="flowCard" data-i="-1">${ic('play')} Ouvir</button><button class="btn-s" data-a="aleatorioTudo">${ic('alea')} Surpreende-me</button></div></div>` : '');
   return `<div class="topo"><h1>${saudacao()}, <span class="nome-brilho">${esc(EU.nome)}</span></h1><a href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU)}</a></div>
   ${hero}
   <div class="sec"><div class="tiles">

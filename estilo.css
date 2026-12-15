@@ -746,3 +746,5 @@ html.leve #ambiente b { filter: none; border-radius: 50%; }
 @media (max-width: 700px) { .ag-corpo { padding: 18px; } .ag-capa { width: min(210px, 56vw); } }
 html.leve .ag-corpo { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ag-corpo { box-sizing: border-box; }
+.agora { padding: 6px 32px 14px; box-sizing: border-box; }
+@media (max-width: 820px) { .agora { padding: 6px 18px 12px; } }
