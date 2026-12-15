@@ -1048,11 +1048,11 @@ body:has(#np.aberto) .app { visibility: hidden; }
 .bg-roda { display: grid; justify-items: center; gap: 4px; height: 190px; align-content: center; position: relative; }
 .bg-roda p { margin: 0; color: var(--txt2); font-size: 13px; }
 .bg-seta { position: absolute; top: 2px; left: 50%; width: 0; height: 0; margin-left: -8px; border: 8px solid transparent; border-top: 14px solid var(--ac2); z-index: 2; }
-.bg-disco { position: relative; width: 150px; height: 150px; border-radius: 50%; margin-top: 14px; border: 3px solid rgba(247, 194, 122, .6); background: conic-gradient(rgba(247, 194, 122, .25), rgba(232, 102, 90, .25), rgba(247, 194, 122, .25), rgba(232, 102, 90, .25), rgba(247, 194, 122, .25)); animation: bgRoda 2.4s cubic-bezier(.12, .6, .1, 1) both; }
+.bg-disco { position: relative; width: 150px; height: 150px; border-radius: 50%; margin-top: 14px; border: 3px solid rgba(247, 194, 122, .6); background: conic-gradient(rgba(247, 194, 122, .25), rgba(232, 102, 90, .25), rgba(247, 194, 122, .25), rgba(232, 102, 90, .25), rgba(247, 194, 122, .25)); animation: bgRoda 1.3s cubic-bezier(.12, .6, .1, 1) both; }
 .bg-fat { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; transform: rotate(var(--a)) translateY(-52px); }
-.bg-fat img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; display: block; animation: bgRodaInv 2.4s cubic-bezier(.12, .6, .1, 1) both; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); transform: rotate(calc(var(--a) * -1)); }
-@keyframes bgRoda { from { rotate: 0deg; } to { rotate: 1800deg; } }
-@keyframes bgRodaInv { from { rotate: 0deg; } to { rotate: -1800deg; } }
+.bg-fat img { width: 46px; height: 46px; border-radius: 12px; object-fit: cover; display: block; animation: bgRodaInv 1.3s cubic-bezier(.12, .6, .1, 1) both; box-shadow: 0 4px 10px rgba(0, 0, 0, .4); transform: rotate(calc(var(--a) * -1)); }
+@keyframes bgRoda { from { rotate: 0deg; } to { rotate: 1080deg; } }
+@keyframes bgRodaInv { from { rotate: 0deg; } to { rotate: -1080deg; } }
 .bg-chamada.pop { animation: bgPop .5s cubic-bezier(.2, 1.4, .4, 1) both; min-height: 190px; }
 @keyframes bgPop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bg-disco, .bg-fat img, .bg-chamada.pop { animation: none; } }

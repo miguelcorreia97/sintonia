@@ -1064,17 +1064,21 @@ function sfx(tipo) {
    BINGO MUSICAL: cartela 3x3 de capas, uma música chamada (texto) a cada 10 s, sem tocar música, tocas na capa da música que ouves. Tudo sai da semente (igual nos dois aparelhos).
    Contra o computador é local; a dois só se usa o Firestore para o código (docs `bingo/<CODE>` e `bingo/<CODE>-c`), o lobby e o resultado final.
    ========================================================================= */
-const BG_N = 24, BG_CH = 18, BG_SLOT = 10, BG_SPIN = 2.4, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const BG_N = 30, BG_CH = 60, BG_SLOT = 5, BG_SPIN = 1.3, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 let BG = { ativo: false };
 const bgPool = () => { const vistas = new Set(); return MUS.filter(m => { if (m.d <= 40) return false; const k = m.ch || m.c || m.id; if (vistas.has(k)) return false; vistas.add(k); return true; }).map(m => m.id).sort(); }; // capas repetidas só entram uma vez
 function bgMontar(seed, lado) {
   const U = baralhar(bgPool(), rng(seed)).slice(0, BG_N);
-  return { chamadas: baralhar(U, rng(seed + 'c')).slice(0, BG_CH), carta: baralhar(U, rng(seed + lado)).slice(0, 9) };
+  return { chamadas: [...baralhar(U, rng(seed + 'c')), ...baralhar(U, rng(seed + 'c2'))], carta: baralhar(U, rng(seed + lado)).slice(0, 9) };
 }
-function bgPcSim(carta, chamadas, seed) {
+function bgPcSim(carta, chamadas, seed) { // o computador acerta ~65 % das vezes, 1,8 a 4,3 s depois de a música sair
   const R = rng(seed + 'pc'), t = Array(9).fill(Infinity);
-  chamadas.forEach((id, i) => { const j = carta.indexOf(id); if (j >= 0) t[j] = i * BG_SLOT + 2 + R() * 7; });
-  return { t, linhaT: Math.min(...BG_LINHAS.map(L => Math.max(...L.map(j => t[j])))), bingoT: Math.max(...t), pts: t.filter(x => x < Infinity).length * 2 };
+  chamadas.forEach((id, i) => { const j = carta.indexOf(id); if (j >= 0 && t[j] === Infinity && R() < .65) t[j] = i * BG_SLOT + BG_SPIN + .5 + R() * 2.5; });
+  return { t, ...bgPcEm(t, Infinity) };
+}
+function bgPcEm(t, ate) { // o que o computador tinha feito até ao tempo `ate`
+  const u = t.map(x => x <= ate ? x : Infinity);
+  return { linhaT: Math.min(...BG_LINHAS.map(L => Math.max(...L.map(j => u[j])))), bingoT: Math.max(...u), pts: u.filter(x => x < Infinity).length * 2 };
 }
 const bgNome = () => BG.outro?.nome || 'Outro';
 function bgPodeComecar() {
@@ -1117,6 +1121,7 @@ async function bgEntrar(code) {
 function bgParar() { clearTimeout(BG.nT); clearTimeout(BG.pollT); clearTimeout(BG.lobbyT); clearTimeout(BG.jogoT); clearTimeout(BG.spT); (BG.tks || []).forEach(clearTimeout); (BG.pcTs || []).forEach(clearTimeout); BG = { ativo: false }; }
 function bgComecar() {
   BG.t0 = Date.now(); bgChamar(0);
+  if (BG.modo === 'pc' && BG.pc.bingoT < Infinity) BG.pcTs.push(setTimeout(() => { if (BG.ativo && BG.fase === 'jogo') { toast('O computador fez bingo!'); bgAcabar(); } }, BG.pc.bingoT * 1000 + 700));
   if (BG.modo === 'pc') BG.pc.t.forEach((t, j) => { if (t < Infinity) BG.pcTs.push(setTimeout(() => { if (BG.ativo) { BG.marcasO.add(j); bgDesenhar(); } }, t * 1000)); });
   else bgPollarJogo();
 }
@@ -1129,7 +1134,7 @@ function bgPollarJogo() {
       if (id === BG && o?.m && o.m.length !== BG.marcasO.size) {
         const antes = bgLinhaDe(BG.marcasO); BG.marcasO = new Set(o.m); sfx('vira');
         if (!antes && bgLinhaDe(BG.marcasO)) toast(`${bgNome()} fez linha!`);
-        if (BG.marcasO.size === 9) toast(`${bgNome()} fez bingo!`);
+        if (BG.marcasO.size === 9) { toast(`${bgNome()} fez bingo!`); setTimeout(() => { if (BG.ativo && BG.fase === 'jogo') bgAcabar(); }, 900); }
         bgDesenhar();
       }
     } catch { /* tenta outra vez */ }
@@ -1143,16 +1148,16 @@ function bgMini() {
 function bgChamar(i) {
   if (!BG.ativo) return;
   BG.i = i; BG.callT = Date.now();
-  clearTimeout(BG.spT); (BG.tks || []).forEach(clearTimeout); BG.tks = [0, .15, .3, .5, .75, 1.05, 1.45, 1.9].map(t => setTimeout(() => sfx('vira'), t * 1000));
+  clearTimeout(BG.spT); (BG.tks || []).forEach(clearTimeout); BG.tks = [0, .1, .22, .36, .54, .76, 1.02].map(t => setTimeout(() => sfx('vira'), t * 1000));
   BG.spT = setTimeout(() => { if (BG.ativo && BG.fase === 'jogo') { sfx('ganha'); bgDesenhar(); } }, BG_SPIN * 1000);
   clearTimeout(BG.nT); BG.nT = setTimeout(() => i + 1 < BG_CH ? bgChamar(i + 1) : bgAcabar(), BG_SLOT * 1000);
   bgDesenhar();
 }
 function bgTocar(j) {
   if (!BG.ativo || BG.fase !== 'jogo' || BG.marcas[j] != null) return;
+  if ((Date.now() - BG.callT) / 1000 < BG_SPIN) return; // ainda a sortear
   const id = BG.carta[j], t = (Date.now() - BG.t0) / 1000;
-  const rev = (Date.now() - BG.callT) / 1000 >= BG_SPIN;
-  if (BG.chamadas.slice(0, BG.i + (rev ? 1 : 0)).includes(id)) {
+  if (id === BG.chamadas[BG.i]) {
     BG.marcas[j] = t; BG.pts += 2;
     const ok = BG_LINHAS.some(L => L.every(x => BG.marcas[x] != null));
     if (BG.marcas.every(x => x != null)) { BG.bingoT = t; if (BG.linhaT === Infinity) BG.linhaT = t; sfx('vitoria'); toast('Bingo!'); }
@@ -1161,13 +1166,14 @@ function bgTocar(j) {
   } else { BG.pts -= 1; BG.erros++; BG.err = j; sfx('perde'); setTimeout(() => { if (BG.ativo) { BG.err = null; bgDesenhar(); } }, 500); }
   if (BG.modo === 'rede') DB.set('bingo', BG.codigo + (BG.eu === 'h' ? '-hm' : '-cm'), { m: BG.marcas.map((x, k) => x != null ? k : -1).filter(k => k >= 0), ts: DB.agora() }).catch(() => {});
   bgDesenhar();
+  if (BG.bingoT < Infinity) setTimeout(() => { if (BG.ativo && BG.fase === 'jogo') bgAcabar(); }, 900);
 }
 const bgFin = x => x === Infinity ? -1 : x, bgInf = x => x == null || x < 0 ? Infinity : x;
 async function bgAcabar() {
   if (!BG.ativo) return;
   BG.fase = 'fim'; BG.res = { pts: BG.pts, linhaT: BG.linhaT, bingoT: BG.bingoT };
   EU.bingo.j++;
-  if (BG.modo === 'pc') { BG.vs = BG.pc; BG.pc.t.forEach((t, j) => { if (t < Infinity) BG.marcasO.add(j); }); bgFecharConta(); return; }
+  if (BG.modo === 'pc') { const el = (Date.now() - BG.t0) / 1000; BG.vs = bgPcEm(BG.pc.t, el); BG.pc.t.forEach((t, j) => { if (t <= el) BG.marcasO.add(j); }); bgFecharConta(); return; }
   try { await DB.set('bingo', BG.eu === 'h' ? BG.codigo : BG.codigo + '-c', { r: { pts: BG.pts, linhaT: bgFin(BG.linhaT), bingoT: bgFin(BG.bingoT) }, ts: DB.agora() }); } catch { /* */ }
   bgPollar(); bgDesenhar();
 }
@@ -1220,11 +1226,11 @@ function bgDesenhar() {
     return `<button class="bg-c ${mk ? 'on' : ''} ${BG.err === j ? 'erro' : ''}" data-a="bgTocar" data-j="${j}" ${mk ? 'disabled' : ''}><span class="bg-im"><img src="${esc(capa(m))}" alt="">${mk ? `<i class="bg-ok">${ic('visto')}</i>` : ''}</span><span class="bg-t"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></span></button>`; }).join('');
   if (BG.fase === 'jogo') {
     const dec = Math.min((Date.now() - BG.callT) / 1000, BG_SLOT - .1), marc = BG.marcas.filter(x => x != null).length;
-    el.innerHTML = `<div class="tr-topo">${sair}<div class="tr-placar"><span><b>${BG.i + 1}</b> de ${BG_CH}</span><i style="--p:${(BG.i + 1) / BG_CH * 100}%"></i><span><b>${BG.pts}</b> pontos</span></div><span></span></div>
+    el.innerHTML = `<div class="tr-topo">${sair}<div class="tr-placar"><span><b>${BG.i % BG_N + 1}</b> de ${BG_N} · volta ${Math.floor(BG.i / BG_N) + 1}</span><i style="--p:${(BG.i + 1) / BG_CH * 100}%"></i><span><b>${BG.pts}</b> pontos</span></div><span></span></div>
       ${dec < BG_SPIN ? bgRoda(dec) : `<div class="bg-chamada pop"><small>Música chamada</small><b>${esc(POR_ID[BG.chamadas[BG.i]].t)}</b><span>${esc(POR_ID[BG.chamadas[BG.i]].a)}</span></div>`}
       <div class="bg-barra"><i style="animation-duration:${BG_SLOT}s;animation-delay:-${dec.toFixed(2)}s"></i></div>
       <div class="bg-area"><div class="bg-grelha">${grelha}</div>${bgMini()}</div>
-      <p class="nota" style="text-align:center">${marc} de 9 marcadas${BG.erros ? ` · ${BG.erros} ${BG.erros === 1 ? 'engano' : 'enganos'}` : ''}. Acertar vale 2 pontos, enganar tira 1.</p>`;
+      <p class="nota" style="text-align:center">${marc} de 9 marcadas${BG.erros ? ` · ${BG.erros} ${BG.erros === 1 ? 'engano' : 'enganos'}` : ''}. Acertar vale 2 pontos, enganar tira 1. Só podes marcar enquanto a música está a ser chamada.</p>`;
     return;
   }
   const v = BG.vs ? bgVenc() : null, r = BG.res;
@@ -2158,7 +2164,7 @@ ROTAS.bingo = (sub, cod) => {
   if (sub === 'jogo') { if (!BG.ativo) { location.hash = '#/bingo'; return ''; } return '<div class="tr" id="bg"></div>'; }
   const rec = EU.bingo;
   return `<div class="topo"><h1>Bingo musical</h1></div>
-  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Recebes uma cartela com 9 capas. A cada 10 segundos é chamada uma música (título e artista) e tu tocas na capa dela, se a tiveres. Acertar vale 2 pontos, enganar tira 1. Quem fizer primeiro uma linha e depois o bingo (as 9) ganha. Não toca música: a que estava a tocar continua.</p>
+  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Recebes uma cartela com 9 capas. Em cada jogo saem 30 músicas por ordem aleatória, uma a cada 5 segundos: tens esses 5 segundos para tocar na capa dela, se a tiveres. Se a deixares passar, só podes marcá-la quando voltar a sair, porque depois das 30 as músicas voltam a passar. Acertar vale 2 pontos, enganar tira 1. Ganha quem fizer primeiro o bingo (as 9 capas); a linha desempata. Não toca música: a que estava a tocar continua.</p>
     ${rec.j ? `<p class="nota" style="margin:0 0 16px">Já jogaste ${rec.j} ${rec.j === 1 ? 'vez' : 'vezes'} e ganhaste ${rec.v}.</p>` : ''}
     <div class="jogos">
       <button class="c-jogo" data-a="bgPc" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Contra o computador</h3><p>Joga já, sozinho.</p></div></button>
