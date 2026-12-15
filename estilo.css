@@ -733,3 +733,16 @@ html.leve #ambiente b { filter: none; border-radius: 50%; }
   .ag-corpo { flex-direction: column; gap: 16px; } .ag-capa { width: min(210px, 56vw); }
   .ag-dir { align-items: center; text-align: center; } .ag-letra { align-items: center; min-height: 104px; }
 }
+
+/* ---------- Início: o bloco ocupa a largura toda ---------- */
+.agora { align-items: stretch; }
+.ag-corpo { justify-content: flex-start; gap: clamp(28px, 5vw, 64px); padding: 22px clamp(20px, 3.5vw, 44px); border-radius: 36px; background: rgba(255, 255, 255, .07); border: 1px solid var(--linha); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: var(--brilho); }
+.ag-capa { width: clamp(220px, 24vw, 320px); }
+.ag-dir { max-width: none; }
+.ag-t b { font-size: clamp(24px, 2.4vw, 32px); } .ag-t small { font-size: 16px; }
+.ag-letra { min-height: 150px; }
+.ag-letra p { font-size: clamp(15px, 1.4vw, 18px); }
+.ag-letra p.on { font-size: clamp(19px, 1.9vw, 25px); }
+@media (max-width: 700px) { .ag-corpo { padding: 18px; } .ag-capa { width: min(210px, 56vw); } }
+html.leve .ag-corpo { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ag-corpo { box-sizing: border-box; }
