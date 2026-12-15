@@ -1087,3 +1087,8 @@ body:has(#np.aberto) .app { visibility: hidden; }
 @keyframes bgRodaS { from { rotate: 0deg; } to { rotate: 2160deg; } }
 @keyframes bgRodaInvS { from { rotate: 0deg; } to { rotate: -2160deg; } }
 @media (prefers-reduced-motion: reduce) { .bg-roda.susp .bg-disco, .bg-roda.susp .bg-fat img, .intro-cont b, .bg-susp { animation: none; } }
+/* cartas viradas pequenas (mão do outro e baralho) */
+.tr-leque { padding-left: 8px; }
+.tc.mini { --cw: 22px; width: 22px; margin-left: -8px; border-radius: 6px; }
+.tc.mini .tc-f { border-radius: 6px; box-shadow: 0 4px 10px rgba(0, 0, 0, .35); }
+.tc.mini .tr-logo { transform: scale(.4); }
