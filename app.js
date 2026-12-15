@@ -454,25 +454,39 @@ function fundoLoop(t) {
 
 /* ---- camada de desenho do fundo: um brilho que respira com os graves e uma onda suave a cada batida ---- */
 const FV = { cv: null, x: null, W: 0, H: 0, rings: [] };
-function fundoDesenhar(dt, toca, bate, t) {
-  return; /* desligado: o Miguel quer o fundo clean, só com as luzes suaves */
+/* Fundo líquido: umas poucas bolhas macias que se juntam e separam (metabolas), desenhadas pixel a pixel numa imagem pequena
+   (160×90) que o CSS estica e desfoca. As batidas dão-lhes um empurrão suave; os graves fazem-nas inchar devagar. */
+const LQ = { cv: null, x: null, W: 160, H: 90, img: null, bolhas: [] };
+function fundoDesenhar(dt, toca, bate) {
   const amb = $('#ambiente'); if (!amb) return;
-  if (!FV.cv) { FV.cv = amb.querySelector('canvas'); if (!FV.cv) return; FV.x = FV.cv.getContext('2d'); }
-  const esc = innerWidth < 820 ? .4 : .5, W = Math.round(innerWidth * esc), H = Math.round(innerHeight * esc);
-  if (FV.W !== W || FV.H !== H) { FV.W = FV.cv.width = W; FV.H = FV.cv.height = H; }
-  const x = FV.x, [r, g, b] = COR, cor = (a, dh = 0) => `rgba(${Math.min(255, r + 40 + dh)},${Math.min(255, g + 30)},${Math.min(255, b + 40 - dh)},${a})`;
-  x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
-  // 1) blob central que respira com os graves
-  const bx = W * .62, by = H * .5, br = H * (.34 + AMB.g * .4 + AMB.b * .1);
-  const gr = x.createRadialGradient(bx, by, 0, bx, by, br); gr.addColorStop(0, cor(.08 + AMB.g * .2 + AMB.b * .1)); gr.addColorStop(1, cor(0));
-  x.fillStyle = gr; x.fillRect(0, 0, W, H);
-  // 2) ondas que saem a cada batida
-  if (bate) { FV.rings.push({ x: bx, y: by, r: H * .12, a: .16 + AMB.g * .1, w: 1.5 }); if (FV.rings.length > 2) FV.rings.shift(); }
-  for (let k = FV.rings.length - 1; k >= 0; k--) {
-    const o = FV.rings[k]; o.r += H * .5 * dt; o.a -= dt * .32;
-    if (o.a <= 0) { FV.rings.splice(k, 1); continue; }
-    x.strokeStyle = cor(o.a); x.lineWidth = o.w; x.beginPath(); x.arc(o.x, o.y, o.r, 0, 6.2832); x.stroke();
+  if (!LQ.cv) {
+    LQ.cv = amb.querySelector('canvas'); if (!LQ.cv) return;
+    LQ.cv.width = LQ.W; LQ.cv.height = LQ.H; LQ.x = LQ.cv.getContext('2d'); LQ.img = LQ.x.createImageData(LQ.W, LQ.H);
+    LQ.bolhas = Array.from({ length: 6 }, (_, i) => ({ x: .15 + Math.random() * .7, y: .15 + Math.random() * .7, vx: 0, vy: 0, r: .12 + Math.random() * .06, f: Math.random() * 6.28, k: i }));
   }
+  const g = AMB.sg || 0, m = AMB.sm || 0, b = AMB.sb || 0, en = g * .6 + m * .3 + (AMB.sa || 0) * .1;
+  const W = LQ.W, H = LQ.H, asp = W / H, dd = Math.min(dt, .05);
+  for (const o of LQ.bolhas) {
+    if (bate) { const ang = Math.random() * 6.28, f = .22 * (.5 + AMB.g); o.vx += Math.cos(ang) * f; o.vy += Math.sin(ang) * f; }
+    o.f += dd * (.3 + en * .9);
+    o.vx += Math.cos(o.f + o.k) * dd * .1; o.vy += Math.sin(o.f * 1.3 + o.k * 2) * dd * .1;
+    o.vx += (.5 - o.x) * dd * .22; o.vy += (.5 - o.y) * dd * .22;
+    const am = Math.exp(-dd * 1.8); o.vx *= am; o.vy *= am;
+    o.x += o.vx * dd; o.y += o.vy * dd;
+    o.re = o.r * (1 + g * .55 + b * .18 + Math.sin(o.f) * .07);
+  }
+  const [cr, cg, cb] = COR, d = LQ.img.data, bs = LQ.bolhas, n = bs.length;
+  for (let py = 0, p = 0; py < H; py++) {
+    const ny = py / H;
+    for (let px = 0; px < W; px++, p += 4) {
+      const nx = px / W; let f = 0;
+      for (let i = 0; i < n; i++) { const o = bs[i], dx = (nx - o.x) * asp, dy = ny - o.y; f += o.re * o.re / (dx * dx + dy * dy + .0006); }
+      const v = f < .8 ? 0 : f > 1.5 ? 1 : (f - .8) / .7, s = f < 1.5 ? 0 : f > 3.2 ? 1 : (f - 1.5) / 1.7, vv = v * v * (3 - 2 * v);
+      d[p] = Math.min(255, cr + 55 + s * 50); d[p + 1] = Math.min(255, cg + 40 + s * 45); d[p + 2] = Math.min(255, cb + 50 + s * 40);
+      d[p + 3] = vv * (135 + s * 80);
+    }
+  }
+  LQ.x.putImageData(LQ.img, 0, 0);
 }
 const fundoIniciar = () => { if (!LEVE && !fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
 document.addEventListener('visibilitychange', fundoIniciar);

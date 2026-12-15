@@ -760,3 +760,10 @@ html.leve .ag-corpo { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .ag-meio.sem .ag-bt { flex-direction: row; flex-wrap: wrap; }
 .ag-mostrar { margin-left: 6px; } .ag-mostrar .ic { width: 16px; height: 16px; margin-right: 4px; }
 @media (max-width: 700px) { .ag-meio.sem .ag-bt { justify-content: center; } }
+
+/* ---------- fundo líquido (bolhas macias no canvas); as 3 luzes ficam só como ambiente lento, sem seguir as batidas ---------- */
+#ambiente canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; mix-blend-mode: normal; filter: blur(12px); opacity: .9; }
+#ambiente b:nth-of-type(n) { scale: none !important; translate: none !important; border-radius: 50%; }
+body.tocando #ambiente b { opacity: .45; }
+html.leve #ambiente canvas { display: none; }
+@media (prefers-reduced-motion: reduce) { #ambiente canvas { display: none; } }
