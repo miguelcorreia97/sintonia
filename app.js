@@ -646,7 +646,7 @@ function vizLoop() {
 const vizIniciar = () => { if (!vizRAF) vizRAF = requestAnimationFrame(vizLoop); };
 
 /* =========================================================================
-   LETRAS (ficheiro .lrc ao lado do MP3, ou sincronizadas pela malta)
+   LETRAS (ficheiro .lrc ao lado do MP3, ou sincronizadas pelos amigos)
    ========================================================================= */
 const LETRA = { id: null, linhas: [], tempos: false, por: null, i: -1 };
 function lerLrc(txt) {
@@ -673,7 +673,7 @@ async function carregarLetra(m) {
   letraNaBarra(); agoraAtualizar();
 }
 /* Letras automáticas: LRCLIB (base pública, sem chave). Só aceita letra com tempos se a duração bater certo (±4 s),
-   para não ficar fora de sincronia com versões ao vivo. Guarda-se no Firestore (1 gravação, serve a malta toda);
+   para não ficar fora de sincronia com versões ao vivo. Guarda-se no Firestore (1 gravação, serve toda a gente);
    quem não tem letra fica registado no aparelho durante 30 dias para não repetir pedidos. */
 async function letraDaNet(m) {
   const sem = ls.get('sintonia_sem_letra', {});
@@ -730,7 +730,7 @@ function abrirSinc(textoDado) {
   fecharSinc();
   const d = document.createElement('div'); d.className = 'sinc'; d.id = 'sinc';
   d.innerHTML = `<div class="np-cab" style="padding:0"><button class="btn-i" data-a="sincFechar">${ic('fechar')}</button><div class="fonte">Escrever a letra<b>${esc(m.t)}</b></div><span style="width:22px"></span></div>
-    <p class="nota">Cola a letra, uma frase por linha. Depois carrega em “Sincronizar”: a música começa do início e tocas no botão grande sempre que começa uma linha nova (no computador também podes usar a barra de espaços). Fica guardada para toda a malta.</p>
+    <p class="nota">Cola a letra, uma frase por linha. Depois carrega em “Sincronizar”: a música começa do início e tocas no botão grande sempre que começa uma linha nova (no computador também podes usar a barra de espaços). Fica guardada para todos.</p>
     <textarea id="sinc-txt" placeholder="Cola aqui a letra…">${esc(texto)}</textarea>
     <div class="linha-form"><button class="btn-s" data-a="sincSoTexto">Guardar sem tempos</button><button class="btn" data-a="sincComecar">${ic('play')} Sincronizar</button></div>`;
   document.body.append(d);
@@ -1107,7 +1107,7 @@ function desenharLado() {
     <button class="lado-pl" data-a="novaPlaylist">+ Nova playlist</button>
     <div style="flex:1"></div>
     ${EU ? `<a class="nav-i" href="#/perfil/${encodeURIComponent(EU._id)}">${avatar(EU, 'p')}<span>${esc(EU.nome)}</span></a>` : ''}
-    <span class="estado ${DB.modo}" style="padding:6px 12px"><i></i>${DB.modo === 'nuvem' ? 'Ligado à malta' : 'Só neste aparelho'}</span>`;
+    <span class="estado ${DB.modo}" style="padding:6px 12px"><i></i>${DB.modo === 'nuvem' ? 'Ligado' : 'Só neste aparelho'}</span>`;
   $('#navb').innerHTML = NAV.map(it).join('');
   if (typeof maltaMontar === 'function') { maltaMontar(); maltaAtualizar(); maltaLigar(); }
 }
@@ -1380,14 +1380,14 @@ ROTAS.inicio = async () => {
   ${hero}
   <div class="sec"><div class="tiles">
     ${tile('ir', 'linear-gradient(135deg,#7a3b1e,#e8833a)', '♥', 'Músicas de que gostas', 'data-h="#/gostos"')}
-    ${tile('mixGrupo', 'linear-gradient(135deg,#6b2f22,#d4a24c)', '✨', 'Mix da malta')}
+    ${tile('mixGrupo', 'linear-gradient(135deg,#6b2f22,#d4a24c)', '✨', 'Mix do grupo')}
     ${tile('ir', 'linear-gradient(135deg,#2e4a44,#5e9c8f)', '🎧', 'Ouvir juntos', 'data-h="#/salas"')}
     ${tile('ir', 'linear-gradient(135deg,#4b2e5c,#9a74b8)', '🎯', jogou ? `Jogos · quiz feito` : 'Jogos e quiz do dia', 'data-h="#/jogos"')}
   </div></div>
   ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
   <div class="sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>${carrossel(hojeIds.map((id, i) => cartaoMusica(POR_ID[id], hojeIds, i, 'Para ouvir hoje')).join(''))}</div>
   <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>
-  ${top.length ? `<div class="sec"><h2>Mais ouvidas pela malta</h2>${listaMusicas(top.map(x => x[0]), 'Mais ouvidas pela malta', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
+  ${top.length ? `<div class="sec"><h2>Mais ouvidas do grupo</h2>${listaMusicas(top.map(x => x[0]), 'Mais ouvidas do grupo', { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
   ${PLAYLISTS.some(p => p.dono === EU._id) ? `<div class="sec"><h2>As tuas playlists</h2>${carrossel(PLAYLISTS.filter(p => p.dono === EU._id).slice(0, 12).map(cartaoPlaylist).join(''))}</div>` : ''}
   ${albuns.length ? `<div class="sec"><h2>Álbuns completos</h2>${carrossel(albuns.slice(0, 12).map(cartaoAlbum).join(''))}</div>` : ''}`;
 };
@@ -1473,7 +1473,7 @@ ROTAS.artista = a => {
   const ord = [...ids].sort((x, y) => (plays[y] || 0) - (plays[x] || 0));
   const albs = Object.keys(ALBUNS).filter(k => ALBUNS[k].some(id => ids.includes(id)));
   const total = ord.reduce((s, id) => s + (plays[id] || 0), 0);
-  return cabecalho({ img: capaArtista(a), red: true, tipo: 'Artista', titulo: a, sub: `${pl(ids.length)}${total ? ` · ${total} audições na malta` : ''}` })
+  return cabecalho({ img: capaArtista(a), red: true, tipo: 'Artista', titulo: a, sub: `${pl(ids.length)}${total ? ` · ${total} audições no grupo` : ''}` })
     + botoesTocar(ord, a, `<button class="btn-s peq" data-a="radioArtista" data-ar="${esc(a)}">${ic('radio')} Rádio</button>`)
     + `<div class="sec"><h2>Populares</h2>${listaMusicas(ord, a, { num: true })}</div>`
     + (albs.length ? `<div class="sec"><h2>Álbuns</h2>${carrossel(albs.map(cartaoAlbum).join(''))}</div>` : '');
@@ -1539,7 +1539,7 @@ ROTAS.amigos = async () => {
       ${pls.length ? `<div class="lista">${pls.map(linhaPl).join('')}</div>` : `<div class="vazio" style="padding:16px 0">${esc(pf.nome)} ainda não tem playlists.</div>`}</div>`;
   };
   return `<div class="topo"><h1>Amigos</h1></div>`
-    + (outros.length ? outros.map(bloco).join('') : `<div class="sec"><div class="vazio">Ainda não há mais ninguém.<br>Quando a malta entrar no site, aparece aqui com as playlists.</div></div>`);
+    + (outros.length ? outros.map(bloco).join('') : `<div class="sec"><div class="vazio">Ainda não há mais ninguém.<br>Quando mais alguém entrar no site, aparece aqui com as playlists.</div></div>`);
 };
 function menuPlaylistAmiga(pid) {
   const p = PLAYLISTS.find(x => x._id === pid); if (!p) return;
@@ -1572,7 +1572,7 @@ ROTAS.salas = async () => {
     <p class="nota" style="color:var(--txt2)">Toda a gente na sala ouve a mesma música ao mesmo tempo, conversa no chat, manda reações e pede músicas. Quem cria a sala controla o que toca.</p>
     <div class="linha-form"><input class="campo" id="nova-sala" maxlength="40" placeholder="Nome da sala (ex.: Jantar de sexta)"><button class="btn" data-a="criarSala">Criar sala</button></div></div></div>
   <div class="sec"><h2>Entrar com código</h2><div class="linha-form"><input class="campo" id="cod-sala" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.3em;max-width:200px"><button class="btn-s" data-a="entrarCodigo">Entrar</button></div></div>
-  <div class="sec"><h2>Salas ativas</h2>${salas.length ? `<div class="cartoes-sala">${salas.map(s => { const m = POR_ID[s.fila?.[s.idx]]; return `<a class="c-sala" href="#/sala/${esc(s._id)}">${m ? `<img src="${capa(m)}" alt="">` : ''}<div class="info"><b>${esc(s.nome)}</b><small>${s.tocando && m ? `▶ ${esc(m.t)}` : 'Em pausa'} · ${esc(s.anfNome)}</small><small style="color:var(--ac2);letter-spacing:.1em">${esc(s._id)}</small></div></a>`; }).join('')}</div>` : '<div class="vazio">Não há salas abertas agora. Cria uma e manda o código à malta!</div>'}</div>`;
+  <div class="sec"><h2>Salas ativas</h2>${salas.length ? `<div class="cartoes-sala">${salas.map(s => { const m = POR_ID[s.fila?.[s.idx]]; return `<a class="c-sala" href="#/sala/${esc(s._id)}">${m ? `<img src="${capa(m)}" alt="">` : ''}<div class="info"><b>${esc(s.nome)}</b><small>${s.tocando && m ? `▶ ${esc(m.t)}` : 'Em pausa'} · ${esc(s.anfNome)}</small><small style="color:var(--ac2);letter-spacing:.1em">${esc(s._id)}</small></div></a>`; }).join('')}</div>` : '<div class="vazio">Não há salas abertas agora. Cria uma e manda o código a quem quiseres!</div>'}</div>`;
 };
 ROTAS.sala = code => {
   code = String(code || '').toUpperCase();
@@ -1593,7 +1593,7 @@ function desenharSala(tudo) {
     </div>
     <div class="s-lado"><div class="s-tabs"><button data-a="salaTab" data-t="chat" class="${SALA.tab === 'chat' ? 'on' : ''}">Chat</button><button data-a="salaTab" data-t="fila" class="${SALA.tab === 'fila' ? 'on' : ''}">Fila</button></div>
       <div id="s-corpo" class="${SALA.tab === 'chat' ? 'chat' : 's-painel'}"></div>
-      <form class="s-escrever ${SALA.tab === 'chat' ? '' : 'oculto'}" id="s-form"><input class="campo" id="s-txt" maxlength="300" placeholder="Escreve à malta…" autocomplete="off"><button class="btn-i" aria-label="Enviar">${ic('enviar')}</button></form></div></div>`;
+      <form class="s-escrever ${SALA.tab === 'chat' ? '' : 'oculto'}" id="s-form"><input class="campo" id="s-txt" maxlength="300" placeholder="Escreve uma mensagem…" autocomplete="off"><button class="btn-i" aria-label="Enviar">${ic('enviar')}</button></form></div></div>`;
     $('#s-form').addEventListener('submit', e => { e.preventDefault(); const t = $('#s-txt').value.trim(); if (!t) return; $('#s-txt').value = ''; enviarMsg({ tipo: 'msg', texto: t }); });
     salaAssin = {};
   }
@@ -1624,7 +1624,7 @@ function desenharSala(tudo) {
         if (x.tipo === 'sistema') return `<div class="msg-sis">${esc(x.texto)}</div>`;
         const mm = POR_ID[x.musica];
         return `<div class="msg ${x.uid === EU._id ? 'eu' : ''}">${avatar(x)}<div class="bolha"><b>${esc(x.nome)}</b>${x.tipo === 'pedido' && mm ? `pediu uma música<div class="msg-ped"><img src="${capa(mm)}" alt=""><div class="info"><b style="color:var(--txt);font-size:14px">${esc(mm.t)}</b><small>${esc(mm.a)}</small></div></div>` : esc(x.texto)}</div></div>`;
-      }).join('') || '<div class="vazio">Diz olá à malta 👋</div>';
+      }).join('') || '<div class="vazio">Diz olá 👋</div>';
       if (perto || tudo) corpo.scrollTop = corpo.scrollHeight;
     }
   } else {
@@ -1645,10 +1645,10 @@ ROTAS.jogos = async () => {
   const linhaR = (p, pts, i) => `<a class="rank-l" href="#/perfil/${encodeURIComponent(p._id)}"><span class="pos">${i + 1}</span>${avatar(p, 'p')}<b>${esc(p.nome)}</b><span class="pts">${numPT(pts)}</span></a>`;
   return `<div class="topo"><h1>Jogos</h1></div>
   <div class="sec"><div class="jogos">
-    <button class="c-jogo" data-a="quizDia" style="background:linear-gradient(140deg,#5a3570,#2a1a33)"><div><h3>Quiz do dia</h3><p>As mesmas 10 músicas para toda a malta. Só a primeira tentativa conta para o ranking.</p></div><span class="emoji">🎯</span>${EU.quiz.dias[d] != null ? `<p><b>Hoje: ${numPT(EU.quiz.dias[d])} pontos</b></p>` : ''}</button>
+    <button class="c-jogo" data-a="quizDia" style="background:linear-gradient(140deg,#5a3570,#2a1a33)"><div><h3>Quiz do dia</h3><p>As mesmas 10 músicas para todos. Só a primeira tentativa conta para o ranking.</p></div><span class="emoji">🎯</span>${EU.quiz.dias[d] != null ? `<p><b>Hoje: ${numPT(EU.quiz.dias[d])} pontos</b></p>` : ''}</button>
     <button class="c-jogo" data-a="quizLivre" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Adivinha a música</h3><p>10 músicas ao calhas. Quanto mais depressa acertares, mais pontos.</p></div><span class="emoji">🎵</span></button>
     <button class="c-jogo" data-a="quizGostos" style="background:linear-gradient(140deg,#7a2f3a,#2c1216)"><div><h3>Só as tuas</h3><p>O quiz com as músicas de que gostas. Conheces mesmo as tuas favoritas?</p></div><span class="emoji">♥</span></button>
-    <a class="c-jogo" href="#/wrapped" style="background:linear-gradient(140deg,#a0662a,#3a210d)"><div><h3>Wrapped do grupo</h3><p>O que a malta mais ouviu, quem ouve mais e a música que vos une.</p></div><span class="emoji">✨</span></a>
+    <a class="c-jogo" href="#/wrapped" style="background:linear-gradient(140deg,#a0662a,#3a210d)"><div><h3>Wrapped do grupo</h3><p>O que o grupo mais ouviu, quem ouve mais e a música que vos une.</p></div><span class="emoji">✨</span></a>
   </div></div>
   <div class="sec"><h2>Ranking de hoje</h2>${rankDia.length ? `<div class="rank">${rankDia.map((p, i) => linhaR(p, p.quiz.dias[d], i)).join('')}</div>` : '<div class="vazio">Ainda ninguém jogou o quiz de hoje. Sê o primeiro!</div>'}</div>
   <div class="sec"><h2>Recordes de sempre</h2>${rankSempre.length ? `<div class="rank">${rankSempre.map((p, i) => linhaR(p, p.quiz.melhor, i)).join('')}</div>` : '<div class="vazio">Sem recordes ainda.</div>'}</div>`;
@@ -1794,18 +1794,18 @@ function montarWrapped() {
   const abaixo = ps.filter(p => p.seg < EU.seg).length;
   const S = [];
   const bg = (a, b) => `background:linear-gradient(160deg,${a},${b})`;
-  S.push({ bg: bg('#e8833a', '#3a1608'), html: `<div class="pq">Sintonia · ${new Date().getFullYear()}</div><h2>O som da malta</h2><p style="font-size:18px;opacity:.85">${ps.length} pessoas, ${numPT(minutos(totalSeg))} minutos de música. Vamos a isto.</p>` });
+  S.push({ bg: bg('#e8833a', '#3a1608'), html: `<div class="pq">Sintonia · ${new Date().getFullYear()}</div><h2>O som do grupo</h2><p style="font-size:18px;opacity:.85">${ps.length} pessoas, ${numPT(minutos(totalSeg))} minutos de música. Vamos a isto.</p>` });
   if (!meus.length && !top.length) { S.push({ bg: bg('#3a2d23', '#120d0a'), html: `<h2>Ainda há pouca música ouvida…</h2><p style="font-size:18px;opacity:.85">Ouçam umas quantas músicas e voltem cá. O Wrapped vai-se enchendo sozinho.</p><a class="btn" href="#/inicio">Ir ouvir</a>` }); return S; }
-  S.push({ bg: bg('#5e9c8f', '#0f2421'), html: `<div class="pq">Tu ouviste</div><div class="num" data-contar="${minutos(EU.seg)}">0</div><h2>minutos de música</h2>${ps.length > 1 ? `<p style="font-size:18px;opacity:.85">${abaixo ? `Mais do que ${Math.round(abaixo / Math.max(1, ps.length - 1) * 100)}% da malta.` : 'Ainda há quem ouça mais do que tu. Bora recuperar!'}</p>` : ''}` });
+  S.push({ bg: bg('#5e9c8f', '#0f2421'), html: `<div class="pq">Tu ouviste</div><div class="num" data-contar="${minutos(EU.seg)}">0</div><h2>minutos de música</h2>${ps.length > 1 ? `<p style="font-size:18px;opacity:.85">${abaixo ? `Mais do que ${Math.round(abaixo / Math.max(1, ps.length - 1) * 100)}% do grupo.` : 'Ainda há quem ouça mais do que tu. Bora recuperar!'}</p>` : ''}` });
   if (meus[0]) { const m = POR_ID[meus[0][0]]; S.push({ bg: bg('#9a74b8', '#1d1026'), capa: m, html: `<div class="pq">A tua música do ano</div><img class="capa-h" src="${capa(m)}" alt=""><h2>${esc(m.t)}</h2><p style="font-size:18px;opacity:.85">${esc(m.a)} · ouviste-a ${meus[0][1]} vezes</p><button class="btn" data-a="tocarId" data-id="${m.id}">${ic('play')} Tocar</button>` }); }
   if (meuArt) S.push({ bg: bg('#c9563c', '#2a0d07'), html: `<div class="pq">O teu artista</div><img class="capa-h" style="border-radius:50%" src="${capaArtista(meuArt[0])}" alt=""><h2>${esc(meuArt[0])}</h2><p style="font-size:18px;opacity:.85">${numPT(minutos(meuArt[1]))} minutos juntos.</p>` });
   if (meus.length > 1) S.push({ bg: bg('#8a6a4f', '#1c130c'), html: `<div class="pq">O teu top 5</div><div class="h-top">${meus.slice(0, 5).map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
-  if (top.length) S.push({ bg: bg('#d4a24c', '#2b1c06'), html: `<div class="pq">O top 5 da malta</div><div class="h-top">${top.map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
+  if (top.length) S.push({ bg: bg('#d4a24c', '#2b1c06'), html: `<div class="pq">O top 5 do grupo</div><div class="h-top">${top.map(([id, n], i) => `<div><b class="n">${i + 1}</b><img src="${capa(POR_ID[id])}" alt=""><span class="info"><b>${esc(POR_ID[id].t)}</b><small style="color:var(--txt)">${esc(POR_ID[id].a)} · ${n}×</small></span></div>`).join('')}</div>` });
   if (ouvintes.length > 1) S.push({ bg: bg('#6b8fc2', '#0e1626'), html: `<div class="pq">Quem não larga os auscultadores</div>${avatar(ouvintes[0], 'g')}<h2>${esc(ouvintes[0].nome)}</h2><p style="font-size:18px;opacity:.85">${numPT(minutos(ouvintes[0].seg))} minutos. ${ouvintes[1] ? `Logo a seguir: ${esc(ouvintes[1].nome)} (${numPT(minutos(ouvintes[1].seg))}).` : ''}</p>` });
   if (comum && comum[1].length > 1) { const m = POR_ID[comum[0]]; S.push({ bg: bg('#c26b8f', '#2a0f1b'), html: `<div class="pq">A música que vos une</div><img class="capa-h" src="${capa(m)}" alt=""><h2>${esc(m.t)}</h2><p style="font-size:18px;opacity:.85">Ouvida por ${comum[1].map(p => esc(p.nome)).join(', ')}.</p>` }); }
   if (rei) S.push({ bg: bg('#8fae6b', '#141f0c'), html: `<div class="pq">Rei do quiz</div>${avatar(rei, 'g')}<h2>${esc(rei.nome)}</h2><p style="font-size:18px;opacity:.85">Recorde de ${numPT(rei.quiz.melhor)} pontos no “Adivinha a música”.</p><button class="btn-s" data-a="quizLivre">Tentar bater</button>` });
   const ids = top.map(x => x[0]);
-  S.push({ bg: bg('#e8833a', '#120d0a'), html: `<div class="pq">Fim</div><h2>Obrigado por ouvires com a malta.</h2>${ids.length ? `<button class="btn" data-a="mixGrupo">${ic('play')} Tocar o mix da malta</button>` : ''}<a class="btn-s" href="#/inicio">Voltar ao início</a>` });
+  S.push({ bg: bg('#e8833a', '#120d0a'), html: `<div class="pq">Fim</div><h2>Obrigado por ouvires connosco.</h2>${ids.length ? `<button class="btn" data-a="mixGrupo">${ic('play')} Tocar o mix do grupo</button>` : ''}<a class="btn-s" href="#/inicio">Voltar ao início</a>` });
   return S;
 }
 const DUR_SLIDE = 6500;
@@ -1852,7 +1852,7 @@ ROTAS.perfil = async uid => {
   ${top.length ? `<div class="sec"><h2>Mais ouvidas</h2>${listaMusicas(top.map(x => x[0]), `Mais ouvidas por ${p.nome}`, { num: true, extras: top.map(x => `${x[1]}×`) })}</div>` : ''}
   ${artTop.length ? `<div class="sec"><h2>Artistas favoritos</h2>${carrossel(artTop.map(cartaoArtista).join(''))}</div>` : ''}
   ${pls.length ? `<div class="sec"><h2>Playlists</h2>${carrossel(pls.map(cartaoPlaylist).join(''))}</div>` : ''}
-  ${eu ? `<div class="sec"><p class="nota">${DB.modo === 'nuvem' ? 'Os teus dados estão ligados à malta.' : 'Sem ligação à base de dados partilhada: o que fazes fica guardado só neste aparelho.'}</p></div>` : ''}`;
+  ${eu ? `<div class="sec"><p class="nota">${DB.modo === 'nuvem' ? 'Os teus dados estão ligados.' : 'Sem ligação à base de dados partilhada: o que fazes fica guardado só neste aparelho.'}</p></div>` : ''}`;
 };
 
 /* ---------- entrada (escolher quem és) ---------- */
@@ -1864,13 +1864,13 @@ async function mostrarEntrada(editar) {
   const outros = editar ? [] : PERFIS.filter(p => p.nome);
   el.innerHTML = `<div class="ent"><div class="marca" style="padding:0"><i></i>Sintonia</div>
     <h1>${editar ? 'Editar perfil' : 'Quem está a ouvir?'}</h1>
-    ${editar ? '' : `<p>A música da malta, num sítio só. Escolhe o teu perfil ou cria um novo.</p>`}
+    ${editar ? '' : `<p>A vossa música, num sítio só. Escolhe o teu perfil ou cria um novo.</p>`}
     ${outros.length ? `<div class="ent-lista">${outros.map(p => `<button class="ent-p" data-a="souEu" data-u="${esc(p._id)}">${avatar(p)}${esc(p.nome)}</button>`).join('')}</div><p style="margin-top:8px">Ou cria um novo:</p>` : ''}
     <input class="campo" id="ent-nome" maxlength="24" placeholder="O teu nome" value="${editar ? esc(EU.nome) : ''}">
     <div class="emojis">${EMOJIS.map(e => `<button data-a="entEmoji" data-e="${e}" class="${ENT.emoji === e ? 'on' : ''}">${e}</button>`).join('')}</div>
     <div class="cores">${CORES_AV.map(c => `<button data-a="entCor" data-c="${c}" class="${ENT.cor === c ? 'on' : ''}" style="background:${c}" aria-label="Cor"></button>`).join('')}</div>
     <div class="linha-form">${editar ? '<button class="btn-s" data-a="entCancelar">Cancelar</button>' : ''}<button class="btn" data-a="${editar ? 'entGuardar' : 'entCriar'}">${editar ? 'Guardar' : 'Entrar'}</button></div>
-    <span class="estado ${DB.modo}"><i></i>${DB.modo === 'nuvem' ? 'Ligado à base de dados da malta' : 'Sem ligação: os dados ficam só neste aparelho'}</span></div>`;
+    <span class="estado ${DB.modo}"><i></i>${DB.modo === 'nuvem' ? 'Ligado à base de dados partilhada' : 'Sem ligação: os dados ficam só neste aparelho'}</span></div>`;
 }
 async function entrarComo(p) {
   EU = normPerfil(p);
@@ -1914,7 +1914,7 @@ const A = {
   apagarPlaylist: el => { if (!confirm('Apagar esta playlist? Não dá para desfazer.')) return; EU.playlists = EU.playlists.filter(x => x.id !== el.dataset.pl); guardarEu(true); montarPlaylists(); desenharLado(); toast('Playlist apagada.'); location.hash = '#/biblioteca'; },
   filtro: el => { PESQ.f = el.dataset.f; $$('.chip').forEach(c => c.classList.toggle('on', c === el)); desenharRes(); },
   bibTab: el => { BIB_TAB = el.dataset.t; rota(); },
-  mixGrupo: () => tocarLista(mixGrupo(), 0, 'Mix da malta'),
+  mixGrupo: () => tocarLista(mixGrupo(), 0, 'Mix do grupo'),
   aleatorioTudo: () => { PL.aleatorio = true; tocarLista(MUS.map(m => m.id), Math.floor(Math.random() * MUS.length), 'Tudo em aleatório'); },
   ouvirCom: el => { const p = perfilDe(el.dataset.u); if (!p?.agora) return; if (p.agora.sala) { location.hash = '#/sala/' + p.agora.sala; return; } tocarLista([p.agora.id, ...radio(POR_ID[p.agora.id], 8)], 0, `Com ${p.nome}`); },
   tocarGostosDe: el => { const p = perfilDe(el.dataset.u); if (p) tocarLista(p.likes, 0, `Gostos de ${p.nome}`); },
@@ -2004,7 +2004,7 @@ function maltaEstado(p) {
 const maltaOutros = () => PERFIS.filter(p => EU && p._id !== EU._id);
 function maltaMontar() {
   if ($('#malta')) return;
-  const bt = document.createElement('button'); bt.id = 'malta-bt'; bt.dataset.a = 'maltaAbrir'; bt.setAttribute('aria-label', 'Ver o que a malta está a ouvir');
+  const bt = document.createElement('button'); bt.id = 'malta-bt'; bt.dataset.a = 'maltaAbrir'; bt.setAttribute('aria-label', 'Ver o que os outros estão a ouvir');
   const pn = document.createElement('aside'); pn.id = 'malta'; pn.setAttribute('aria-label', 'A ouvir agora');
   document.body.append(bt, pn); maltaAtualizar();
 }
@@ -2012,7 +2012,7 @@ function maltaAtualizar() {
   const bt = $('#malta-bt'), pn = $('#malta'); if (!bt || !pn) return;
   const alguem = EU && maltaOutros().some(p => maltaEstado(p).k === 'toca');
   bt.className = (MALTA.aberto ? 'on ' : '') + (alguem ? 'vivo' : '');
-  bt.innerHTML = `${ic('amigos')}<span>Malta</span><i class="pt"></i>`;
+  bt.innerHTML = `${ic('amigos')}<span>A ouvir</span><i class="pt"></i>`;
   bt.hidden = !EU;
   pn.classList.toggle('on', !!(MALTA.aberto && EU));
   if (MALTA.aberto && EU) maltaDesenhar(true);

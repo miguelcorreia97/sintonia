@@ -4,7 +4,8 @@ Site de música privado do Miguel e dos amigos (tipo Spotify, mais social). Publ
 https://miguelcorreia97.github.io/sintonia/
 
 ## Como falar e escrever
-- Responde sempre em **português de Portugal**. Todo o texto do site também ("ecrã", "telemóvel", "partilhar", "malta").
+- Responde sempre em **português de Portugal**. Todo o texto do site também ("ecrã", "telemóvel", "partilhar")
+- **Nunca escrever a palavra "malta" em nenhum texto do site** (pedido do Miguel, 15/12/2026). Usar "grupo", "amigos", "toda a gente" ou o nome da pessoa..
 - O Miguel não é programador: explica as mudanças pelo que ele vê no site, não pelo código.
 
 ## Estrutura
@@ -108,7 +109,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - Logótipo (pedido do Miguel, 15/12/2026): dois círculos que se encontram (laranja e coral, com o centro creme) = duas pessoas em sintonia. Ícone da app em `icone.svg` (+ `icone-180.png`/`icone-512.png`, gerados a partir do SVG); na barra lateral e no ecrã de entrada é o `.marca i` com o mesmo desenho em SVG dentro do CSS (fim do `estilo.css`); `marca.svg` é só a cópia solta desse desenho.
 
 ## Painel lateral "A ouvir agora" (pedido do Miguel, 15/12/2026: ver o que a Clara ouve em tempo real)
-- Botão "Malta" fixo na borda direita (`#malta-bt`) abre o painel `#malta` (código `maltaMontar/maltaDesenhar/maltaPoll`, antes do despachante de cliques em app.js). Mostra, por pessoa: a ouvir / em pausa / visto há X, capa, título, barra de progresso que anda sozinha e botão "Ouvir com …" (entra na mesma altura da música; se estiver numa sala, entra na sala). Fica aberto/fechado como o Miguel deixou (`sintonia_malta_aberto`).
+- Botão "A ouvir" fixo na borda direita (`#malta-bt`) abre o painel `#malta` (código `maltaMontar/maltaDesenhar/maltaPoll`, antes do despachante de cliques em app.js). Mostra, por pessoa: a ouvir / em pausa / visto há X, capa, título, barra de progresso que anda sozinha e botão "Ouvir com …" (entra na mesma altura da música; se estiver numa sala, entra na sala). Fica aberto/fechado como o Miguel deixou (`sintonia_malta_aberto`).
 - Cada pessoa grava no perfil `EU.agora = {id, ts, tocando, pos, sala}` (`marcarAgora`: ao tocar, pausar, mudar de música, saltar no tempo e de 90 s em 90 s a tocar). Gravação imediata (`guardarEu(true)`).
 - **Leituras:** só com o painel aberto E o separador visível, lê o perfil dos outros (1 leitura cada): de 4 em 4 s se alguém está a ouvir, de 8 em 8 s se não. Painel fechado ou separador escondido = 0 leituras. Com 2 pessoas e o painel aberto 10 h por dia dá ≤ 9 000 leituras (limite grátis: 50 000). Não encurtar estes intervalos sem refazer a conta.
 - "Tocando" há mais de 4 min sem sinal conta como desligado; em pausa há mais de 30 min também.

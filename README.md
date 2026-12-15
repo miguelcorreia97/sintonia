@@ -1,6 +1,6 @@
 # Sintonia
 
-O "Spotify" privado do Miguel e da malta: ouvir música, ouvir **juntos em tempo real** em salas com chat e reações,
+O "Spotify" privado do Miguel e dos amigos: ouvir música, ouvir **juntos em tempo real** em salas com chat e reações,
 playlists colaborativas, letras sincronizadas, quiz "adivinha a música" e um Wrapped do grupo.
 
 Site: https://miguelcorreia97.github.io/sintonia/
