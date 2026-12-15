@@ -183,7 +183,7 @@ function capa(m) {
   if (CAPAS_GER[m.id]) return CAPAS_GER[m.id];
   const h = hash(m.a + m.t), h1 = 8 + h % 40, h2 = (h1 + 330 + (h >> 8) % 50) % 360;
   const ini = esc((m.t.match(/[\p{L}\p{N}]/u) || ['♪'])[0].toUpperCase());
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h1},60%,44%)'/><stop offset='1' stop-color='hsl(${h2},50%,14%)'/></linearGradient></defs><rect width='300' height='300' fill='url(#g)'/><circle cx='${190 + h % 70}' cy='${80 + (h >> 4) % 70}' r='${60 + (h >> 6) % 50}' fill='rgba(255,236,210,.09)'/><text x='26' y='266' font-family='Georgia,serif' font-size='130' fill='rgba(250,234,212,.9)'>${ini}</text><text x='30' y='48' font-family='Arial,sans-serif' font-size='18' letter-spacing='2' fill='rgba(250,234,212,.6)'>${esc(m.a.slice(0, 24).toUpperCase())}</text></svg>`;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='hsl(${h1},60%,44%)'/><stop offset='1' stop-color='hsl(${h2},50%,14%)'/></linearGradient></defs><rect width='300' height='300' fill='url(#g)'/><circle cx='${190 + h % 70}' cy='${80 + (h >> 4) % 70}' r='${60 + (h >> 6) % 50}' fill='rgba(255,236,210,.09)'/><text x='26' y='266' font-family='Georgia,serif' font-size='130' fill='rgba(250,234,212,.9)'>${ini}</text><text x='30' y='48' font-family='Arial,sans-serif' font-size='${m.a.length > 13 ? 13 : 18}' letter-spacing='${m.a.length > 13 ? 1 : 2}' fill='rgba(250,234,212,.6)'>${esc(m.a.slice(0, 22).toUpperCase())}</text></svg>`;
   return (CAPAS_GER[m.id] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
 }
 function capaArtista(a) { const ids = ARTISTAS[a] || []; const m = ids.map(id => POR_ID[id]).find(x => x.c) || POR_ID[ids[0]]; return capa(m); }
@@ -255,7 +255,11 @@ function guardarEu(ja) {
   if (ja) return f();
   guardarT = setTimeout(f, 2500);
 }
-const avatar = (p, cls = '') => `<span class="av ${cls}" style="--c:${esc(p?.cor || '#3a2d23')}">${esc(p?.emoji || '🎧')}</span>`;
+const avatar = (p, cls = '') => {
+  const m = p?.capaId && typeof POR_ID !== 'undefined' ? POR_ID[p.capaId] : null;
+  const ini = esc((p?.nome || '?').trim().charAt(0).toUpperCase());
+  return `<span class="av ${cls}" style="--c:${esc(p?.cor || '#3a2d23')}">${m ? `<img src="${esc(capa(m))}" alt="" loading="lazy">` : ini}</span>`;
+};
 const perfilDe = uid => (EU && EU._id === uid ? EU : PERFIS.find(p => p._id === uid));
 const gostei = id => !!EU && EU.likes.includes(id);
 function alternarGosto(id) {
@@ -836,7 +840,7 @@ function agendarSala() {
 async function presenca(ts) {
   if (!SALA.code) return;
   SALA.pAt = Date.now();
-  try { await DB.set(`salas/${SALA.code}/gente`, EU._id, { nome: EU.nome, emoji: EU.emoji, cor: EU.cor, ts: ts ?? DB.agora(), entrou: SALA.entrou }); } catch { /* sem rede */ }
+  try { await DB.set(`salas/${SALA.code}/gente`, EU._id, { nome: EU.nome, emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor, ts: ts ?? DB.agora(), entrou: SALA.entrou }); } catch { /* sem rede */ }
 }
 async function salaCiclo() {
   if (!SALA.code || SALA.ocupado) return;
@@ -877,7 +881,7 @@ function novasMsgs(lista) {
 }
 async function enviarMsg(o) {
   if (!SALA.code) return;
-  const msg = { uid: EU._id, nome: EU.nome, emoji: EU.emoji, cor: EU.cor, ts: DB.agora(), tipo: 'msg', ...o };
+  const msg = { uid: EU._id, nome: EU.nome, emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor, ts: DB.agora(), tipo: 'msg', ...o };
   const code = SALA.code;
   try {
     const id = await DB.add(`salas/${code}/msgs`, msg);
@@ -1053,27 +1057,29 @@ const TR_STATS = [
   { k: 'x', nome: 'Impacto', f: m => Math.round(m.an.x * 10), txt: v => v },
   { k: 'd', nome: 'Duração', f: m => Math.round(m.d), txt: v => `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` },
 ];
-const TR_MAX_RONDAS = 30, TR_VER = 4200;
+const TR_N = 12, TR_MAX_PASSOS = 60, TR_VER = 4200;
 let TR = { ativo: false };
 const trPool = () => { if (!SOM) somPreparar(); return MUS.filter(m => m.an && m.d > 30 && SOM[m.id]).map(m => m.id).sort(); };
-function trMao(seed) { const ids = baralhar(trPool(), rng(seed)).slice(0, 16); return { A: ids.slice(0, 8), B: ids.slice(8) }; }
+function trMao(seed) { const ids = baralhar(trPool(), rng(seed)).slice(0, 2 * TR_N); return { A: ids.slice(0, TR_N), B: ids.slice(TR_N) }; }
 const trVal = (id, k) => TR_STATS.find(s => s.k === k).f(POR_ID[id]);
 const trMax = (() => { let c = null; return k => { if (!c) { c = {}; const p = trPool(); for (const s of TR_STATS) c[s.k] = Math.max(...p.map(id => trVal(id, s.k))); } return c[k]; }; })();
-/* Simula as rondas já decididas (esc[r] = característica escolhida na ronda r). O vencedor leva as duas cartas e escolhe a seguir. */
-function trSim(A, B, esc) {
-  let a = [...A], b = [...B], vez = 'h'; const rondas = [];
-  for (let r = 0; r < TR_MAX_RONDAS && a.length && b.length; r++) {
-    const k = esc[r]; if (!k) break;
-    const ca = a[0], cb = b[0], va = trVal(ca, k), vb = trVal(cb, k);
-    const res = va > vb ? 'h' : vb > va ? 'c' : 'e';
-    if (res === 'h') { a = [...a.slice(1), ca, cb]; b = b.slice(1); vez = 'h'; }
-    else if (res === 'c') { b = [...b.slice(1), cb, ca]; a = a.slice(1); vez = 'c'; }
-    else { a = [...a.slice(1), ca]; b = [...b.slice(1), cb]; }
-    rondas.push({ ca, cb, k, va, vb, res, chooser: rondas.length ? rondas[rondas.length - 1].prox : 'h', prox: vez });
+/* Guerra: ambos viram a carta de cima; a característica de cada passo sai da semente (ninguém escolhe), por isso os dois aparelhos
+   calculam exatamente o mesmo jogo. Valor mais alto leva todas as cartas da mesa. Valores quase iguais (4 %) = guerra:
+   cada um põe até 2 cartas viradas para baixo e vira a seguinte; quem ganhar leva tudo. */
+function trSim(A, B, seed) {
+  let a = [...A], b = [...B], pote = [], guerra = 0; const R = rng(seed + 'k'), passos = [];
+  while (a.length && b.length && passos.length < TR_MAX_PASSOS) {
+    const k = TR_STATS[Math.floor(R() * TR_STATS.length)].k, ca = a.shift(), cb = b.shift(), va = trVal(ca, k), vb = trVal(cb, k);
+    pote.push(ca, cb);
+    const res = Math.abs(va - vb) <= trMax(k) * .04 ? 'e' : va > vb ? 'h' : 'c';
+    const p = { k, ca, cb, va, vb, res, gn: 0 };
+    if (res === 'h') { a.push(...pote); pote = []; } else if (res === 'c') { b.push(...pote); pote = []; }
+    else if (a.length && b.length) { const g = Math.min(2, a.length - 1, b.length - 1); p.gn = g; pote.push(...a.splice(0, g), ...b.splice(0, g)); }
+    p.na = a.length; p.nb = b.length;
+    passos.push(p);
   }
-  const fim = !a.length || !b.length || rondas.length >= TR_MAX_RONDAS;
-  const venc = !fim ? null : !a.length ? 'c' : !b.length ? 'h' : a.length > b.length ? 'h' : b.length > a.length ? 'c' : 'e';
-  return { a, b, vez, rondas, fim, venc };
+  const na = a.length, nb = b.length;
+  return { passos, venc: na > nb ? 'h' : nb > na ? 'c' : 'e', na, nb };
 }
 const trNome = lado => lado === TR.eu ? 'Tu' : (TR.outro?.nome || 'Outro');
 function trDesbloquear(id) { // dentro do toque: deixa o telemóvel tocar mais tarde sem novo toque
@@ -1091,17 +1097,17 @@ function trPc() {
   if (!trComecarLocal()) return;
   const seed = 'pc-' + Math.random().toString(36).slice(2), { A, B } = trMao(seed);
   trDesbloquear(A[0]);
-  TR = { ativo: true, modo: 'pc', eu: 'h', seed, A, B, esc: {}, meuEsc: {}, vistas: 0, outro: { nome: 'Computador' }, revI: -1, tocaId: null };
+  TR = { ativo: true, modo: 'pc', eu: 'h', seed, A, B, sim: trSim(A, B, seed), vistas: 0, virada: false, outro: { nome: 'Computador' }, revI: -1, tocaId: null };
   location.hash = '#/trunfo/jogo';
 }
 async function trCriar() {
   if (!trComecarLocal()) return;
   const code = Array.from({ length: 4 }, () => LETRAS_COD[Math.floor(Math.random() * LETRAS_COD.length)]).join('');
   const seed = Math.random().toString(36).slice(2);
-  const eu = { _id: EU._id, nome: EU.nome, emoji: EU.emoji, cor: EU.cor };
-  try { await DB.set('trunfo', code, { seed, h: eu, esc: {}, ts: DB.agora() }); } catch { return toast('Não consegui criar o jogo. Verifica a internet.'); }
+  const eu = { _id: EU._id, nome: EU.nome, emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor };
+  try { await DB.set('trunfo', code, { seed, h: eu, ts: DB.agora() }); } catch { return toast('Não consegui criar o jogo. Verifica a internet.'); }
   const { A, B } = trMao(seed); trDesbloquear(A[0]);
-  TR = { ativo: true, modo: 'rede', eu: 'h', codigo: code, seed, A, B, esc: {}, meuEsc: {}, vistas: 0, outro: null, fase0: 'lobby', revI: -1, tocaId: null, t0: Date.now() };
+  TR = { ativo: true, modo: 'rede', eu: 'h', codigo: code, seed, A, B, sim: trSim(A, B, seed), vistas: 0, virada: false, outro: null, fase0: 'lobby', revI: -1, tocaId: null, t0: Date.now() };
   location.hash = '#/trunfo/jogo';
 }
 async function trEntrar(code) {
@@ -1111,13 +1117,13 @@ async function trEntrar(code) {
   let d = null; try { d = await DB.get('trunfo', code); } catch { /* */ }
   if (!d || !d.seed) return toast(`Não encontrei o jogo ${code}.`);
   if (d.h?._id === EU._id) return toast('Esse jogo é teu. Pede ao outro para entrar com o código.');
-  const eu = { _id: EU._id, nome: EU.nome, emoji: EU.emoji, cor: EU.cor };
-  try { await DB.set('trunfo', code + '-c', { c: eu, esc: {}, ts: DB.agora() }); } catch { return toast('Não consegui entrar. Verifica a internet.'); }
+  const eu = { _id: EU._id, nome: EU.nome, emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor };
+  try { await DB.set('trunfo', code + '-c', { c: eu, ts: DB.agora() }); } catch { return toast('Não consegui entrar. Verifica a internet.'); }
   const { A, B } = trMao(d.seed); trDesbloquear(B[0]);
-  TR = { ativo: true, modo: 'rede', eu: 'c', codigo: code, seed: d.seed, A, B, esc: {}, meuEsc: {}, vistas: 0, outro: d.h, revI: -1, tocaId: null, t0: Date.now() };
+  TR = { ativo: true, modo: 'rede', eu: 'c', codigo: code, seed: d.seed, A, B, sim: trSim(A, B, d.seed), vistas: 0, virada: false, outro: d.h, revI: -1, tocaId: null, t0: Date.now() };
   location.hash = '#/trunfo/jogo';
 }
-function trParar() { clearTimeout(TR.pollT); clearTimeout(TR.verT); clearTimeout(TR.iaT); TR = { ativo: false }; audio.pause(); audio.removeAttribute('src'); carregadoId = null; desenharBarra(); }
+function trParar() { clearTimeout(TR.pollT); clearTimeout(TR.verT);  TR = { ativo: false }; audio.pause(); audio.removeAttribute('src'); carregadoId = null; desenharBarra(); }
 function trTocar(id) {
   if (!id || TR.tocaId === id) return;
   const m = POR_ID[id]; if (!m) return;
@@ -1127,107 +1133,83 @@ function trTocar(id) {
   audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = ini; } catch { /* */ } }, { once: true });
   audio.play().catch(() => {});
 }
-function trEscolher(k) {
-  if (!TR.ativo || !TR.estado || TR.estado.fase !== 'escolher') return;
-  const r = TR.estado.sim.rondas.length;
-  TR.esc[r] = k; TR.meuEsc[r] = k;
-  if (TR.modo === 'rede') DB.set('trunfo', trDocMeu(), { [TR.eu === 'h' ? 'h' : 'c']: { _id: EU._id, nome: EU.nome, emoji: EU.emoji, cor: EU.cor }, ...(TR.eu === 'h' ? { seed: TR.seed } : {}), esc: TR.meuEsc, ts: DB.agora() }).catch(() => toast('A jogada não chegou ao outro. Verifica a internet.'));
-  trDesenhar();
+function trVirar() {
+  if (!TR.ativo || !TR.estado || TR.estado.fase !== 'virar') return;
+  TR.virada = true; trDesenhar();
 }
 function trPartilhar() {
   const link = `${location.origin}${location.pathname}#/trunfo/entrar/${TR.codigo}`;
   if (navigator.share) navigator.share({ title: 'Sintonia', text: `Joga Supertrunfo musical comigo — código ${TR.codigo}`, url: link }).catch(() => {});
   else navigator.clipboard?.writeText(link).then(() => toast('Link copiado.'), () => toast(link));
 }
-const trDocMeu = () => TR.eu === 'h' ? TR.codigo : TR.codigo + '-c';
 const trDocOutro = () => TR.eu === 'h' ? TR.codigo + '-c' : TR.codigo;
-function trIA(carta) {
-  let melhor = null, mv = -1;
-  for (const s of TR_STATS) { const v = s.f(POR_ID[carta]) / trMax(s.k) + Math.random() * .12; if (v > mv) { mv = v; melhor = s.k; } }
-  return melhor;
-}
-function trPollar() {
+function trPollar() { // só no lobby, à espera de a outra pessoa entrar
   if (TR.pollT || TR.modo !== 'rede') return;
   const ciclo = async () => {
     TR.pollT = null;
-    if (!TR.ativo) return;
-    const st = TR.estado; if (!st || (st.fase !== 'esperar' && st.fase !== 'lobby')) return;
+    if (!TR.ativo || TR.estado?.fase !== 'lobby') return;
     const id = TR;
     try {
       const o = await DB.get('trunfo', trDocOutro());
       if (id !== TR || !TR.ativo) return;
-      if (o) {
-        if (st.fase === 'lobby' && o.c) { TR.outro = o.c; TR.fase0 = null; trDesenhar(); return; }
-        const mud = o.esc && Object.entries(o.esc).filter(([r, k]) => TR.esc[r] == null);
-        if (mud && mud.length) { for (const [r, k] of mud) TR.esc[r] = k; trDesenhar(); return; }
-      }
+      if (o?.c) { TR.outro = o.c; TR.fase0 = null; trDesenhar(); return; }
     } catch { /* sem rede: tenta outra vez */ }
     TR.pollT = setTimeout(ciclo, document.hidden ? 8000 : 2500);
   };
   TR.pollT = setTimeout(ciclo, 1200);
 }
-/* Calcula em que ponto do jogo estamos para quem olha: lobby, escolher, esperar, revela (uma ronda já decidida, mostrada com atraso) ou fim. */
 function trEstado() {
   if (TR.fase0 === 'lobby') return { fase: 'lobby' };
-  const sim = trSim(TR.A, TR.B, TR.esc);
-  if (TR.vistas < sim.rondas.length) return { fase: 'revela', sim, ron: sim.rondas[TR.vistas], i: TR.vistas };
-  if (sim.fim) return { fase: 'fim', sim };
-  const meu = TR.eu === 'h' ? sim.a[0] : sim.b[0], outro = TR.eu === 'h' ? sim.b[0] : sim.a[0];
-  return { fase: sim.vez === TR.eu ? 'escolher' : 'esperar', sim, meu, outro };
+  const ps = TR.sim.passos, i = TR.vistas, ant = ps[i - 1];
+  const na = ant ? ant.na : TR.A.length, nb = ant ? ant.nb : TR.B.length;
+  if (i >= ps.length) return { fase: 'fim', na, nb };
+  return { fase: TR.virada ? 'revela' : 'virar', p: ps[i], i, na, nb, gn: ant ? ant.gn : 0 };
 }
 const trCarta = (id, o = {}) => {
   const m = POR_ID[id]; if (!m) return '';
   return `<div class="tr-carta ${o.cls || ''}"><div class="tr-capa"><img src="${capa(m)}" alt=""></div><div class="tr-tit"><b>${esc(m.t)}</b><small>${esc(m.a)}</small></div>
     <div class="tr-sts">${TR_STATS.map(s => { const v = s.f(m), tag = o.clicavel ? 'button' : 'div';
-      return `<${tag} class="tr-st ${o.hl === s.k ? 'hl' : ''}" ${o.clicavel ? `data-a="trEsc" data-k="${s.k}"` : ''}><span>${s.nome}</span><i><u style="width:${Math.max(6, Math.round(v / trMax(s.k) * 100))}%"></u></i><b>${s.txt(v)}</b></${tag}>`; }).join('')}</div></div>`;
+      return `<${tag} class="tr-st ${o.hl === s.k ? 'hl' : ''}"><span>${s.nome}</span><i><u style="width:${Math.max(6, Math.round(v / trMax(s.k) * 100))}%"></u></i><b>${s.txt(v)}</b></${tag}>`; }).join('')}</div></div>`;
 };
 const trVerso = (nome, n) => `<div class="tr-carta tr-verso"><div class="tr-logo"><i></i><i></i></div><b>${esc(nome)}</b><small>${n} ${n === 1 ? 'carta' : 'cartas'}</small></div>`;
 function trDesenhar() {
   const el = $('#tr'); if (!el || !TR.ativo) return;
   const st = TR.estado = trEstado();
-  clearTimeout(TR.pollT); TR.pollT = null; clearTimeout(TR.iaT);
+  clearTimeout(TR.pollT); TR.pollT = null; 
   if (st.fase === 'lobby') {
     el.innerHTML = `<div class="tr-topo"><button class="btn-i" data-a="trSair" aria-label="Sair">${ic('fechar')}</button><span>Supertrunfo musical</span><span></span></div>
       <div class="tr-espera"><p class="nota">Diz este código a quem vai jogar contigo:</p><div class="tr-codigo">${esc(TR.codigo)}</div>
         <button class="btn" data-a="trPartilhar">${ic('partilhar')} Partilhar o link</button><p class="nota" style="margin-top:18px">À espera de alguém entrar…</p></div>`;
     trPollar(); return;
   }
-  const na = st.sim.a.length, nb = st.sim.b.length, meus = TR.eu === 'h' ? na : nb, deles = TR.eu === 'h' ? nb : na;
-  const topo = `<div class="tr-topo"><button class="btn-i" data-a="trSair" aria-label="Sair">${ic('fechar')}</button><div class="tr-placar"><span><b>${meus}</b> tuas</span><i style="--p:${meus / (meus + deles || 1) * 100}%"></i><span><b>${deles}</b> de ${esc(trNome(TR.eu === 'h' ? 'c' : 'h'))}</span></div><span></span></div>`;
-  if (st.fase === 'escolher') {
-    trTocar(st.meu);
-    el.innerHTML = `${topo}<p class="tr-msg">A tua vez. Escolhe a característica em que achas que ganhas.</p>
-      <div class="tr-mesa um">${trCarta(st.meu, { clicavel: true })}${trVerso(trNome(TR.eu === 'h' ? 'c' : 'h'), deles)}</div>`;
-    return;
-  }
-  if (st.fase === 'esperar') {
-    trTocar(st.meu);
-    el.innerHTML = `${topo}<p class="tr-msg">${esc(trNome(TR.eu === 'h' ? 'c' : 'h'))} está a escolher…</p><div class="tr-mesa um">${trCarta(st.meu)}${trVerso(trNome(TR.eu === 'h' ? 'c' : 'h'), deles)}</div>`;
-    if (TR.modo === 'pc') TR.iaT = setTimeout(() => { if (!TR.ativo) return; TR.esc[st.sim.rondas.length] = trIA(TR.eu === 'h' ? st.sim.b[0] : st.sim.a[0]); trDesenhar(); }, 1300);
-    else trPollar();
+  const meus = TR.eu === 'h' ? st.na : st.nb, deles = TR.eu === 'h' ? st.nb : st.na, outroN = esc(trNome(TR.eu === 'h' ? 'c' : 'h'));
+  const topo = `<div class="tr-topo"><button class="btn-i" data-a="trSair" aria-label="Sair">${ic('fechar')}</button><div class="tr-placar"><span><b>${meus}</b> tuas</span><i style="--p:${meus / (meus + deles || 1) * 100}%"></i><span><b>${deles}</b> de ${outroN}</span></div><span></span></div>`;
+  if (st.fase === 'virar') {
+    el.innerHTML = `${topo}<p class="tr-msg">${st.gn ? `Guerra! Cada um pôs ${st.gn} ${st.gn === 1 ? 'carta' : 'cartas'} viradas para baixo. Vira a seguinte e quem ganhar leva tudo.` : 'As cartas de cima estão viradas para baixo. O valor mais alto leva as duas.'}</p>
+      <div class="tr-mesa dois">${trVerso('Tu', meus)}${trVerso(outroN, deles)}</div>
+      <div style="text-align:center;margin-top:16px"><button class="btn" data-a="trVirar">Virar as cartas</button></div>`;
     return;
   }
   if (st.fase === 'revela') {
-    const r = st.ron, meuLado = TR.eu, ganhei = r.res === meuLado, empate = r.res === 'e';
+    const r = st.p, meuLado = TR.eu, ganhei = r.res === meuLado, empate = r.res === 'e';
     const idMeu = meuLado === 'h' ? r.ca : r.cb, idOutro = meuLado === 'h' ? r.cb : r.ca;
     const s = TR_STATS.find(x => x.k === r.k);
-    const msg = empate ? 'Empate. Cada um guarda a sua carta.' : ganhei ? `Ganhaste! Levas a carta de ${esc(trNome(meuLado === 'h' ? 'c' : 'h'))}.` : `${esc(trNome(r.res))} ganhou esta carta.`;
+    const msg = empate ? (r.gn ? `Empate! É guerra: ${r.gn} ${r.gn === 1 ? 'carta' : 'cartas'} de cada lado ficam na mesa.` : 'Empate e já não há cartas para a guerra.') : ganhei ? 'Ganhaste! Levas as cartas da mesa.' : `${outroN} leva as cartas da mesa.`;
     if (TR.revI !== st.i) {
       TR.revI = st.i; clearTimeout(TR.verT);
       trTocar(empate || ganhei ? idMeu : idOutro);
-      TR.verT = setTimeout(() => { if (!TR.ativo) return; TR.vistas++; trDesenhar(); }, TR_VER);
+      TR.verT = setTimeout(() => { if (!TR.ativo) return; TR.vistas++; TR.virada = false; trDesenhar(); }, TR_VER);
     }
-    el.innerHTML = `${topo}<p class="tr-msg ${empate ? '' : ganhei ? 'ganhei' : 'perdi'}">${s.nome}: ${s.txt(meuLado === 'h' ? r.va : r.vb)} contra ${s.txt(meuLado === 'h' ? r.vb : r.va)}. ${msg}</p>
+    el.innerHTML = `${topo}<p class="tr-msg ${empate ? '' : ganhei ? 'ganhei' : 'perdi'}">Conta: ${s.nome}. ${s.txt(meuLado === 'h' ? r.va : r.vb)} contra ${s.txt(meuLado === 'h' ? r.vb : r.va)}. ${msg}</p>
       <div class="tr-mesa dois">${trCarta(idMeu, { hl: r.k, cls: empate ? '' : ganhei ? 'venc' : 'perd' })}${trCarta(idOutro, { hl: r.k, cls: empate ? '' : ganhei ? 'perd' : 'venc' })}</div>
       <div class="tr-barra"><i style="animation-duration:${TR_VER}ms"></i></div><div style="text-align:center"><button class="btn-s" data-a="trCont">Continuar</button></div>`;
     return;
   }
-  // fim
   audio.pause();
-  const ganhei = st.sim.venc === TR.eu, empate = st.sim.venc === 'e';
-  if (!TR.contado && TR.modo) { TR.contado = true; EU.trunfo.j++; if (ganhei) EU.trunfo.v++; guardarEu(true); }
+  const venc = TR.sim.venc, ganhei = venc === TR.eu, empate = venc === 'e';
+  if (!TR.contado) { TR.contado = true; EU.trunfo.j++; if (ganhei) EU.trunfo.v++; guardarEu(true); }
   el.innerHTML = `${topo}<div class="tr-fim"><div class="big">${empate ? 'Empate' : ganhei ? 'Ganhaste!' : 'Perdeste desta vez'}</div>
-    <p class="nota">${meus} cartas tuas, ${deles} de ${esc(trNome(TR.eu === 'h' ? 'c' : 'h'))} · ${st.sim.rondas.length} rondas</p>
+    <p class="nota">${meus} cartas tuas, ${deles} de ${outroN} · ${TR.sim.passos.length} viragens</p>
     <div class="linha-form" style="justify-content:center">${TR.modo === 'pc' ? '<button class="btn" data-a="trPc">Jogar outra vez</button>' : ''}<a class="btn-s" href="#/jogos" data-a="trSair">Voltar aos jogos</a></div></div>`;
 }
 
@@ -1966,7 +1948,7 @@ ROTAS.jogos = async () => {
     <button class="c-jogo" data-a="quizDia" style="background:linear-gradient(140deg,#5a3570,#2a1a33)"><div><h3>Quiz do dia</h3><p>As mesmas 10 músicas para todos. Só a primeira tentativa conta para o ranking.</p></div><span class="emoji">🎯</span>${EU.quiz.dias[d] != null ? `<p><b>Hoje: ${numPT(EU.quiz.dias[d])} pontos</b></p>` : ''}</button>
     <button class="c-jogo" data-a="quizLivre" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Adivinha a música</h3><p>10 músicas ao calhas. Quanto mais depressa acertares, mais pontos.</p></div><span class="emoji">🎵</span></button>
     <button class="c-jogo" data-a="quizGostos" style="background:linear-gradient(140deg,#7a2f3a,#2c1216)"><div><h3>Só as tuas</h3><p>O quiz com as músicas de que gostas. Conheces mesmo as tuas favoritas?</p></div><span class="emoji">♥</span></button>
-    <a class="c-jogo" href="#/trunfo" style="background:linear-gradient(140deg,#2f5f5a,#10231f)"><div><h3>Supertrunfo musical</h3><p>Cartas de músicas com números medidos no som. Joga contra o computador ou com a Clara.</p></div><span class="emoji">${ic('jogo')}</span></a>
+    <a class="c-jogo" href="#/trunfo" style="background:linear-gradient(140deg,#2f5f5a,#10231f)"><div><h3>Supertrunfo musical</h3><p>Como a Guerra das cartas, com músicas. Joga contra o computador ou com a Clara.</p></div><span class="emoji">${ic('jogo')}</span></a>
     <a class="c-jogo" href="#/wrapped" style="background:linear-gradient(140deg,#a0662a,#3a210d)"><div><h3>Wrapped do grupo</h3><p>O que o grupo mais ouviu, quem ouve mais e a música que vos une.</p></div><span class="emoji">✨</span></a>
   </div></div>
   <div class="sec"><h2>Ranking de hoje</h2>${rankDia.length ? `<div class="rank">${rankDia.map((p, i) => linhaR(p, p.quiz.dias[d], i)).join('')}</div>` : '<div class="vazio">Ainda ninguém jogou o quiz de hoje. Sê o primeiro!</div>'}</div>
@@ -1978,10 +1960,10 @@ ROTAS.trunfo = (sub, cod) => {
   if (sub === 'jogo') { if (!TR.ativo) { location.hash = '#/trunfo'; return ''; } return '<div class="tr" id="tr"></div>'; }
   const rec = EU.trunfo;
   return `<div class="topo"><h1>Supertrunfo musical</h1></div>
-  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Cada música é uma carta com 5 números medidos no som: energia, ritmo, brilho, impacto e duração. Quem tem a vez escolhe a característica em que acha que ganha. O número mais alto leva as duas cartas. A música da tua carta toca enquanto escolhes.</p>
+  <div class="sec"><p class="nota" style="max-width:560px;margin:0 0 16px">Joga-se como a Guerra das cartas. Cada música é uma carta com 5 números medidos no som. Em cada ronda os dois viram a carta de cima e o sorteio diz qual número conta: o mais alto leva as duas cartas. Se forem quase iguais, é guerra: cada um põe cartas viradas para baixo, vira outra e quem ganhar leva tudo. Quem ficar com mais cartas vence.</p>
     ${rec.j ? `<p class="nota" style="margin:0 0 16px">Já jogaste ${rec.j} ${rec.j === 1 ? 'vez' : 'vezes'} e ganhaste ${rec.v}.</p>` : ''}
     <div class="jogos">
-      <button class="c-jogo" data-a="trPc" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Contra o computador</h3><p>8 cartas cada. Joga já, sozinho.</p></div></button>
+      <button class="c-jogo" data-a="trPc" style="background:linear-gradient(140deg,#8a4a1f,#33190c)"><div><h3>Contra o computador</h3><p>12 cartas cada. Joga já, sozinho.</p></div></button>
       <button class="c-jogo" data-a="trCriar" style="background:linear-gradient(140deg,#5a3570,#2a1a33)"><div><h3>Criar jogo para dois</h3><p>Recebes um código para dar à outra pessoa.</p></div></button>
     </div>
     <h2 style="margin-top:26px">Entrar num jogo</h2>
@@ -2190,18 +2172,19 @@ ROTAS.perfil = async uid => {
 };
 
 /* ---------- entrada (escolher quem és) ---------- */
-let ENT = { emoji: EMOJIS[0], cor: CORES_AV[0] };
+let ENT = { emoji: EMOJIS[0], capaId: '', cor: CORES_AV[0] };
 async function mostrarEntrada(editar) {
   const el = $('#entrada'); el.classList.remove('oculto');
   if (!editar) await carregarPerfis();
-  if (editar) ENT = { emoji: EU.emoji, cor: EU.cor };
+  if (editar) ENT = { emoji: EU.emoji, capaId: EU.capaId || '', cor: EU.cor };
   const outros = editar ? [] : PERFIS.filter(p => p.nome);
   el.innerHTML = `<div class="ent"><div class="marca" style="padding:0"><i></i>Sintonia</div>
     <h1>${editar ? 'Editar perfil' : 'Quem está a ouvir?'}</h1>
     ${editar ? '' : `<p>A vossa música, num sítio só. Escolhe o teu perfil ou cria um novo.</p>`}
     ${outros.length ? `<div class="ent-lista">${outros.map(p => `<button class="ent-p" data-a="souEu" data-u="${esc(p._id)}">${avatar(p)}${esc(p.nome)}</button>`).join('')}</div><p style="margin-top:8px">Ou cria um novo:</p>` : ''}
     <input class="campo" id="ent-nome" maxlength="24" placeholder="O teu nome" value="${editar ? esc(EU.nome) : ''}">
-    <div class="emojis">${EMOJIS.map(e => `<button data-a="entEmoji" data-e="${e}" class="${ENT.emoji === e ? 'on' : ''}">${e}</button>`).join('')}</div>
+    <p style="margin:10px 0 6px">A tua foto é uma capa de música. Escolhe a que quiseres:</p>
+    <div class="capas-av">${MUS.filter(m => m.c || true).map(m => `<button data-a="entCapa" data-i="${esc(m.id)}" class="${ENT.capaId === m.id ? 'on' : ''}" title="${esc(m.t)}"><img src="${esc(capa(m))}" alt="" loading="lazy"></button>`).join('')}</div>
     <div class="cores">${CORES_AV.map(c => `<button data-a="entCor" data-c="${c}" class="${ENT.cor === c ? 'on' : ''}" style="background:${c}" aria-label="Cor"></button>`).join('')}</div>
     <div class="linha-form">${editar ? '<button class="btn-s" data-a="entCancelar">Cancelar</button>' : ''}<button class="btn" data-a="${editar ? 'entGuardar' : 'entCriar'}">${editar ? 'Guardar' : 'Entrar'}</button></div>
     <span class="estado ${DB.modo}"><i></i>${DB.modo === 'nuvem' ? 'Ligado à base de dados partilhada' : 'Sem ligação: os dados ficam só neste aparelho'}</span></div>`;
@@ -2276,8 +2259,8 @@ const A = {
   pedidoApagar: async el => { const p = await DB.get('pedidos', el.dataset.id).catch(() => null); if (!p || p.uid !== EU._id) return; await DB.set('pedidos', el.dataset.id, { ...p, estado: 'apagado' }).catch(() => toast('Não consegui apagar.')); toast('Pedido apagado.'); rota(); },
   quizDia: () => quizComecar('dia'), quizLivre: () => quizComecar('livre'), quizGostos: () => quizComecar('gostos'),
   quizResp: el => quizResponder(el.dataset.id),
-  trPc: () => trPc(), trCriar: () => trCriar(), trEntrar: () => trEntrar($('#tr-cod')?.value), trEsc: el => trEscolher(el.dataset.k), trPartilhar: () => trPartilhar(),
-  trCont: () => { if (!TR.ativo || TR.estado?.fase !== 'revela') return; clearTimeout(TR.verT); TR.vistas++; trDesenhar(); },
+  trPc: () => trPc(), trCriar: () => trCriar(), trEntrar: () => trEntrar($('#tr-cod')?.value), trVirar: () => trVirar(), trPartilhar: () => trPartilhar(),
+  trCont: () => { if (!TR.ativo || TR.estado?.fase !== 'revela') return; clearTimeout(TR.verT); TR.vistas++; TR.virada = false; trDesenhar(); },
   trSair: () => { if (TR.ativo) trParar(); if (location.hash.startsWith('#/trunfo')) location.hash = '#/jogos'; },
   hSeg: () => { if (HIST.i < HIST.slides.length - 1) mostrarSlide(HIST.i + 1); }, hAnt: () => mostrarSlide(HIST.i - 1),
   sinc: () => abrirSinc(), sincFechar: () => { fecharSinc(); }, sincComecar: () => sincComecar(), sincComecar2: () => { const t = SINC.linhas.join('\n'); abrirSinc(t); sincComecar(); },
@@ -2285,10 +2268,10 @@ const A = {
   sincGuardar: () => guardarLetra(SINC.linhas.map((l, i) => tagLrc(SINC.tempos[i]) + l).join('\n')),
   sincSoTexto: () => { const t = $('#sinc-txt').value.trim(); if (!t) return toast('Cola primeiro a letra.'); guardarLetra(t); },
   souEu: el => { const p = PERFIS.find(x => x._id === el.dataset.u); if (p) entrarComo(p); },
-  entEmoji: el => { ENT.emoji = el.dataset.e; $$('.emojis button').forEach(b => b.classList.toggle('on', b === el)); },
+  entCapa: el => { ENT.capaId = el.dataset.i; $$('.capas-av button').forEach(b => b.classList.toggle('on', b === el)); },
   entCor: el => { ENT.cor = el.dataset.c; $$('.cores button').forEach(b => b.classList.toggle('on', b === el)); },
-  entCriar: () => { const nome = $('#ent-nome').value.trim(); if (!nome) return toast('Escreve o teu nome.'); entrarComo({ _id: slug(nome).slice(0, 20) + '-' + Math.random().toString(36).slice(2, 6), nome, emoji: ENT.emoji, cor: ENT.cor, criado: DB.agora() }); },
-  entGuardar: () => { const nome = $('#ent-nome').value.trim(); if (!nome) return toast('Escreve o teu nome.'); Object.assign(EU, { nome, emoji: ENT.emoji, cor: ENT.cor }); guardarEu(true); $('#entrada').classList.add('oculto'); rota(); },
+  entCriar: () => { const nome = $('#ent-nome').value.trim(); if (!nome) return toast('Escreve o teu nome.'); entrarComo({ _id: slug(nome).slice(0, 20) + '-' + Math.random().toString(36).slice(2, 6), nome, emoji: ENT.emoji, capaId: ENT.capaId, cor: ENT.cor, criado: DB.agora() }); },
+  entGuardar: () => { const nome = $('#ent-nome').value.trim(); if (!nome) return toast('Escreve o teu nome.'); Object.assign(EU, { nome, emoji: ENT.emoji, capaId: ENT.capaId, cor: ENT.cor }); guardarEu(true); $('#entrada').classList.add('oculto'); rota(); },
   entCancelar: () => $('#entrada').classList.add('oculto'),
   editarPerfil: () => mostrarEntrada(true),
   mudarPessoa: async () => { if (SALA.code) await sairSala(true); audio.pause(); ls.set('sintonia_uid', null); EU = null; mostrarEntrada(); },
@@ -2368,7 +2351,7 @@ function maltaAtualizar() {
 function maltaDesenhar(forcar) {
   const pn = $('#malta'); if (!pn) return;
   const outros = maltaOutros(), est = outros.map(p => ({ p, e: maltaEstado(p) }));
-  const k = est.map(({ p, e }) => `${p._id}|${e.k}|${e.m?.id || ''}|${e.a?.sala || ''}|${p.nome}|${p.emoji}`).join(';');
+  const k = est.map(({ p, e }) => `${p._id}|${e.k}|${e.m?.id || ''}|${e.a?.sala || ''}|${p.nome}|${p.capaId}`).join(';');
   if (!forcar && k === MALTA.k) { maltaProgresso(); return; }
   MALTA.k = k;
   pn.innerHTML = `<div class="ml-topo"><b>A ouvir agora</b><button class="btn-i" data-a="maltaAbrir" aria-label="Fechar">${ic('fechar')}</button></div>

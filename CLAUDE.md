@@ -131,7 +131,11 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 - O site tem 127 músicas: 67 em `musicas/` e 60 no armazém `sintonia-musicas-2` (ficheiros com o id no nome, 128 kbps, etiquetas só de título e artista, sem capas por agora). Cada música nova já tem entrada em `TAGS` (menos instrumentais) e `NIVEL`.
 - As playlists da Clara juntam as músicas pelo título + 1.º artista (`idsDaPlaylist`, que agora ignora parênteses). Por isso o título e o artista do MP3 têm de coincidir com a lista dela. `perfis-iniciais.json` já tem as encontradas em `musicas`; restam 81 em `faltam`.
 
-## Supertrunfo musical (pedido do Miguel, 15/12/2026)
-- Jogos → "Supertrunfo musical" (`#/trunfo`, código `TR_*`/`tr*` em app.js, antes de "FOLHAS"). Cada música é uma carta com 5 valores: Energia, Ritmo (bpm), Brilho, Impacto, Duração (vêm de `SOM`/`an`/`m.d`); ganha o valor mais alto. 8 cartas cada, quem ganha a ronda leva as duas e escolhe a seguinte; máx. 30 rondas, ganha quem tiver mais cartas.
-- Contra o computador (local, sem Firestore) ou a dois: o 1.º cria um jogo com código de 4 letras (docs `trunfo/<CODE>` e `trunfo/<CODE>-c`; cada um só escreve o seu). Só lê o doc do outro enquanto espera a jogada dele (~1 leitura por 2,5 s; 8 s com o separador escondido). Resultado em `EU.trunfo {v,j}`.
-- Toca a música da carta de cima ao escolher e a da vencedora na revelação.
+## Supertrunfo musical (pedido do Miguel, 15/12/2026; regras da Guerra das cartas)
+- Jogos → "Supertrunfo musical" (`#/trunfo`, `TR_*`/`tr*` em app.js). Cada música é uma carta com 5 valores (Energia, Ritmo, Brilho, Impacto, Duração, de `SOM`/`an`/`m.d`). 12 cartas cada.
+- Como a Guerra: os dois viram a carta de cima, a característica de cada viragem sai da semente (ninguém escolhe) e o valor mais alto leva todas as cartas da mesa. Valores a menos de 4 % = guerra: cada um põe até 2 cartas viradas e vira a seguinte; quem ganhar leva tudo. Máx. 60 viragens; ganha quem tiver mais cartas.
+- `trSim(A, B, seed)` calcula o jogo todo de uma vez e é igual nos dois aparelhos: no modo a dois só se usa o Firestore para o código (docs `trunfo/<CODE>` e `trunfo/<CODE>-c`, só o lobby lê, a cada 2,5 s até o outro entrar). Sem leituras durante o jogo. Contra o computador é tudo local. Resultado em `EU.trunfo {v,j}`.
+
+## Foto de perfil = capa de música (pedido do Miguel, 15/12/2026)
+- `avatar()` mostra a capa escolhida (`perfil.capaId`) num quadrado arredondado (`.av`, border-radius 24 %); sem capa mostra a inicial do nome (sem emojis). Escolha no ecrã de entrada/editar perfil (`.capas-av`, ação `entCapa`). `capaId` também vai nas mensagens/sala.
+- Capas geradas (sem imagem no MP3): o nome do artista é reduzido para caber no quadrado no telemóvel (`capa()`).
