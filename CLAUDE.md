@@ -77,7 +77,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 ## Reposição das estatísticas (pedido do Miguel, 15/12/2026)
 - `STATS_RESET` (app.js, antes de `normPerfil`): cada perfil, ao ser aberto pela 1.ª vez depois dessa data, fica com ouvidas, tempo, recentes, artistas ouvidos e pontos do quiz a zero (`perfil.statsReset`). Gostos e playlists não se mexem. Para repor outra vez, mudar a data.
 - As regras do Firestore do projeto `meualbum-ace50` têm de ter a regra `match /{colecao}/{doc=**} { allow read, write: if colecao.matches('sintonia_.*'); }` (feita pelo Miguel na consola a 15/12/2026). Sem ela dá 403 e o site fica em modo "só neste aparelho".
-- O fundo tem ainda uma camada `<canvas>` dentro de `#ambiente` (`fundoDesenhar`, app.js): ondas a cada batida, partículas que sobem e "montanhas" do espectro, na cor da capa (`COR`). Desenha a metade da resolução e só com música a tocar.
+- O fundo tem ainda uma camada `<canvas>` dentro de `#ambiente` (`fundoDesenhar`, app.js): um brilho central que respira com os graves e uma onda fina e suave a cada batida (máx. 2), na cor da capa (`COR`). Simples de propósito (o Miguel achou demais com partículas e espectro). Só com música a tocar.
 
 ## Sugestões nos Pedidos (pedido do Miguel)
 - `pedidosSugestoes()` (app.js): ao escrever nome, artista ou álbum, mostra primeiro o que já está no site ("já no site · ouvir") e depois músicas da base pública MusicBrainz (`/ws/2/recording`, pesquisa Lucene com `palavra*`, sem chave, CORS aberto; ~1 pedido por segundo, por isso há espera de 550 ms). Filtra por quem **começa** pelas letras escritas em cada campo. Não gasta quota do Firestore.
