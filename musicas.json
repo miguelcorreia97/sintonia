@@ -208,6 +208,22 @@
   "d": 353
  },
  {
+  "id": "casinha-de-sape",
+  "t": "Casinha de Sapê",
+  "a": "Tim Maia",
+  "al": "Nuvens",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Casinha de Sapê.mp3",
+  "c": "musicas/Casinha de Sapê.jpg",
+  "lrc": null,
+  "d": 218
+ },
+ {
   "id": "chove-chuva",
   "t": "Chove Chuva",
   "a": "Jorge Ben Jor",
@@ -286,6 +302,22 @@
   "c": null,
   "lrc": null,
   "d": 168
+ },
+ {
+  "id": "deixa-tudo-como-ta",
+  "t": "Deixa Tudo Como Tá",
+  "a": "Thiaguinho",
+  "al": "Deixa Tudo Como Tá (ao Vivo)",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Deixa Tudo Como Tá.mp3",
+  "c": "musicas/Deixa Tudo Como Tá.jpg",
+  "lrc": null,
+  "d": 213
  },
  {
   "id": "deixa-acontecer",
@@ -432,6 +464,38 @@
   "d": 243
  },
  {
+  "id": "is-it-a-crime",
+  "t": "Is It a Crime",
+  "a": "Sade",
+  "al": "The Best of Sade",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Is It a Crime.mp3",
+  "c": "musicas/Is It a Crime.jpg",
+  "lrc": null,
+  "d": 377
+ },
+ {
+  "id": "lembrei-de-nos",
+  "t": "Lembrei de Nós",
+  "a": "João Gomes, Mestrinho, Jota.pê & Dominguinho",
+  "al": "Dominguinho",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Lembrei de Nós.mp3",
+  "c": "musicas/Lembrei de Nós.jpg",
+  "lrc": null,
+  "d": 183
+ },
+ {
   "id": "magnolia",
   "t": "Magnólia",
   "a": "Jorge Ben Jor",
@@ -496,6 +560,22 @@
   "d": 177
  },
  {
+  "id": "meu-talisma",
+  "t": "Meu talismã",
+  "a": "IZA",
+  "al": "Meu talismã",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Meu talismã.mp3",
+  "c": "musicas/Meu talismã.jpg",
+  "lrc": null,
+  "d": 165
+ },
+ {
   "id": "meu-bem-querer",
   "t": "Meu Bem Querer",
   "a": "Djavan",
@@ -544,6 +624,22 @@
   "d": 346
  },
  {
+  "id": "no-hace-falta-version-acustica",
+  "t": "No Hace Falta - Versión Acústica",
+  "a": "Sunny",
+  "al": "No Hace Falta (Versión Acústica)",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/No Hace Falta - Versión Acústica.mp3",
+  "c": "musicas/No Hace Falta - Versión Acústica.jpg",
+  "lrc": null,
+  "d": 247
+ },
+ {
   "id": "o-descobridor-dos-sete-mares",
   "t": "O Descobridor dos Sete Mares",
   "a": "Tim Maia",
@@ -590,6 +686,22 @@
   "c": "musicas/o-telefone-tocou-novamente.jpg",
   "lrc": null,
   "d": 229
+ },
+ {
+  "id": "oba-la-vem-ela",
+  "t": "Oba, Lá Vem Ela",
+  "a": "Jorge Ben Jor & Trio Mocoto",
+  "al": "Força Bruta",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Oba, Lá Vem Ela.mp3",
+  "c": "musicas/Oba, Lá Vem Ela.jpg",
+  "lrc": null,
+  "d": 257
  },
  {
   "id": "oceano",
@@ -688,6 +800,22 @@
   "d": 237
  },
  {
+  "id": "quem-me-dera",
+  "t": "Quem Me Dera",
+  "a": "NAPA & Sílvia Pérez Cruz",
+  "al": "Semitrópico",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Quem Me Dera.mp3",
+  "c": "musicas/Quem Me Dera.jpg",
+  "lrc": null,
+  "d": 223
+ },
+ {
   "id": "roda-viva",
   "t": "Roda Viva",
   "a": "Chico Buarque",
@@ -702,6 +830,22 @@
   "c": "musicas/roda-viva.jpg",
   "lrc": null,
   "d": 233
+ },
+ {
+  "id": "samba-de-verao",
+  "t": "Samba De Verão",
+  "a": "Caetano Veloso",
+  "al": "A Bossa De Caetano",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Samba De Verão.mp3",
+  "c": "musicas/Samba De Verão.jpg",
+  "lrc": null,
+  "d": 189
  },
  {
   "id": "samurai",
@@ -750,6 +894,38 @@
   "c": "musicas/sera-que-e-amor.jpg",
   "lrc": null,
   "d": 274
+ },
+ {
+  "id": "sinais-de-fogo",
+  "t": "Sinais de fogo",
+  "a": "Preta Gil",
+  "al": "Prét-A-Porter",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Sinais de fogo.mp3",
+  "c": "musicas/Sinais de fogo.jpg",
+  "lrc": null,
+  "d": 216
+ },
+ {
+  "id": "sol-do-meu-amanhecer",
+  "t": "Sol do Meu Amanhecer",
+  "a": "Natiruts",
+  "al": "Índigo Cristal",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Sol do Meu Amanhecer.mp3",
+  "c": "musicas/Sol do Meu Amanhecer.jpg",
+  "lrc": null,
+  "d": 250
  },
  {
   "id": "sorri-sou-rei",
@@ -830,6 +1006,38 @@
   "c": "musicas/trem-das-onze.jpg",
   "lrc": null,
   "d": 185
+ },
+ {
+  "id": "um-amor-puro",
+  "t": "Um Amor Puro",
+  "a": "Djavan",
+  "al": "Djavan (Ao Vivo)",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Um Amor Puro.mp3",
+  "c": "musicas/Um Amor Puro.jpg",
+  "lrc": null,
+  "d": 329
+ },
+ {
+  "id": "vive",
+  "t": "Vive",
+  "a": "Djavan",
+  "al": "Rua dos Amores",
+  "aa": "",
+  "n": null,
+  "de": null,
+  "dk": 1,
+  "ano": null,
+  "g": "",
+  "f": "musicas/Vive.mp3",
+  "c": "musicas/Vive.jpg",
+  "lrc": null,
+  "d": 323
  },
  {
   "id": "voce-me-vira-a-cabeca",
