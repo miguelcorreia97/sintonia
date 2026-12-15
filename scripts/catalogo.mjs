@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Gera musicas.json a partir dos MP3 da pasta musicas/.
 // Lê título, artista, álbum e capa de cada ficheiro (etiquetas ID3).
 // Se existir um ficheiro com o mesmo nome e extensão .lrc, usa-o como letra sincronizada;
@@ -85,6 +86,7 @@ for (const { f, fo } of todos) {
     fs.writeFileSync(path.join(CAPAS, `${id}.${ext}`), p.data);
     capa = `capas/${id}.${ext}`;
   }
+  let ch = null; try { if (capa) ch = crypto.createHash('md5').update(fs.readFileSync(path.join(RAIZ, capa))).digest('hex').slice(0, 10); } catch { /* sem capa */ }
   const tam = fs.statSync(path.join(PASTA, f)).size;
   let an = CACHE[chave] && CACHE[chave].s === tam ? CACHE[chave].v : null;
   if (!an) { an = analisar(path.join(PASTA, f)); if (an) { CACHE[chave] = { s: tam, v: an }; console.log('analisada:', chave, JSON.stringify(an)); } }
@@ -103,6 +105,7 @@ for (const { f, fo } of todos) {
     g: (c.genre && c.genre[0]) || '',
     f: fo.web ? fo.web + `musicas/${encodeURIComponent(f)}` : `musicas/${f}`,
     c: capa,
+    ch,
     lrc: lrc || txt,
     d: Math.round(meta.format.duration || 0),
     an: an || null,

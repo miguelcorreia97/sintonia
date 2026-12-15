@@ -1065,7 +1065,7 @@ function sfx(tipo) {
    ========================================================================= */
 const BG_N = 24, BG_CH = 18, BG_SLOT = 10, BG_LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 let BG = { ativo: false };
-const bgPool = () => { const vistas = new Set(); return MUS.filter(m => { if (m.d <= 40) return false; const k = m.c || m.id; if (vistas.has(k)) return false; vistas.add(k); return true; }).map(m => m.id).sort(); }; // capas repetidas só entram uma vez
+const bgPool = () => { const vistas = new Set(); return MUS.filter(m => { if (m.d <= 40) return false; const k = m.ch || m.c || m.id; if (vistas.has(k)) return false; vistas.add(k); return true; }).map(m => m.id).sort(); }; // capas repetidas só entram uma vez
 function bgMontar(seed, lado) {
   const U = baralhar(bgPool(), rng(seed)).slice(0, BG_N);
   return { chamadas: baralhar(U, rng(seed + 'c')).slice(0, BG_CH), carta: baralhar(U, rng(seed + lado)).slice(0, 9) };
@@ -2174,7 +2174,7 @@ async function mostrarEntrada(editar) {
     ${outros.length ? `<div class="ent-lista">${outros.map(p => `<button class="ent-p" data-a="souEu" data-u="${esc(p._id)}">${avatar(p)}${esc(p.nome)}</button>`).join('')}</div><p style="margin-top:8px">Ou cria um novo:</p>` : ''}
     <input class="campo" id="ent-nome" maxlength="24" placeholder="O teu nome" value="${editar ? esc(EU.nome) : ''}">
     <p style="margin:10px 0 6px">A tua foto é uma capa de música. Escolhe a que quiseres:</p>
-    <div class="capas-av">${(() => { const v = new Set(); return MUS.filter(m => { const k = m.c || m.id; if (v.has(k)) return false; v.add(k); return true; }); })().map(m => `<button data-a="entCapa" data-i="${esc(m.id)}" class="${ENT.capaId === m.id ? 'on' : ''}" title="${esc(m.t)}"><img src="${esc(capa(m))}" alt="" loading="lazy"></button>`).join('')}</div>
+    <div class="capas-av">${(() => { const v = new Set(); return MUS.filter(m => { const k = m.ch || m.c || m.id; if (v.has(k)) return false; v.add(k); return true; }); })().map(m => `<button data-a="entCapa" data-i="${esc(m.id)}" class="${ENT.capaId === m.id ? 'on' : ''}" title="${esc(m.t)}"><img src="${esc(capa(m))}" alt="" loading="lazy"></button>`).join('')}</div>
     <div class="cores">${CORES_AV.map(c => `<button data-a="entCor" data-c="${c}" class="${ENT.cor === c ? 'on' : ''}" style="background:${c}" aria-label="Cor"></button>`).join('')}</div>
     <div class="linha-form">${editar ? '<button class="btn-s" data-a="entCancelar">Cancelar</button>' : ''}<button class="btn" data-a="${editar ? 'entGuardar' : 'entCriar'}">${editar ? 'Guardar' : 'Entrar'}</button></div>
     <span class="estado ${DB.modo}"><i></i>${DB.modo === 'nuvem' ? 'Ligado à base de dados partilhada' : 'Sem ligação: os dados ficam só neste aparelho'}</span></div>`;
