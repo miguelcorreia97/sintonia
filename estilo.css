@@ -662,3 +662,12 @@ html.leve .linha.ativa .capa-p { animation: none; }
 #ambiente b { transition: opacity 1.5s, scale .9s ease-out, translate 1.1s ease-out; }
 #ambiente i { scale: calc(1.02 + var(--g) * .015); transition: opacity 1.6s ease, scale 1s ease-out; }
 #ambiente::before { opacity: calc(.8 + var(--g) * .1); }
+
+/* ---------- batida visível mas limpa: as luzes respiram ao ritmo, sem desenhos nem movimento brusco ---------- */
+#ambiente b { transition: opacity 1.5s; }
+#ambiente b:nth-of-type(1) { scale: calc(1 + var(--g) * .42 + var(--b) * .16); translate: none; }
+#ambiente b:nth-of-type(2) { scale: calc(1 + var(--m) * .3); translate: none; }
+#ambiente b:nth-of-type(3) { scale: calc(1 + var(--a) * .3); translate: none; }
+#ambiente i { transition: opacity 1.6s ease; scale: calc(1.02 + var(--g) * .03 + var(--b) * .03); }
+#ambiente::before { opacity: calc(.66 + var(--g) * .22 + var(--b) * .16); }
+body.tocando #ambiente b { opacity: calc(.6 + var(--g) * .25 + var(--b) * .15); }
