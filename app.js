@@ -1623,11 +1623,13 @@ ROTAS.playlist = async pid => {
    AMIGOS — ver as playlists de cada pessoa e fazer tudo com elas
    ========================================================================= */
 /* Músicas de uma playlist que já estão no site (mais as "faltam" que entretanto entraram no catálogo) e as que ainda faltam. */
+/* Gravações que o grupo aceita como a mesma música da lista (título normalizado → id) */
+const EQUIV = { 'pela luz dos olhos teus': 'pela-luz-dos-olhos-teus' };
 function idsDaPlaylist(p) {
   const achadas = (p.faltam || []).map(f => {
     const t = norm(f.t.replace(/\s*-\s*(ao vivo|live).*$/i, '').replace(/\(feat[^)]*\)/i, '')).replace(/[^a-z0-9]+/g, ' ').trim(), a = norm(f.a.split(',')[0]);
     const sp = x => norm(x).replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim(), t2 = sp(f.t.replace(/\s*-\s*(ao vivo|live).*$/i, ''));
-    return { f, m: MUS.find(m => (norm(m.t).replace(/[^a-z0-9]+/g, ' ').trim() === t || sp(m.t) === t2) && norm(m.a).includes(a)) || null };
+    return { f, m: MUS.find(m => (norm(m.t).replace(/[^a-z0-9]+/g, ' ').trim() === t || sp(m.t) === t2) && norm(m.a).includes(a)) || POR_ID[EQUIV[t]] || null };
   });
   return {
     ids: [...new Set([...p.musicas.map(x => x.id), ...achadas.filter(x => x.m).map(x => x.m.id)])].filter(x => POR_ID[x]),
