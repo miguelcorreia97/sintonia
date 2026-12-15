@@ -67,6 +67,7 @@ const PATHS = {
   sol: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6'],
   raio: ['M13 3L5 13.5h5.5L9.5 21 19 10h-6z'],
   hoje: ['M4 7h16v13H4zM4 11h16M8 4v4M16 4v4'],
+  mudo: ['M4 9.5h3.5L12 6v12l-4.5-3.5H4zM16 9.5l5 5M21 9.5l-5 5'],
 };
 const ic = (n, cls = '') => { const [d, f] = PATHS[n] || PATHS.pontos; return `<svg class="ic ${f ? 'f' : ''} ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; };
 
@@ -1342,12 +1343,12 @@ const TEMAS = {
 };
 for (const k in TEMAS) TEMAS[k] = new Set(TEMAS[k].split(/\s+/));
 const HUMORES = [
-  { k: 'hoje', nome: 'Para hoje', i: 'hoje' },
-  { k: 'danca', nome: 'Para dançar', i: 'raio', min: .5, f: (t, s) => .5 * s.e + (t.danca ? .5 : 0) - (t.triste ? .35 : 0) - (s.e < .35 ? .3 : 0) },
-  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', min: .5, f: (t, s) => (t.triste ? .6 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .2 : 0) },
-  { k: 'amor', nome: 'Românticas', i: 'cor', min: .5, f: (t, s) => (t.amor ? .5 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .15 : 0) },
-  { k: 'calma', nome: 'Calma', i: 'lua', min: .45, f: (t, s) => .7 * (1 - s.e) + .15 * (1 - s.h) - (t.danca ? .3 : 0) },
-  { k: 'sol', nome: 'Sol e verão', i: 'sol', min: .5, f: (t, s) => (t.sol ? .5 : 0) + .2 * s.h + .3 * s.e },
+  { k: 'hoje', nome: 'Para hoje', i: 'hoje', desc: 'Uma mistura nova todos os dias, escolhida ao acaso na biblioteca.' },
+  { k: 'danca', nome: 'Para dançar', i: 'raio', desc: 'Só músicas animadas e mexidas: as de mais energia e ritmo.', min: .5, f: (t, s) => .5 * s.e + (t.danca ? .5 : 0) - (t.triste ? .35 : 0) - (s.e < .35 ? .3 : 0) },
+  { k: 'triste', nome: 'Saudade e tristeza', i: 'gota', desc: 'Letras de saudade, amor perdido e melancolia, com som mais calmo.', min: .5, f: (t, s) => (t.triste ? .6 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .2 : 0) },
+  { k: 'amor', nome: 'Românticas', i: 'cor', desc: 'Canções de amor, das mais suaves às mais apaixonadas.', min: .5, f: (t, s) => (t.amor ? .5 : 0) + .3 * (1 - s.e) + .1 * (1 - s.h) - (t.danca ? .15 : 0) },
+  { k: 'calma', nome: 'Calma', i: 'lua', desc: 'As mais tranquilas da biblioteca, para relaxar.', min: .45, f: (t, s) => .7 * (1 - s.e) + .15 * (1 - s.h) - (t.danca ? .3 : 0) },
+  { k: 'sol', nome: 'Sol e verão', i: 'sol', desc: 'Músicas luminosas, de praia, sol e boa disposição.', min: .5, f: (t, s) => (t.sol ? .5 : 0) + .2 * s.h + .3 * s.e },
 ];
 const HUM = { k: 'hoje', hoje: [] };
 function humorIds(k, n = 16) {
@@ -1359,9 +1360,32 @@ function humorIds(k, n = 16) {
     return [m.id, h.f(t, s)];
   }).filter(x => x[1] >= h.min).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
 }
+const HSALTA = new Set(ls.get('sintonia_hum_salta', []));
+const hSk = (k, id) => `${k}:${id}`;
 function humorHtml() {
   const k = HUM.k, h = HUMORES.find(x => x.k === k), ids = humorIds(k), nome = k === 'hoje' ? 'Para ouvir hoje' : h.nome;
-  return { ids, html: ids.length ? carrossel(ids.map((id, i) => cartaoMusica(POR_ID[id], ids, i, nome)).join('')) : '<div class="vazio">Ainda não há músicas assim.</div>', nome };
+  const bons = ids.filter(id => !HSALTA.has(hSk(k, id)));
+  const lk = regLista(bons, nome), dur = bons.reduce((t, id) => t + (POR_ID[id].d || 0), 0);
+  const tempo = dur >= 3600 ? `${Math.floor(dur / 3600)} h ${String(Math.round(dur % 3600 / 60)).padStart(2, '0')} min` : `${Math.round(dur / 60)} min`;
+  let n = -1;
+  const linhas = ids.map(id => {
+    const m = POR_ID[id], sk = HSALTA.has(hSk(k, id)); if (!sk) n++;
+    const l = linhaMusica(m, sk ? 0 : n, lk, { num: true, semAcao: sk }).replace(/<span class="num">\d+<\/span>/, `<span class="num">${ids.indexOf(id) + 1}</span>`).replace('<div class="linha ', `<div class="linha ${sk ? 'salta ' : ''}`);
+    return l.replace(/(<button class="btn-i" data-a="menu")/, `<button class="btn-i hum-mudo ${sk ? 'on' : ''}" data-a="humorSalta" data-k="${k}" data-id="${esc(id)}" aria-label="${sk ? 'Voltar a incluir' : 'Silenciar: passar esta música sem tocar'}" title="${sk ? 'Voltar a incluir na playlist' : 'Passar esta música sem tocar'}">${ic('mudo')}</button>$1`);
+  }).join('');
+  const salt = ids.length - bons.length;
+  const html = ids.length ? `<div class="hum-pl">
+    <div class="hum-cab"><div class="hum-capa">${ic(h.i)}</div>
+      <div class="hum-info"><small>PLAYLIST AUTOMÁTICA</small><h3>${esc(nome)}</h3><p>${esc(h.desc)}</p><p class="hum-meta">${pl(bons.length)} · ${tempo}${salt ? ` · ${salt} silenciada${salt > 1 ? 's' : ''}` : ''}</p></div>
+      <div class="hum-bts"><button class="btn" data-a="humorTocar">${ic('play')} Ouvir tudo</button><button class="btn-s" data-a="humorTocar" data-alea="1">${ic('alea')} Aleatório</button></div></div>
+    <div class="lista hum-lista">${linhas}</div>
+    <p class="nota hum-dica">${ic('mudo')} Carrega no altifalante riscado de uma música para ela ser passada sem tocar.</p></div>` : '<div class="vazio">Ainda não há músicas assim.</div>';
+  return { ids, bons, html, nome };
+}
+function humorRender() {
+  const r = humorHtml();
+  for (const b of $$('.hum')) b.classList.toggle('on', b.dataset.k === HUM.k);
+  const c = $('#hum-car'); if (c) c.innerHTML = r.html;
 }
 const artistasDe = m => (m.a || '').split(/,|&| e | feat\.?| x /i).map(s => s.trim().toLowerCase()).filter(Boolean);
 function sugeridas(n = 9) {
@@ -1426,7 +1450,7 @@ ROTAS.inicio = async () => {
     ${tile('ir', 'linear-gradient(135deg,#4b2e5c,#9a74b8)', ic('alvo'), jogou ? `Jogos · quiz feito` : 'Jogos e quiz do dia', 'data-h="#/jogos"')}
   </div></div>
   ${amigos.length ? `<div class="sec"><h2>A ouvir agora</h2><div class="amigos">${amigos.map(p => { const m = POR_ID[p.agora.id]; return `<button class="amigo" data-a="ouvirCom" data-u="${esc(p._id)}"><span class="pulso">${avatar(p)}</span><span class="info"><b>${esc(p.nome)}</b><small>${p.agora.sala ? `🎧 na sala ${esc(p.agora.sala)}` : `${esc(m.t)} · ${esc(m.a)}`}</small></span></button>`; }).join('')}</div></div>` : ''}
-  <div class="sec" id="hum-sec"><h2>Para ouvir hoje <small>${MUS.length} músicas na biblioteca</small></h2>
+  <div class="sec" id="hum-sec"><h2>Playlists para ouvir <small>${MUS.length} músicas na biblioteca</small></h2>
     <div class="humores">${HUMORES.map(h => `<button class="hum ${h.k === HUM.k ? 'on' : ''}" data-a="humor" data-k="${h.k}">${ic(h.i)}<span>${h.nome}</span></button>`).join('')}</div>
     <div id="hum-car">${humorHtml().html}</div></div>
   <div class="sec"><h2>Artistas</h2>${carrossel(artistas.map(cartaoArtista).join(''))}</div>
@@ -1962,13 +1986,16 @@ const A = {
   aleatorioTudo: () => { PL.aleatorio = true; tocarLista(MUS.map(m => m.id), Math.floor(Math.random() * MUS.length), 'Tudo em aleatório'); },
   ouvirCom: el => { const p = perfilDe(el.dataset.u); if (!p?.agora) return; if (p.agora.sala) { location.hash = '#/sala/' + p.agora.sala; return; } tocarLista([p.agora.id, ...radio(POR_ID[p.agora.id], 8)], 0, `Com ${p.nome}`); },
   tocarGostosDe: el => { const p = perfilDe(el.dataset.u); if (p) tocarLista(p.likes, 0, `Gostos de ${p.nome}`); },
-  humor: el => {
-    HUM.k = el.dataset.k; const r = humorHtml();
-    for (const b of $$('.hum')) b.classList.toggle('on', b.dataset.k === HUM.k);
-    const c = $('#hum-car'); if (c) c.innerHTML = r.html;
-    const t = $('#hum-sec h2'); if (t) t.innerHTML = `${HUM.k === 'hoje' ? 'Para ouvir hoje' : esc(r.nome)} <small>${HUM.k === 'hoje' ? `${MUS.length} músicas na biblioteca` : pl(r.ids.length)}</small>${HUM.k === 'hoje' ? '' : `<button class="btn-s peq hum-tocar" data-a="humorTocar">${ic('play')} Ouvir tudo</button>`}`;
+  humor: el => { HUM.k = el.dataset.k; humorRender(); },
+  humorSalta: el => {
+    const key = hSk(el.dataset.k, el.dataset.id);
+    if (HSALTA.has(key)) HSALTA.delete(key); else HSALTA.add(key);
+    ls.set('sintonia_hum_salta', [...HSALTA]); humorRender();
   },
-  humorTocar: () => { const r = humorHtml(); if (r.ids.length) tocarLista(r.ids, 0, r.nome); },
+  humorTocar: el => {
+    const r = humorHtml(); if (!r.bons.length) return toast('Todas as músicas desta playlist estão silenciadas.');
+    tocarLista(el?.dataset?.alea ? baralhar(r.bons) : r.bons, 0, r.nome);
+  },
   criarSala: () => criarSala(), criarSalaRapida: () => { fecharNP(); location.hash = '#/amigos'; setTimeout(() => $('#nova-sala')?.focus(), 300); },
   entrarCodigo: () => { const c = $('#cod-sala').value.trim().toUpperCase(); if (c.length < 4) return toast('O código tem 4 letras.'); location.hash = '#/sala/' + c; },
   sairSala: () => sairSala(), partilharSala: () => partilharSala(),
