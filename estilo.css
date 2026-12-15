@@ -719,3 +719,17 @@ body.tocando #ambiente b { opacity: .62; }
 #ambiente b { filter: blur(70px); }
 @media (max-width: 820px) { #ambiente b { filter: blur(45px); } }
 html.leve #ambiente b { filter: none; border-radius: 50%; }
+
+/* ---------- Início: capa à esquerda, letra ao lado (pequena e discreta) ---------- */
+.ag-corpo { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; margin-top: 6px; }
+.ag-capa { width: 220px; flex: none; margin-top: 0; border-radius: 28px; }
+.ag-dir { flex: 1; max-width: 440px; min-width: 0; text-align: left; display: flex; flex-direction: column; align-items: flex-start; }
+.ag-t { margin-top: 0; } .ag-t b { font-size: 22px; } .ag-t small { font-size: 14px; }
+.ag-letra { margin-top: 14px; min-height: 118px; width: 100%; gap: 6px; align-items: flex-start; }
+.ag-letra p { font-size: 15px; line-height: 1.35; }
+.ag-letra p.on { font-size: 19px; }
+.ag-bt { margin-top: 14px; gap: 12px; }
+@media (max-width: 700px) {
+  .ag-corpo { flex-direction: column; gap: 16px; } .ag-capa { width: min(210px, 56vw); }
+  .ag-dir { align-items: center; text-align: center; } .ag-letra { align-items: center; min-height: 104px; }
+}
