@@ -858,3 +858,8 @@ html.leve #malta { -webkit-backdrop-filter: none; backdrop-filter: none; backgro
 .mc-prog { margin-top: 9px; } .mc-bt { margin-top: 9px; } .mc-bt .btn { padding: 8px 12px; font-size: 13px; }
 .ml-nota { padding: 2px 18px 12px; }
 @media (max-width: 820px) { #malta { bottom: auto; max-height: calc(100dvh - 260px - var(--seg-b)); } }
+
+/* ecrã "A tocar": mesmo fundo líquido do Início (o #ambiente aparece por trás) */
+#np, #np.aberto { background: transparent; }
+#np .fundo { display: none; }
+body:has(#np.aberto) .app { visibility: hidden; }
