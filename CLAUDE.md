@@ -130,3 +130,8 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 ## Músicas adicionadas a 15/12/2026
 - O site tem 127 músicas: 67 em `musicas/` e 60 no armazém `sintonia-musicas-2` (ficheiros com o id no nome, 128 kbps, etiquetas só de título e artista, sem capas por agora). Cada música nova já tem entrada em `TAGS` (menos instrumentais) e `NIVEL`.
 - As playlists da Clara juntam as músicas pelo título + 1.º artista (`idsDaPlaylist`, que agora ignora parênteses). Por isso o título e o artista do MP3 têm de coincidir com a lista dela. `perfis-iniciais.json` já tem as encontradas em `musicas`; restam 81 em `faltam`.
+
+## Supertrunfo musical (pedido do Miguel, 15/12/2026)
+- Jogos → "Supertrunfo musical" (`#/trunfo`, código `TR_*`/`tr*` em app.js, antes de "FOLHAS"). Cada música é uma carta com 5 valores: Energia, Ritmo (bpm), Brilho, Impacto, Duração (vêm de `SOM`/`an`/`m.d`); ganha o valor mais alto. 8 cartas cada, quem ganha a ronda leva as duas e escolhe a seguinte; máx. 30 rondas, ganha quem tiver mais cartas.
+- Contra o computador (local, sem Firestore) ou a dois: o 1.º cria um jogo com código de 4 letras (docs `trunfo/<CODE>` e `trunfo/<CODE>-c`; cada um só escreve o seu). Só lê o doc do outro enquanto espera a jogada dele (~1 leitura por 2,5 s; 8 s com o separador escondido). Resultado em `EU.trunfo {v,j}`.
+- Toca a música da carta de cima ao escolher e a da vencedora na revelação.
