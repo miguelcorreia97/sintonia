@@ -2650,7 +2650,8 @@ const A = {
   },
   humorTocar: el => {
     const r = humorHtml(); if (!r.bons.length) return toast('Todas as músicas desta playlist estão silenciadas.');
-    tocarLista(el?.dataset?.alea ? baralhar(r.bons) : r.bons, 0, r.nome);
+    const alea = !!el?.dataset?.alea; PL.aleatorio = alea;
+    tocarLista(r.bons, alea ? Math.floor(Math.random() * r.bons.length) : 0, r.nome);
   },
   criarSala: () => criarSala(), criarSalaRapida: () => { fecharNP(); location.hash = '#/amigos'; setTimeout(() => $('#nova-sala')?.focus(), 300); },
   entrarCodigo: () => { const c = $('#cod-sala').value.trim().toUpperCase(); if (c.length < 4) return toast('O código tem 4 letras.'); location.hash = '#/sala/' + c; },
