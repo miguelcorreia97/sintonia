@@ -159,3 +159,7 @@ Commit com o autor "Miguel Correia" e `git push` para `main`. O GitHub Actions p
 ## Wrapped renovado (pedido do Miguel, 15/12/2026)
 - `montarWrapped` (app.js) tem slides **individuais** (minutos e álbuns equivalentes, coleção com anel, música do ano em vinil, top 5, artista, tema/energia, gostos e jogos) e **do grupo** (totais, top 5, artista, quem ouve mais em barras, música de cada um, sintonia em anéis, música que vos une, ambiente do grupo, prémios, fim com confete). Cada slide tem `bg`, `dur` e `fx` (`HFX`: eq, ondas, pulsos, brilhos, coracoes, confete). Números com `data-contar` (+ `data-atraso`) sobem sozinhos; barras, anéis e medidor animam por CSS (fim do `estilo.css`). Sem leituras extra: usa só os perfis já carregados. Respeita `prefers-reduced-motion`.
 - Wrapped: o fundo de cada slide é o **fundo líquido desfocado** (`lqNovo`/`lqPintar`, o mesmo desenho do `#ambiente`, num `<canvas id="h-liq">` próprio), com as cores do slide ou da capa (`hPaleta`, `paletaDe`) a passar devagar de um slide para o seguinte. Corre mesmo no telemóvel (é curto); pára com "reduzir movimento".
+
+## Telemóvel igual ao computador (pedido do Miguel, 16/12/2026)
+- O fundo líquido (`fundoDesenhar`, paleta da capa) corre também no telemóvel: já não há `LEVE` em `fundoIniciar`/`paletaDe` nem regras `html.leve #ambiente` a esconder o canvas. Se voltar a "travar", reduzir a resolução do canvas em vez de o desligar.
+- Listas: `.hum-lista` usa `minmax(0,1fr)` e `.linha`/`.info` têm `min-width:0`, para o texto cortar com "…" e o coração/duração/⋯ ficarem sempre visíveis.

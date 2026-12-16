@@ -633,9 +633,6 @@ body.tocando #ambiente b:nth-of-type(3) { animation-duration: 15s; }
    O que mais pesa nos telemóveis são os desfoques grandes e o "vidro" (backdrop-filter) em muitos cartões,
    e mexer em camadas desfocadas a cada imagem. Aqui o fundo é só um degradê estático que muda de cor com a capa;
    o vidro fica só no leitor e no menu. */
-html.leve #ambiente canvas { display: none; }
-html.leve #ambiente b { filter: none; mix-blend-mode: normal; animation: none !important; translate: none; scale: 1 !important; opacity: .35; will-change: auto; }
-html.leve body.tocando #ambiente b { opacity: .42; }
 html.leve #ambiente i { filter: blur(28px) saturate(1.6) brightness(.7); inset: -10%; animation: none; scale: 1; will-change: auto; }
 html.leve #ambiente::before { opacity: 1; }
 html.leve #np .fundo { filter: blur(30px) saturate(1.6) brightness(.62); transform: none; }
@@ -690,7 +687,6 @@ body.tocando #ambiente b { opacity: calc(.6 + var(--g) * .25 + var(--b) * .15); 
 #ambiente b:nth-of-type(3) { scale: calc(1 + var(--a) * .45); translate: calc(var(--a) * 4vw) calc(var(--a) * -3vh); }
 #ambiente::before { opacity: calc(.6 + var(--g) * .3 + var(--b) * .2); }
 body.tocando #ambiente b { opacity: calc(.55 + var(--g) * .32 + var(--b) * .2); }
-html.leve #ambiente b { translate: none; }
 
 /* ---------- Início com a música a tocar ao meio ---------- */
 .agora { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 0 14px; }
@@ -718,7 +714,6 @@ body.tocando #ambiente b { opacity: .62; }
   border-radius: calc(50% + var(--a) * 14%) calc(50% - var(--m) * 12%) calc(50% + var(--a) * 12%) calc(50% - var(--g) * 14%) / calc(50% - var(--a) * 12%) calc(50% + var(--a) * 12%) calc(50% - var(--m) * 12%) calc(50% + var(--g) * 12%); }
 #ambiente b { filter: blur(70px); }
 @media (max-width: 820px) { #ambiente b { filter: blur(45px); } }
-html.leve #ambiente b { filter: none; border-radius: 50%; }
 
 /* ---------- Início: capa à esquerda, letra ao lado (pequena e discreta) ---------- */
 .ag-corpo { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; margin-top: 6px; }
@@ -765,7 +760,6 @@ html.leve .ag-corpo { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #ambiente canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; mix-blend-mode: normal; filter: blur(12px); opacity: .9; }
 #ambiente b:nth-of-type(n) { scale: none !important; translate: none !important; border-radius: 50%; }
 body.tocando #ambiente b { opacity: .45; }
-html.leve #ambiente canvas { display: none; }
 @media (prefers-reduced-motion: reduce) { #ambiente canvas { display: none; } }
 
 /* Música sugerida: nota por baixo do título */
@@ -896,7 +890,7 @@ body:has(#np.aberto) .app { visibility: hidden; }
 .hum-info h3 { margin: 4px 0 2px; font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
 .hum-info p { margin: 0; color: var(--txt2); font-size: 14px; } .hum-info .hum-meta { margin-top: 6px; font-size: 13px; color: var(--txt); opacity: .85; }
 .hum-bts { display: flex; gap: 8px; }
-.hum-lista { display: grid; grid-template-columns: 1fr; gap: 2px 18px; }
+.hum-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 18px; }
 @media (min-width: 1150px) { .hum-lista { display: block; column-count: 2; column-gap: 18px; } .hum-lista .linha { break-inside: avoid; } }
 .hum-mudo { opacity: .55; } .hum-mudo:hover { opacity: 1; } .hum-mudo .ic { width: 20px; height: 20px; }
 .hum-mudo.on { opacity: 1; color: #f0904a; }
@@ -1170,3 +1164,6 @@ body:has(#np.aberto) .app { visibility: hidden; }
 #h-cont { position: absolute; inset: 0; }
 .h-palco::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(8, 5, 3, .12), rgba(8, 5, 3, .42)); }
 .h-slide { z-index: 2; }
+
+/* telemóvel: o fundo líquido é igual ao do computador; as listas nunca passam da largura do ecrã */
+.lista, .hum-lista, .linha, .linha .info { min-width: 0; max-width: 100%; }

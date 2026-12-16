@@ -301,7 +301,7 @@ function carregar(m, pos = 0, tocar = true) {
     fonteAudio(m); carregadoId = m.id;
     ouvidoSeg = 0; contado = false; ultT = null;
     corDe(m).then(c => { if (carregadoId === m.id) aplicarCor(c); });
-    if (!LEVE) paletaDe(m).then(p => { if (carregadoId === m.id) paletaAplicar(p); });
+    paletaDe(m).then(p => { if (carregadoId === m.id) paletaAplicar(p); });
     aplicarAmbiente(m);
     calcularEnv(m);
     carregarLetra(m);
@@ -564,7 +564,7 @@ function lqPintar(S, dd, en, g, bate) {
   }
   S.x.putImageData(S.img, 0, 0);
 }
-const fundoIniciar = () => { if (!LEVE && !fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
+const fundoIniciar = () => { if (!fundoRAF && !REDUZ.matches && !document.hidden) { fundoT = 0; fundoRAF = requestAnimationFrame(fundoLoop); } };
 document.addEventListener('visibilitychange', fundoIniciar);
 async function calcularEnv(m) {
   ENV = null;
